@@ -1,10 +1,18 @@
-import { memo } from "react";
+import { memo, useState } from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { format } from "date-fns";
+import { AlertCircle } from "lucide-react";
 import type { Job } from "@/pages/Board/types";
 import { fitScoreClasses } from "@/lib/fitScore";
 import { useT } from "@/i18n/hooks";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+
+const GHOSTING_THRESHOLD_DAYS = 7;
 
 interface JobCardProps {
   job: Job;
@@ -14,6 +22,7 @@ interface JobCardProps {
 
 function JobCardComponent({ job, dragging, onClick }: JobCardProps) {
   const { t } = useT("board");
+  const [now] = useState(() => Date.now());
   const {
     attributes,
     listeners,
@@ -45,6 +54,12 @@ function JobCardComponent({ job, dragging, onClick }: JobCardProps) {
   const displayed = latestStageDate ?? job.updatedAt ?? job.createdAt;
   const fit =
     typeof job.fitScore === "number" ? fitScoreClasses(job.fitScore) : null;
+  const isGhosting =
+    !dragging &&
+    job.columnId !== "offer" &&
+    displayed != null &&
+    (now - new Date(displayed).getTime()) / 86_400_000 >=
+      GHOSTING_THRESHOLD_DAYS;
 
   return (
     <div
@@ -98,12 +113,25 @@ function JobCardComponent({ job, dragging, onClick }: JobCardProps) {
           </span>
         )}
         {displayed && (
-          <time
-            dateTime={displayed}
-            className="text-[10px] text-muted absolute bottom-2 right-3"
-          >
-            {format(new Date(displayed), "MMM d")}
-          </time>
+          <div className="absolute bottom-2 right-3 flex items-center gap-1">
+            {isGhosting && (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span
+                    tabIndex={0}
+                    aria-label={t("jobCard.ghostingTooltip")}
+                    className="inline-flex"
+                  >
+                    <AlertCircle size={12} className="text-amber" />
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent>{t("jobCard.ghostingTooltip")}</TooltipContent>
+              </Tooltip>
+            )}
+            <time dateTime={displayed} className="text-[10px] text-muted">
+              {format(new Date(displayed), "MMM d")}
+            </time>
+          </div>
         )}
       </div>
     </div>

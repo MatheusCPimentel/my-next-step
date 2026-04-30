@@ -4,6 +4,7 @@ import { DndContext } from "@dnd-kit/core";
 import { SortableContext } from "@dnd-kit/sortable";
 import i18n from "@/i18n";
 import { JobCard } from "@/pages/Board/components/JobCard";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import type { Job } from "@/pages/Board/types";
 
 beforeAll(async () => {
@@ -37,13 +38,15 @@ const makeJob = (overrides: Partial<Job> = {}): Job => ({
   ...overrides,
 });
 
-function renderCard(job: Job, onClick?: () => void) {
+function renderCard(job: Job, onClick?: () => void, dragging?: boolean) {
   return render(
-    <DndContext>
-      <SortableContext items={[job.id]}>
-        <JobCard job={job} onClick={onClick} />
-      </SortableContext>
-    </DndContext>,
+    <TooltipProvider>
+      <DndContext>
+        <SortableContext items={[job.id]}>
+          <JobCard job={job} onClick={onClick} dragging={dragging} />
+        </SortableContext>
+      </DndContext>
+    </TooltipProvider>,
   );
 }
 
@@ -175,5 +178,73 @@ describe("JobCard", () => {
     expect(screen.getByText("Testing")).toBeInTheDocument();
     expect(screen.queryByText("Node")).not.toBeInTheDocument();
     expect(screen.getByText("+1")).toBeInTheDocument();
+  });
+
+  describe("ghosting alert", () => {
+    it("shows the ghosting alert when the latest stage date is older than 7 days", () => {
+      const eightDaysAgo = new Date(
+        Date.now() - 8 * 86_400_000,
+      ).toISOString();
+      renderCard(
+        makeJob({
+          columnId: "phone-screen",
+          stageHistory: [{ stage: "Applied", date: eightDaysAgo }],
+        }),
+      );
+
+      expect(
+        screen.getByLabelText(/hasn't moved/i),
+      ).toBeInTheDocument();
+    });
+
+    it("does not show the ghosting alert when the latest stage date is within the last 7 days", () => {
+      const threeDaysAgo = new Date(
+        Date.now() - 3 * 86_400_000,
+      ).toISOString();
+      renderCard(
+        makeJob({
+          columnId: "phone-screen",
+          stageHistory: [{ stage: "Applied", date: threeDaysAgo }],
+        }),
+      );
+
+      expect(
+        screen.queryByLabelText(/hasn't moved/i),
+      ).not.toBeInTheDocument();
+    });
+
+    it("does not show the ghosting alert when the column is 'offer'", () => {
+      const thirtyDaysAgo = new Date(
+        Date.now() - 30 * 86_400_000,
+      ).toISOString();
+      renderCard(
+        makeJob({
+          columnId: "offer",
+          stageHistory: [{ stage: "Applied", date: thirtyDaysAgo }],
+        }),
+      );
+
+      expect(
+        screen.queryByLabelText(/hasn't moved/i),
+      ).not.toBeInTheDocument();
+    });
+
+    it("does not show the ghosting alert on the drag overlay clone", () => {
+      const thirtyDaysAgo = new Date(
+        Date.now() - 30 * 86_400_000,
+      ).toISOString();
+      renderCard(
+        makeJob({
+          columnId: "phone-screen",
+          stageHistory: [{ stage: "Applied", date: thirtyDaysAgo }],
+        }),
+        undefined,
+        true,
+      );
+
+      expect(
+        screen.queryByLabelText(/hasn't moved/i),
+      ).not.toBeInTheDocument();
+    });
   });
 });

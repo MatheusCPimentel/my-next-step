@@ -23,6 +23,7 @@ export default {
   jobCard: {
     fitSuffix: "% fit",
     notAnalyzed: "Not analyzed",
+    ghostingTooltip: "Hasn't moved in 7+ days — still on your radar?",
   },
   discardZone: {
     label: "Drop here to archive this job",

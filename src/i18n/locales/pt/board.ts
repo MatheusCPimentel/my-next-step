@@ -23,6 +23,7 @@ export default {
   jobCard: {
     fitSuffix: "% de fit",
     notAnalyzed: "Não analisada",
+    ghostingTooltip: "Sem movimento há 7+ dias — ainda está no seu radar?",
   },
   discardZone: {
     label: "Solte aqui para arquivar esta vaga",

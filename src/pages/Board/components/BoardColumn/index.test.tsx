@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { DndContext } from "@dnd-kit/core";
 import { SortableContext } from "@dnd-kit/sortable";
 import i18n from "@/i18n";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { BoardColumn } from "@/pages/Board/components/BoardColumn";
 import type { Column, Job } from "@/pages/Board/types";
 
@@ -58,16 +59,18 @@ function renderColumn(props: {
     onDelete = vi.fn(),
   } = props;
   return render(
-    <DndContext>
-      <SortableContext items={[column.id]}>
-        <BoardColumn
-          column={column}
-          jobs={jobs}
-          onRename={onRename}
-          onDelete={onDelete}
-        />
-      </SortableContext>
-    </DndContext>,
+    <TooltipProvider>
+      <DndContext>
+        <SortableContext items={[column.id]}>
+          <BoardColumn
+            column={column}
+            jobs={jobs}
+            onRename={onRename}
+            onDelete={onDelete}
+          />
+        </SortableContext>
+      </DndContext>
+    </TooltipProvider>,
   );
 }
 
