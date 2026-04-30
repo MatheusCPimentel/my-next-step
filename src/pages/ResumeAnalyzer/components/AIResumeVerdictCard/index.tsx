@@ -1,6 +1,7 @@
 import { motion } from "framer-motion";
 import { AIVerdictCard } from "@/components/AIVerdictCard";
 import { cn } from "@/lib/utils";
+import { useT } from "@/i18n/hooks";
 
 export function AIResumeVerdictCard({
   verdict,
@@ -11,6 +12,7 @@ export function AIResumeVerdictCard({
   delay?: number;
   className?: string;
 }) {
+  const { t } = useT("common");
   return (
     <motion.div
       className={cn("h-full", className)}
@@ -18,7 +20,7 @@ export function AIResumeVerdictCard({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4, ease: "easeOut", delay: delay ?? 0 }}
     >
-      <AIVerdictCard title="AI Resume Verdict" verdict={verdict} />
+      <AIVerdictCard title={t("aiVerdict.resumeTitle")} verdict={verdict} />
     </motion.div>
   );
 }

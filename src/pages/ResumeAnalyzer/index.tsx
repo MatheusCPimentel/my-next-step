@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { CheckCircle, Loader2, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
@@ -22,17 +22,16 @@ import { SuggestionsCard } from "@/pages/ResumeAnalyzer/components/SuggestionsCa
 import { UploadZone } from "@/pages/ResumeAnalyzer/components/UploadZone";
 import {
   ADJUSTED_SUMMARY,
-  ANALYSIS_LOADING_MESSAGES,
   INITIAL_SUMMARY,
   MOCK_ANALYSIS,
   MOCK_SKILLS,
-  WHAT_WE_ANALYZE_EXTRAS,
-  WHAT_WE_ANALYZE_ITEMS,
 } from "@/pages/ResumeAnalyzer/mockData";
+import { useT } from "@/i18n/hooks";
 
 type Phase = "upload" | "analysis";
 
 export function ResumeAnalyzer() {
+  const { t } = useT(["resumeAnalyzer", "common"]);
   const navigate = useNavigate();
   const [phase, setPhase] = useState<Phase>("upload");
   const [file, setFile] = useState<File | null>(null);
@@ -46,10 +45,54 @@ export function ResumeAnalyzer() {
   const [adjustText, setAdjustText] = useState("");
   const [reEvaluating, setReEvaluating] = useState(false);
 
+  const loadingMessages = useMemo(
+    () => [
+      t("loading.reading"),
+      t("loading.analyzingExperience"),
+      t("loading.checkingAts"),
+      t("loading.preparingFeedback"),
+    ],
+    [t],
+  );
+
+  const whatWeAnalyzeItems = useMemo(
+    () => [
+      {
+        title: t("features.items.uploadTitle"),
+        description: t("features.items.uploadDescription"),
+      },
+      {
+        title: t("features.items.scanTitle"),
+        description: t("features.items.scanDescription"),
+      },
+      {
+        title: t("features.items.feedbackTitle"),
+        description: t("features.items.feedbackDescription"),
+      },
+      {
+        title: t("features.items.saveTitle"),
+        description: t("features.items.saveDescription"),
+      },
+    ],
+    [t],
+  );
+
+  const whatWeAnalyzeExtras = useMemo<
+    Array<{ label: string; color: "teal" | "coral" | "amber" | "purple" }>
+  >(
+    () => [
+      { label: t("features.extras.strengths"), color: "teal" },
+      { label: t("features.extras.weaknesses"), color: "coral" },
+      { label: t("features.extras.attentionPoints"), color: "amber" },
+      { label: t("features.extras.atsScoreTips"), color: "purple" },
+    ],
+    [t],
+  );
+
   useEffect(() => {
     if (!analyzing) return;
     const intervalId = setInterval(() => {
-      setLoadingMessageIndex((i) => (i + 1) % ANALYSIS_LOADING_MESSAGES.length);
+      setLoadingMessageIndex((i) => (i + 1) % loadingMessages.length);
     }, 600);
     const timeoutId = setTimeout(() => {
       setAnalyzing(false);
@@ -59,15 +102,15 @@ export function ResumeAnalyzer() {
       clearInterval(intervalId);
       clearTimeout(timeoutId);
     };
-  }, [analyzing]);
+  }, [analyzing, loadingMessages.length]);
 
   const startAnalysis = useCallback(() => {
     setLoadingMessageIndex(0);
     setAnalyzing(true);
-    // TODO(backend): wrap analyze in try/catch; on failure call toast.error("Could not analyze your resume. Please try again.")
+    // TODO(backend): wrap analyze in try/catch; on failure call toast.error(t("toasts.couldNotAnalyze"))
   }, []);
 
-  // TODO(backend): wrap save in try/catch; on failure call toast.error("Could not save your profile. Please try again.")
+  // TODO(backend): wrap save in try/catch; on failure call toast.error(t("toasts.couldNotSave"))
   const handleSaveProfile = () => setSavedProfile(true);
 
   useEffect(() => {
@@ -77,11 +120,11 @@ export function ResumeAnalyzer() {
       setReEvaluating(false);
       setAdjustOpen(false);
       setAdjustText("");
-      toast.success("Profile updated.");
-      // TODO(backend): on re-evaluate failure call toast.error("Could not re-evaluate your profile. Please try again.")
+      toast.success(t("toasts.profileUpdated"));
+      // TODO(backend): on re-evaluate failure call toast.error(t("toasts.couldNotReEvaluate"))
     }, 1500);
     return () => clearTimeout(id);
-  }, [reEvaluating]);
+  }, [reEvaluating, t]);
 
   const handleModalOpenChange = (open: boolean) => {
     setModalOpen(open);
@@ -97,12 +140,12 @@ export function ResumeAnalyzer() {
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
           <h1 className="text-primary text-2xl md:text-3xl lg:text-4xl">
-            Resume Analyzer
+            {t("page.title")}
           </h1>
           <p className="text-secondary mt-1">
             {phase === "upload"
-              ? "Upload your resume and get AI-powered feedback instantly."
-              : "Here's what we found."}
+              ? t("page.uploadSubtitle")
+              : t("page.analysisSubtitle")}
           </p>
         </div>
         {phase === "analysis" && (
@@ -117,7 +160,7 @@ export function ResumeAnalyzer() {
               className="w-full md:w-auto"
             >
               <RotateCcw size={14} className="mr-2" />
-              <span>Analyze another resume</span>
+              <span>{t("page.analyzeAnother")}</span>
             </Button>
             <Button
               variant="default"
@@ -125,7 +168,7 @@ export function ResumeAnalyzer() {
               onClick={() => setModalOpen(true)}
               className="w-full md:w-auto"
             >
-              Confirm profile
+              {t("page.confirmProfile")}
             </Button>
           </div>
         )}
@@ -147,14 +190,14 @@ export function ResumeAnalyzer() {
               onClick={startAnalysis}
               className="w-full h-11 text-base"
             >
-              Analyze resume
+              {t("page.analyzeResume")}
             </Button>
           </div>
           <div className="md:col-span-1">
             <FeatureSteps
-              title="What we analyze"
-              items={WHAT_WE_ANALYZE_ITEMS}
-              extras={WHAT_WE_ANALYZE_EXTRAS}
+              title={t("features.whatWeAnalyze")}
+              items={whatWeAnalyzeItems}
+              extras={whatWeAnalyzeExtras}
             />
           </div>
         </div>
@@ -209,7 +252,7 @@ export function ResumeAnalyzer() {
           <div className="bg-surface border border-border rounded-xl p-8 flex flex-col items-center max-w-sm text-center">
             <Loader2 size={32} className="animate-spin text-purple" />
             <p className="text-sm text-secondary mt-4 min-h-[20px]">
-              {ANALYSIS_LOADING_MESSAGES[loadingMessageIndex]}
+              {loadingMessages[loadingMessageIndex]}
             </p>
           </div>
         </div>
@@ -220,10 +263,9 @@ export function ResumeAnalyzer() {
           {!savedProfile && (
             <>
               <DialogHeader>
-                <DialogTitle>Your profile</DialogTitle>
+                <DialogTitle>{t("profileModal.title")}</DialogTitle>
                 <DialogDescription>
-                  This is what the AI understood about you. Confirm or adjust
-                  before saving.
+                  {t("profileModal.description")}
                 </DialogDescription>
               </DialogHeader>
 
@@ -236,13 +278,13 @@ export function ResumeAnalyzer() {
               {!adjustOpen && (
                 <div className="flex flex-wrap gap-3">
                   <Button variant="default" onClick={handleSaveProfile}>
-                    Looks good, save
+                    {t("profileModal.save")}
                   </Button>
                   <Button
                     variant="outline"
                     onClick={() => setAdjustOpen(true)}
                   >
-                    I want to adjust
+                    {t("profileModal.adjust")}
                   </Button>
                 </div>
               )}
@@ -252,7 +294,7 @@ export function ResumeAnalyzer() {
                   <Textarea
                     value={adjustText}
                     onChange={(e) => setAdjustText(e.target.value)}
-                    placeholder="Describe what you want to change or add..."
+                    placeholder={t("profileModal.adjustPlaceholder")}
                     rows={4}
                     maxLength={500}
                     className="border border-border rounded-lg"
@@ -266,7 +308,7 @@ export function ResumeAnalyzer() {
                         setAdjustText("");
                       }}
                     >
-                      Cancel
+                      {t("common:buttons.cancel")}
                     </Button>
                     <Button
                       variant="default"
@@ -277,7 +319,9 @@ export function ResumeAnalyzer() {
                         <Loader2 size={16} className="animate-spin mr-2" />
                       )}
                       <span>
-                        {reEvaluating ? "Re-evaluating..." : "Re-evaluate"}
+                        {reEvaluating
+                          ? t("profileModal.reEvaluating")
+                          : t("profileModal.reEvaluate")}
                       </span>
                     </Button>
                   </div>
@@ -290,11 +334,10 @@ export function ResumeAnalyzer() {
             <div className="flex flex-col items-center text-center p-2">
               <CheckCircle size={32} className="text-teal mb-4" />
               <h2 className="text-lg font-medium text-primary">
-                Profile saved
+                {t("profileModal.savedTitle")}
               </h2>
               <p className="text-sm text-secondary mt-2">
-                You can now use Job Match to analyze job descriptions against
-                your profile.
+                {t("profileModal.savedDescription")}
               </p>
               <Button
                 variant="default"
@@ -304,7 +347,7 @@ export function ResumeAnalyzer() {
                   navigate("/job-match");
                 }}
               >
-                Go to Job Match
+                {t("profileModal.goToJobMatch")}
               </Button>
             </div>
           )}

@@ -1,6 +1,7 @@
 import { CheckCircle } from "lucide-react";
 import { SectionCard } from "@/pages/ResumeAnalyzer/components/_shared/SectionCard";
 import { BulletList } from "@/pages/ResumeAnalyzer/components/_shared/BulletList";
+import { useT } from "@/i18n/hooks";
 
 export function StrengthsCard({
   items,
@@ -9,9 +10,10 @@ export function StrengthsCard({
   items: string[];
   delay?: number;
 }) {
+  const { t } = useT("resumeAnalyzer");
   return (
     <SectionCard
-      title="Strengths"
+      title={t("cards.strengths")}
       icon={<CheckCircle size={16} className="text-teal" />}
       delay={delay}
     >

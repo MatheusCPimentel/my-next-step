@@ -1,15 +1,18 @@
 import { useCallback, useRef, useState } from "react";
 import { FileText, Upload, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useT } from "@/i18n/hooks";
 
 const MAX_SIZE_BYTES = 10 * 1024 * 1024;
 
-function validateFile(file: File): string | null {
+type UploadError = "onlyPdf" | "tooLarge" | null;
+
+function validateFile(file: File): UploadError {
   if (file.type !== "application/pdf") {
-    return "Only PDF files are supported.";
+    return "onlyPdf";
   }
   if (file.size > MAX_SIZE_BYTES) {
-    return "File is too large. Max size is 10MB.";
+    return "tooLarge";
   }
   return null;
 }
@@ -25,8 +28,9 @@ export function UploadZone({
   onFileSelected,
   onClearFile,
 }: UploadZoneProps) {
+  const { t } = useT("resumeAnalyzer");
   const [isDragging, setIsDragging] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<UploadError>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const handleDragOver = useCallback((e: React.DragEvent) => {
@@ -104,11 +108,11 @@ export function UploadZone({
             <button
               type="button"
               onClick={handleClearFile}
-              aria-label="Remove file"
+              aria-label={t("upload.removeAria")}
               className="text-xs text-muted hover:text-primary transition-colors inline-flex items-center gap-1"
             >
               <X size={14} />
-              <span>Remove</span>
+              <span>{t("upload.removeLabel")}</span>
             </button>
           </div>
         ) : (
@@ -120,13 +124,13 @@ export function UploadZone({
             >
               <Upload size={32} className="text-purple-mid" />
               <span className="text-sm font-medium text-primary">
-                Drop your resume here or click to browse
+                {t("upload.cta")}
               </span>
-              <span className="text-xs text-muted">PDF only · max 10MB</span>
+              <span className="text-xs text-muted">{t("upload.hint")}</span>
             </button>
             {error && (
               <p role="alert" className="text-xs text-red-500">
-                {error}
+                {t(`upload.errors.${error}`)}
               </p>
             )}
           </div>

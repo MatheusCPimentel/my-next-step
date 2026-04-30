@@ -1,5 +1,6 @@
 import { Activity } from "lucide-react";
 import { SectionCard } from "@/pages/ResumeAnalyzer/components/_shared/SectionCard";
+import { useT } from "@/i18n/hooks";
 
 export function ATSScoreCard({
   score,
@@ -12,15 +13,16 @@ export function ATSScoreCard({
   description: string;
   delay?: number;
 }) {
+  const { t } = useT("resumeAnalyzer");
   return (
     <SectionCard
-      title="ATS score"
+      title={t("cards.atsScore")}
       icon={<Activity size={16} className="text-purple-mid" />}
       delay={delay}
     >
       <div className="flex items-baseline gap-2">
         <span className="text-5xl font-medium text-purple-mid">{score}</span>
-        <span className="text-lg text-secondary">/ 100</span>
+        <span className="text-lg text-secondary">{t("cards.scoreOf100")}</span>
         <span className="ml-2 text-xs px-2 py-0.5 rounded bg-purple/10 text-purple-mid">
           {label}
         </span>

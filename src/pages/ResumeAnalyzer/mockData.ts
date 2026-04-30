@@ -4,13 +4,6 @@ export const INITIAL_SUMMARY =
 export const ADJUSTED_SUMMARY =
   "You are a senior frontend engineer with 5 years of experience in React and TypeScript, with additional context in team collaboration and cross-functional projects. You have shipped production applications at scale with quantified impact.";
 
-export const ANALYSIS_LOADING_MESSAGES = [
-  "Reading your resume...",
-  "Analyzing experience...",
-  "Checking ATS compatibility...",
-  "Preparing your feedback...",
-];
-
 export const MOCK_ANALYSIS = {
   summary:
     "Your resume is well-structured with clear sections. It highlights 5 years of experience in frontend development with strong emphasis on React and TypeScript projects.",
@@ -49,36 +42,4 @@ export const MOCK_SKILLS = [
   { name: "CSS / Tailwind", level: 80 },
   { name: "Testing", level: 55 },
   { name: "System design", level: 48 },
-];
-
-export const WHAT_WE_ANALYZE_ITEMS = [
-  {
-    title: "Upload your PDF",
-    description:
-      "We read your resume securely. Nothing is stored without your permission.",
-  },
-  {
-    title: "AI scans every section",
-    description:
-      "Experience, skills, achievements, formatting and ATS compatibility are all checked.",
-  },
-  {
-    title: "Get your feedback",
-    description:
-      "Strengths, weaknesses, and actionable suggestions to improve your resume.",
-  },
-  {
-    title: "Save your profile",
-    description: "Confirm your AI-generated profile to unlock Job Match.",
-  },
-];
-
-export const WHAT_WE_ANALYZE_EXTRAS: Array<{
-  label: string;
-  color: "teal" | "coral" | "amber" | "purple";
-}> = [
-  { label: "Strengths & achievements", color: "teal" },
-  { label: "Weaknesses & gaps", color: "coral" },
-  { label: "Attention points", color: "amber" },
-  { label: "ATS score & tips", color: "purple" },
 ];

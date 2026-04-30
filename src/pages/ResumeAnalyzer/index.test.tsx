@@ -1,10 +1,19 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { toast as sonnerToast } from "sonner";
+import i18n from "@/i18n";
 import { ResumeAnalyzer } from "@/pages/ResumeAnalyzer";
 import { Toaster } from "@/components/ui/sonner";
+
+beforeAll(async () => {
+  if (!i18n.isInitialized) {
+    await new Promise<void>((resolve) => {
+      i18n.on("initialized", () => resolve());
+    });
+  }
+});
 
 const mockNavigate = vi.fn();
 vi.mock("react-router-dom", async () => {
@@ -56,14 +65,16 @@ async function openModal(user: ReturnType<typeof userEvent.setup>) {
 }
 
 describe("ResumeAnalyzer", () => {
-  beforeEach(() => {
+  beforeEach(async () => {
+    await i18n.changeLanguage("en");
     vi.useFakeTimers({ shouldAdvanceTime: true });
     mockNavigate.mockClear();
   });
 
-  afterEach(() => {
+  afterEach(async () => {
     sonnerToast.dismiss();
     vi.useRealTimers();
+    await i18n.changeLanguage("en");
   });
 
   describe("Upload screen", () => {

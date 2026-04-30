@@ -1,5 +1,6 @@
 import { Plus } from "lucide-react";
 import { SectionCard } from "@/pages/ResumeAnalyzer/components/_shared/SectionCard";
+import { useT } from "@/i18n/hooks";
 
 export function SuggestionsCard({
   items,
@@ -8,9 +9,10 @@ export function SuggestionsCard({
   items: string[];
   delay?: number;
 }) {
+  const { t } = useT("resumeAnalyzer");
   return (
     <SectionCard
-      title="Suggestions"
+      title={t("cards.suggestions")}
       icon={<Plus size={16} className="text-purple" />}
       delay={delay}
     >

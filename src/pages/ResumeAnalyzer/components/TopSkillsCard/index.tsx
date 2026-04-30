@@ -1,5 +1,6 @@
 import { Sparkles } from "lucide-react";
 import { SectionCard } from "@/pages/ResumeAnalyzer/components/_shared/SectionCard";
+import { useT } from "@/i18n/hooks";
 
 export function TopSkillsCard({
   skills,
@@ -8,9 +9,10 @@ export function TopSkillsCard({
   skills: Array<{ name: string; level: number }>;
   delay?: number;
 }) {
+  const { t } = useT("resumeAnalyzer");
   return (
     <SectionCard
-      title="Top skills"
+      title={t("cards.topSkills")}
       icon={<Sparkles size={16} className="text-purple-mid" />}
       delay={delay}
     >

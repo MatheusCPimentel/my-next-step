@@ -1,6 +1,23 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
+import i18n from "@/i18n";
 import { TopSkillsCard } from "@/pages/ResumeAnalyzer/components/TopSkillsCard";
+
+beforeAll(async () => {
+  if (!i18n.isInitialized) {
+    await new Promise<void>((resolve) => {
+      i18n.on("initialized", () => resolve());
+    });
+  }
+});
+
+beforeEach(async () => {
+  await i18n.changeLanguage("en");
+});
+
+afterEach(async () => {
+  await i18n.changeLanguage("en");
+});
 
 const makeSkills = () => [
   { name: "React", level: 92 },
