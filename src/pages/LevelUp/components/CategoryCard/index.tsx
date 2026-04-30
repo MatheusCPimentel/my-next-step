@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { ChevronDown } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import type { WeakPoint, WeakPointCategory } from "@/pages/LevelUp/types";
@@ -38,8 +39,10 @@ export function CategoryCard({
   onSaveEdit,
   onRemove,
 }: CategoryCardProps) {
+  const cardRef = useRef<HTMLDivElement>(null);
+
   return (
-    <div className="bg-surface rounded-lg overflow-hidden">
+    <div ref={cardRef} className="bg-surface rounded-lg overflow-hidden">
       <button
         type="button"
         aria-expanded={expanded}
@@ -74,6 +77,14 @@ export function CategoryCard({
               opacity: { duration: 0.18, ease: [0.4, 0, 0.2, 1] },
             }}
             style={{ overflow: "hidden" }}
+            onAnimationComplete={() => {
+              if (expanded) {
+                cardRef.current?.scrollIntoView?.({
+                  behavior: "smooth",
+                  block: "center",
+                });
+              }
+            }}
           >
             <div className="flex flex-col">
               {weakPoints.map((wp) => (
