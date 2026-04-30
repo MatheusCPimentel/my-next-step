@@ -227,7 +227,7 @@ export function JobMatch() {
             <button
               type="button"
               onClick={() => setHasCompletedResumeAnalyzer((v) => !v)}
-              className="fixed top-4 left-4 z-[60] text-xs text-muted hover:text-primary transition-colors"
+              className="pointer-events-auto fixed top-4 left-4 z-[60] text-xs text-muted hover:text-primary transition-colors"
             >
               Dev: bypass gate
             </button>
