@@ -114,7 +114,7 @@ function BoardColumnComponent({
         className="relative flex-1 min-w-(--board-col-width) h-full min-h-0 bg-surface rounded-xl p-3 flex flex-col gap-3"
       >
         <div
-          className={`group/header flex items-center gap-2 px-1 py-1 relative ${
+          className={`group/header flex items-center gap-1 px-1 py-1 relative ${
             headerDragDisabled
               ? ""
               : "cursor-grab active:cursor-grabbing touch-none"
@@ -142,7 +142,7 @@ function BoardColumnComponent({
             />
           ) : (
             <span
-              className={`flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted select-none w-fit`}
+              className={`flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-muted select-none w-fit`}
             >
               {column.label}
               {!column.locked && (
@@ -156,7 +156,7 @@ function BoardColumnComponent({
                   }}
                   className="hidden md:inline-flex items-center justify-center md:opacity-0 md:group-hover/header:opacity-100 transition-opacity text-muted hover:text-primary cursor-pointer"
                 >
-                  <Pencil size={10} />
+                  <Pencil size={12} />
                 </button>
               )}
             </span>
