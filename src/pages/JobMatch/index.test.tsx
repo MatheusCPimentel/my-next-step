@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { toast as sonnerToast } from "sonner";
+import i18n from "@/i18n";
 import { JobMatch } from "@/pages/JobMatch";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
@@ -15,7 +16,12 @@ vi.mock("react-router-dom", async () => {
   return { ...actual, useNavigate: () => mockNavigate };
 });
 
-beforeAll(() => {
+beforeAll(async () => {
+  if (!i18n.isInitialized) {
+    await new Promise<void>((resolve) => {
+      i18n.on("initialized", () => resolve());
+    });
+  }
   Element.prototype.scrollIntoView = vi.fn();
   // Sonner's swipe-to-dismiss calls setPointerCapture/releasePointerCapture on
   // pointerdown; JSDOM does not implement these. Stub them to avoid unhandled
@@ -31,12 +37,14 @@ beforeAll(() => {
   }
 });
 
-beforeEach(() => {
+beforeEach(async () => {
+  await i18n.changeLanguage("en");
   mockNavigate.mockClear();
 });
 
-afterEach(() => {
+afterEach(async () => {
   sonnerToast.dismiss();
+  await i18n.changeLanguage("en");
 });
 
 function renderJobMatch() {

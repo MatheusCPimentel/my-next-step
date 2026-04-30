@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -17,6 +17,7 @@ import { TagInput } from "@/components/TagInput";
 import { ExpandableValue } from "@/components/ExpandableValue";
 import { SectionLabel } from "@/components/SectionLabel";
 import { HistoryDateEditor } from "@/components/JobDialog/components/HistoryDateEditor";
+import { useT } from "@/i18n/hooks";
 import { genId } from "@/lib/utils";
 import type { Job } from "@/pages/Board/types";
 
@@ -37,23 +38,27 @@ const skillSchema = z.object({
   variant: z.enum(["neutral", "success", "warning", "danger"]),
 });
 
-const schema = z.object({
-  company: z.string().min(1, "Company is required"),
-  title: z.string().min(1, "Title is required"),
-  description: z.string().min(1, "Description is required"),
-  requiredSkills: z
-    .array(skillSchema)
-    .min(1, "Add at least one required skill"),
-  niceToHaveSkills: z.array(skillSchema),
-  matchVerdict: z.string().optional(),
-  contractType: z.string().optional(),
-  salary: z.string().optional(),
-  benefits: z.string().optional(),
-  jobUrl: z.string().optional(),
-  notes: z.string().optional(),
-});
+type Translate = ReturnType<typeof useT>["t"];
 
-type FormValues = z.infer<typeof schema>;
+function makeJobSchema(t: Translate) {
+  return z.object({
+    company: z.string().min(1, t("jobDialog.errors.companyRequired")),
+    title: z.string().min(1, t("jobDialog.errors.titleRequired")),
+    description: z.string().min(1, t("jobDialog.errors.descriptionRequired")),
+    requiredSkills: z
+      .array(skillSchema)
+      .min(1, t("jobDialog.errors.requiredSkillsMin")),
+    niceToHaveSkills: z.array(skillSchema),
+    matchVerdict: z.string().optional(),
+    contractType: z.string().optional(),
+    salary: z.string().optional(),
+    benefits: z.string().optional(),
+    jobUrl: z.string().optional(),
+    notes: z.string().optional(),
+  });
+}
+
+type FormValues = z.infer<ReturnType<typeof makeJobSchema>>;
 
 function defaultsFromJob(job?: Job): FormValues {
   return {
@@ -71,24 +76,15 @@ function defaultsFromJob(job?: Job): FormValues {
   };
 }
 
-function titleForMode(mode: Mode): string {
-  if (mode === "create") return "Create job";
-  if (mode === "edit") return "Edit job";
-  return "Job details";
-}
-
-function descriptionForMode(mode: Mode): string {
-  if (mode === "create") return "Add a new job to your board.";
-  if (mode === "edit") return "Update the details for this job.";
-  return "Review the details for this job.";
-}
-
 export function JobDialog(props: JobDialogProps) {
   const { mode, job, open, onOpenChange, onSubmit } = props;
+  const { t } = useT();
 
   const [internalMode, setInternalMode] = useState<Mode>(mode);
   const [prevOpen, setPrevOpen] = useState(open);
   const [prevInternalMode, setPrevInternalMode] = useState<Mode>(mode);
+
+  const schema = useMemo(() => makeJobSchema(t), [t]);
 
   const {
     register,
@@ -116,6 +112,18 @@ export function JobDialog(props: JobDialogProps) {
   }
 
   const isEditable = internalMode !== "view";
+
+  const titleForMode = (m: Mode): string => {
+    if (m === "create") return t("jobDialog.title.create");
+    if (m === "edit") return t("jobDialog.title.edit");
+    return t("jobDialog.title.view");
+  };
+
+  const descriptionForMode = (m: Mode): string => {
+    if (m === "create") return t("jobDialog.description.create");
+    if (m === "edit") return t("jobDialog.description.edit");
+    return t("jobDialog.description.view");
+  };
 
   const leftClass =
     internalMode === "view"
@@ -190,11 +198,15 @@ export function JobDialog(props: JobDialogProps) {
           <div className={leftClass}>
             <div className="flex flex-col gap-1">
               <label className={fieldLabel}>
-                Company <span className="text-muted">*</span>
+                {t("jobDialog.fields.company")}{" "}
+                <span className="text-muted">*</span>
               </label>
               {isEditable ? (
                 <>
-                  <Input {...register("company")} placeholder="Company name" />
+                  <Input
+                    {...register("company")}
+                    placeholder={t("jobDialog.placeholders.company")}
+                  />
                   {errors.company && (
                     <p className={errorText}>{errors.company.message}</p>
                   )}
@@ -206,11 +218,15 @@ export function JobDialog(props: JobDialogProps) {
 
             <div className="flex flex-col gap-1">
               <label className={fieldLabel}>
-                Title <span className="text-muted">*</span>
+                {t("jobDialog.fields.title")}{" "}
+                <span className="text-muted">*</span>
               </label>
               {isEditable ? (
                 <>
-                  <Input {...register("title")} placeholder="Job title" />
+                  <Input
+                    {...register("title")}
+                    placeholder={t("jobDialog.placeholders.title")}
+                  />
                   {errors.title && (
                     <p className={errorText}>{errors.title.message}</p>
                   )}
@@ -222,13 +238,14 @@ export function JobDialog(props: JobDialogProps) {
 
             <div className="flex flex-col gap-1">
               <label className={fieldLabel}>
-                Description <span className="text-muted">*</span>
+                {t("jobDialog.fields.description")}{" "}
+                <span className="text-muted">*</span>
               </label>
               {isEditable ? (
                 <>
                   <Textarea
                     {...register("description")}
-                    placeholder="What is the role about?"
+                    placeholder={t("jobDialog.placeholders.description")}
                     className="min-h-[200px] border border-border rounded-lg"
                   />
                   {errors.description && (
@@ -241,11 +258,13 @@ export function JobDialog(props: JobDialogProps) {
             </div>
 
             <div className="flex flex-col gap-1">
-              <label className={fieldLabel}>Match verdict</label>
+              <label className={fieldLabel}>
+                {t("jobDialog.fields.matchVerdict")}
+              </label>
               {isEditable ? (
                 <Textarea
                   {...register("matchVerdict")}
-                  placeholder="Why is this a match?"
+                  placeholder={t("jobDialog.placeholders.matchVerdict")}
                   className="min-h-[80px] border border-border rounded-lg"
                 />
               ) : (
@@ -254,11 +273,13 @@ export function JobDialog(props: JobDialogProps) {
             </div>
 
             <div className="flex flex-col gap-1">
-              <label className={fieldLabel}>Notes</label>
+              <label className={fieldLabel}>
+                {t("jobDialog.fields.notes")}
+              </label>
               {isEditable ? (
                 <Textarea
                   {...register("notes")}
-                  placeholder="Anything to remember"
+                  placeholder={t("jobDialog.placeholders.notes")}
                   className="min-h-[80px] border border-border rounded-lg"
                 />
               ) : (
@@ -270,7 +291,8 @@ export function JobDialog(props: JobDialogProps) {
           <div className={rightClass}>
             <div className="flex flex-col gap-1">
               <label className={fieldLabel}>
-                Required skills <span className="text-muted">*</span>
+                {t("jobDialog.fields.requiredSkills")}{" "}
+                <span className="text-muted">*</span>
               </label>
               <Controller
                 name="requiredSkills"
@@ -281,7 +303,6 @@ export function JobDialog(props: JobDialogProps) {
                     onChange={field.onChange}
                     isEditable={isEditable}
                     defaultVariant="neutral"
-                    placeholder="Add a skill"
                   />
                 )}
               />
@@ -293,7 +314,9 @@ export function JobDialog(props: JobDialogProps) {
             </div>
 
             <div className="flex flex-col gap-1">
-              <label className={fieldLabel}>Nice-to-have skills</label>
+              <label className={fieldLabel}>
+                {t("jobDialog.fields.niceToHaveSkills")}
+              </label>
               {!isEditable && (job?.niceToHaveSkills?.length ?? 0) === 0 ? (
                 <p className={valueText}>
                   <span className="text-muted">—</span>
@@ -308,7 +331,6 @@ export function JobDialog(props: JobDialogProps) {
                       onChange={field.onChange}
                       isEditable={isEditable}
                       defaultVariant="neutral"
-                      placeholder="Add a skill"
                     />
                   )}
                 />
@@ -316,11 +338,13 @@ export function JobDialog(props: JobDialogProps) {
             </div>
 
             <div className="flex flex-col gap-1">
-              <label className={fieldLabel}>Contract type</label>
+              <label className={fieldLabel}>
+                {t("jobDialog.fields.contractType")}
+              </label>
               {isEditable ? (
                 <Input
                   {...register("contractType")}
-                  placeholder="Full-time, contract, etc."
+                  placeholder={t("jobDialog.placeholders.contractType")}
                 />
               ) : (
                 renderValue(job?.contractType)
@@ -328,29 +352,41 @@ export function JobDialog(props: JobDialogProps) {
             </div>
 
             <div className="flex flex-col gap-1">
-              <label className={fieldLabel}>Salary</label>
+              <label className={fieldLabel}>
+                {t("jobDialog.fields.salary")}
+              </label>
               {isEditable ? (
-                <Input {...register("salary")} placeholder="Salary or range" />
+                <Input
+                  {...register("salary")}
+                  placeholder={t("jobDialog.placeholders.salary")}
+                />
               ) : (
                 renderValue(job?.salary)
               )}
             </div>
 
             <div className="flex flex-col gap-1">
-              <label className={fieldLabel}>Job URL</label>
+              <label className={fieldLabel}>
+                {t("jobDialog.fields.jobUrl")}
+              </label>
               {isEditable ? (
-                <Input {...register("jobUrl")} placeholder="https://..." />
+                <Input
+                  {...register("jobUrl")}
+                  placeholder={t("jobDialog.placeholders.jobUrl")}
+                />
               ) : (
                 renderValue(job?.jobUrl)
               )}
             </div>
 
             <div className="flex flex-col gap-1">
-              <label className={fieldLabel}>Benefits</label>
+              <label className={fieldLabel}>
+                {t("jobDialog.fields.benefits")}
+              </label>
               {isEditable ? (
                 <Textarea
                   {...register("benefits")}
-                  placeholder="Health, equity, PTO..."
+                  placeholder={t("jobDialog.placeholders.benefits")}
                   className="min-h-[80px] border border-border rounded-lg"
                 />
               ) : (
@@ -362,7 +398,9 @@ export function JobDialog(props: JobDialogProps) {
 
         {internalMode === "view" && (job?.stageHistory?.length ?? 0) > 0 && (
           <div className="border-t border-border mt-4 pt-4 flex flex-col gap-2">
-            <SectionLabel as="label">History</SectionLabel>
+            <SectionLabel as="label">
+              {t("jobDialog.fields.history")}
+            </SectionLabel>
             <ol className="flex flex-col divide-y divide-border">
               {[...job!.stageHistory]
                 .sort(
@@ -395,17 +433,21 @@ export function JobDialog(props: JobDialogProps) {
         <DialogFooter className="border-t-0 bg-transparent mx-0 mb-0 p-0 sm:items-center">
           {internalMode !== "view" && (
             <span className="text-muted text-xs sm:mr-auto">
-              * Required fields
+              {t("jobDialog.requiredFields")}
             </span>
           )}
           {internalMode === "view" ? (
-            <Button onClick={() => setInternalMode("edit")}>Edit</Button>
+            <Button onClick={() => setInternalMode("edit")}>
+              {t("buttons.edit")}
+            </Button>
           ) : (
             <>
               <Button variant="outline" onClick={handleCancel}>
-                Cancel
+                {t("buttons.cancel")}
               </Button>
-              <Button onClick={handleSubmit(onValid)}>Save</Button>
+              <Button onClick={handleSubmit(onValid)}>
+                {t("buttons.save")}
+              </Button>
             </>
           )}
         </DialogFooter>

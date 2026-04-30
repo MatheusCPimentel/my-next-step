@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ChevronRight, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { useT } from "@/i18n/hooks";
 import type { Skill, SkillVariant } from "@/pages/Board/types";
 
 interface TagInputProps {
@@ -29,9 +30,12 @@ export function TagInput({
   onChange,
   isEditable,
   defaultVariant = "neutral",
-  placeholder = "",
+  placeholder,
 }: TagInputProps) {
+  const { t } = useT();
   const [draft, setDraft] = useState("");
+
+  const resolvedPlaceholder = placeholder ?? t("tagInput.addSkillPlaceholder");
 
   const commit = () => {
     const trimmed = draft.trim();
@@ -63,12 +67,12 @@ export function TagInput({
                 commit();
               }
             }}
-            placeholder={placeholder}
+            placeholder={resolvedPlaceholder}
             className="flex-1"
           />
           <button
             type="button"
-            aria-label="Add tag"
+            aria-label={t("tagInput.addAria")}
             onClick={commit}
             className="flex items-center justify-center w-8 h-8 rounded border border-border text-muted hover:text-primary hover:border-border-hover transition-colors"
           >
@@ -97,7 +101,7 @@ export function TagInput({
             {isEditable && (
               <button
                 type="button"
-                aria-label={`Remove ${skill.name}`}
+                aria-label={t("tagInput.removeAria", { name: skill.name })}
                 onClick={() => onChange(value.filter((_, i) => i !== index))}
                 className="inline-flex items-center justify-center"
               >

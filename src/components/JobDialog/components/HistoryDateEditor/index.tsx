@@ -7,6 +7,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
+import { useT } from "@/i18n/hooks";
 
 type HistoryDateEditorProps = {
   date: string;
@@ -52,6 +53,7 @@ function useIsDesktop(): boolean {
 }
 
 export function HistoryDateEditor({ date, onChange }: HistoryDateEditorProps) {
+  const { t } = useT();
   const [editing, setEditing] = useState(false);
   const isDesktop = useIsDesktop();
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -111,7 +113,7 @@ export function HistoryDateEditor({ date, onChange }: HistoryDateEditorProps) {
           <PopoverTrigger asChild>
             <button
               type="button"
-              aria-label="Edit date"
+              aria-label={t("jobDialog.historyDate.editAria")}
               onClick={() => setEditing(true)}
               className="text-muted hover:text-primary transition-colors inline-flex items-center"
             >
@@ -135,7 +137,7 @@ export function HistoryDateEditor({ date, onChange }: HistoryDateEditorProps) {
       <span>{formatted}</span>
       <button
         type="button"
-        aria-label="Edit date"
+        aria-label={t("jobDialog.historyDate.editAria")}
         onClick={() => setEditing(true)}
         className="text-muted hover:text-primary transition-colors inline-flex items-center"
       >

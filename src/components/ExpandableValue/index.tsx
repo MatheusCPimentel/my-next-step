@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
+import { useT } from "@/i18n/hooks";
 
 interface ExpandableValueProps {
   value: string | undefined;
@@ -11,6 +12,7 @@ export function ExpandableValue({
   value,
   className = DEFAULT_CLASS,
 }: ExpandableValueProps) {
+  const { t } = useT();
   const [expanded, setExpanded] = useState(false);
   const [overflowing, setOverflowing] = useState(false);
   const ref = useRef<HTMLParagraphElement>(null);
@@ -24,7 +26,7 @@ export function ExpandableValue({
   if (!value) {
     return (
       <p className={className}>
-        <span className="text-muted">—</span>
+        <span className="text-muted">{t("expandable.emptyDash")}</span>
       </p>
     );
   }
@@ -40,7 +42,7 @@ export function ExpandableValue({
           onClick={() => setExpanded((v) => !v)}
           className="text-xs text-blue-400 hover:text-blue-300 transition-colors self-start"
         >
-          {expanded ? "Show less" : "Show more"}
+          {expanded ? t("expandable.showLess") : t("expandable.showMore")}
         </button>
       )}
     </>
