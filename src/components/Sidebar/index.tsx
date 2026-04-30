@@ -14,13 +14,15 @@ import {
 } from "lucide-react";
 import { SidebarItem } from "./SidebarItem";
 import { CollapsibleLabel } from "./CollapsibleLabel";
+import { LanguageSwitcher } from "./LanguageSwitcher";
+import { useT } from "@/i18n/hooks";
 
 const NAV_ITEMS = [
-  { label: "Dashboard", path: "/", icon: Home },
-  { label: "Board", path: "/board", icon: Kanban },
-  { label: "Resume Analyzer", path: "/resume", icon: FileText },
-  { label: "Job Match", path: "/job-match", icon: Briefcase },
-  { label: "LevelUp", path: "/levelup", icon: TrendingUp },
+  { labelKey: "nav.dashboard", path: "/", icon: Home },
+  { labelKey: "nav.board", path: "/board", icon: Kanban },
+  { labelKey: "nav.resume", path: "/resume", icon: FileText },
+  { labelKey: "nav.jobMatch", path: "/job-match", icon: Briefcase },
+  { labelKey: "nav.levelUp", path: "/levelup", icon: TrendingUp },
 ] as const;
 
 interface SidebarProps {
@@ -34,6 +36,7 @@ export function Sidebar({
 }: SidebarProps) {
   const [collapsed, setCollapsed] = useState(false);
   const effectivelyCollapsed = isMobileDrawer ? false : collapsed;
+  const { t } = useT();
 
   return (
     <motion.aside
@@ -59,7 +62,7 @@ export function Sidebar({
               </div>
 
               <span className="font-bold text-[15px] whitespace-nowrap tracking-tight text-primary">
-                MyNextStep
+                {t("app.brand")}
               </span>
             </motion.div>
           )}
@@ -87,7 +90,7 @@ export function Sidebar({
         {NAV_ITEMS.map((item) => (
           <SidebarItem
             key={item.path}
-            label={item.label}
+            label={t(item.labelKey)}
             path={item.path}
             icon={item.icon}
             collapsed={effectivelyCollapsed}
@@ -110,6 +113,10 @@ export function Sidebar({
           </CollapsibleLabel>
         </div>
 
+        <div className="pt-2 mt-1 border-t border-border">
+          <LanguageSwitcher collapsed={effectivelyCollapsed} />
+        </div>
+
         <button className="w-full bg-transparent border-0 cursor-pointer p-0">
           <div className="flex items-center h-10 rounded transition-colors hover:bg-overlay text-[13px] font-medium text-muted">
             <div className="w-10 h-10 flex items-center justify-center shrink-0 mx-auto">
@@ -119,7 +126,7 @@ export function Sidebar({
               collapsed={effectivelyCollapsed}
               className="text-left whitespace-nowrap overflow-hidden flex-1"
             >
-              Logout
+              {t("action.logout")}
             </CollapsibleLabel>
           </div>
         </button>
