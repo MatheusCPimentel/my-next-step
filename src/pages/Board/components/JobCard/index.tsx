@@ -78,13 +78,13 @@ function JobCardComponent({ job, dragging, onClick }: JobCardProps) {
       </div>
       <div>
         <p className="text-sm font-medium text-primary">{job.company}</p>
-        <p className="text-secondary text-xs mt-0.5">{job.title}</p>
+        <p className="text-secondary text-xs mt-1.5">{job.title}</p>
       </div>
       <div className="flex flex-wrap items-center gap-1.5">
         {job.requiredSkills.slice(0, 4).map((s, i) => (
           <span
             key={`${s.name}-${i}`}
-            className="px-2 py-0.5 bg-surface rounded text-xs text-muted"
+            className="px-2 py-0.5 bg-surface rounded text-xs text-muted max-w-[120px] truncate"
           >
             {s.name}
           </span>
@@ -100,7 +100,7 @@ function JobCardComponent({ job, dragging, onClick }: JobCardProps) {
         {displayed && (
           <time
             dateTime={displayed}
-            className="text-[10px] text-muted ml-auto flex-shrink-0"
+            className="text-[10px] text-muted absolute bottom-2 right-3"
           >
             {format(new Date(displayed), "MMM d")}
           </time>
