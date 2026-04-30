@@ -152,7 +152,7 @@ Never use inline style for colors — always use Tailwind classes from the token
 - Named exports only — no default exports (except App.tsx which Vite requires)
 - Each page and component lives in its own folder with index.tsx
 - Server state → TanStack Query. Forms → React Hook Form + Zod. Never call fetch directly from a component — go through src/services/
-- All text hardcoded in English (i18n deferred)
+- All UI strings go through i18n. Use `useT()` from `@/i18n/hooks`. The English locale at `src/i18n/locales/en/` is the source of truth for the type shape — add a key there first; TypeScript will require it across pt and es.
 - No comments unless logic is genuinely non-obvious
 - Dark mode only; design reference: Linear, Perplexity
 - When changes affect project structure, stack, or conventions, update this file
