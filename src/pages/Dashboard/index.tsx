@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { Trans } from "react-i18next";
 import {
   Kanban,
   FileText,
@@ -10,6 +11,7 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { SectionLabel } from "@/components/SectionLabel";
+import { useT } from "@/i18n/hooks";
 
 const MOCK_USER = { name: "John" };
 
@@ -18,43 +20,32 @@ const MOCK_STATS = {
   improvementPoints: 7,
 };
 
-interface QuickAction {
-  label: string;
-  description: string;
-  path: string;
-  icon: LucideIcon;
-}
-
-const QUICK_ACTIONS: QuickAction[] = [
+const QUICK_ACTIONS = [
   {
-    label: "Board",
-    description:
-      "Your pipeline at a glance. Drag cards across stages, add new applications, and archive jobs when they close.",
+    labelKey: "quickActions.board.label",
+    descriptionKey: "quickActions.board.description",
     path: "/board",
     icon: Kanban,
   },
   {
-    label: "Resume Analyzer",
-    description:
-      "Upload your resume and get AI feedback on strengths, weaknesses, and ATS compatibility before you apply anywhere.",
+    labelKey: "quickActions.resume.label",
+    descriptionKey: "quickActions.resume.description",
     path: "/resume",
     icon: FileText,
   },
   {
-    label: "Job Match",
-    description:
-      "Paste a job description to score how well it fits your profile, surface red flags, and generate a pitch for outreach.",
+    labelKey: "quickActions.jobMatch.label",
+    descriptionKey: "quickActions.jobMatch.description",
     path: "/job-match",
     icon: Briefcase,
   },
   {
-    label: "LevelUp",
-    description:
-      "Turn rejected interviews into a study plan. Track the questions that tripped you up and mark them mastered over time.",
+    labelKey: "quickActions.levelUp.label",
+    descriptionKey: "quickActions.levelUp.description",
     path: "/levelup",
     icon: TrendingUp,
   },
-];
+] as const;
 
 interface Activity {
   id: string;
@@ -95,11 +86,11 @@ const MOCK_ACTIVITIES: Activity[] = [
   },
 ];
 
-function getGreeting(): string {
+function getPeriodKey(): "greeting.morning" | "greeting.afternoon" | "greeting.evening" {
   const hour = new Date().getHours();
-  if (hour < 12) return "Good morning";
-  if (hour < 18) return "Good afternoon";
-  return "Good evening";
+  if (hour < 12) return "greeting.morning";
+  if (hour < 18) return "greeting.afternoon";
+  return "greeting.evening";
 }
 
 function StatCard({ label, value }: { label: string; value: number }) {
@@ -111,7 +102,17 @@ function StatCard({ label, value }: { label: string; value: number }) {
   );
 }
 
-function QuickActionCard({ label, description, path, icon: Icon }: QuickAction) {
+function QuickActionCard({
+  label,
+  description,
+  path,
+  icon: Icon,
+}: {
+  label: string;
+  description: string;
+  path: string;
+  icon: LucideIcon;
+}) {
   return (
     <Link
       to={path}
@@ -150,19 +151,28 @@ function ActivityRow({ activity }: { activity: Activity }) {
       <div className="flex flex-col gap-0.5 min-w-0">
         <p className="text-sm text-primary">
           {kind === "moved" && (
-            <>
-              You moved <strong className="font-medium">{company}</strong> to {target}
-            </>
+            <Trans
+              ns="dashboard"
+              i18nKey="activity.moved"
+              values={{ company, target: target ?? "" }}
+              components={{ strong: <strong className="font-medium" /> }}
+            />
           )}
           {kind === "added" && (
-            <>
-              You added <strong className="font-medium">{company}</strong> to Applied
-            </>
+            <Trans
+              ns="dashboard"
+              i18nKey="activity.added"
+              values={{ company }}
+              components={{ strong: <strong className="font-medium" /> }}
+            />
           )}
           {kind === "discarded" && (
-            <>
-              You discarded <strong className="font-medium">{company}</strong>
-            </>
+            <Trans
+              ns="dashboard"
+              i18nKey="activity.discarded"
+              values={{ company }}
+              components={{ strong: <strong className="font-medium" /> }}
+            />
           )}
         </p>
         <span className="text-xs text-muted">{timeAgo}</span>
@@ -172,26 +182,29 @@ function ActivityRow({ activity }: { activity: Activity }) {
 }
 
 export function Dashboard() {
+  const { t } = useT("dashboard");
+  const greeting = t(getPeriodKey());
+
   return (
     <div className="max-w-3xl mx-auto flex flex-col gap-10">
       <div>
         <h1 className="text-primary text-2xl md:text-3xl lg:text-4xl">
-          {getGreeting()}, {MOCK_USER.name}
+          {t("greeting.line", { greeting, name: MOCK_USER.name })}
         </h1>
-        <p className="text-secondary mt-1">Here's where you stand today.</p>
+        <p className="text-secondary mt-1">{t("subtitle")}</p>
       </div>
 
       <section className="flex flex-col gap-3">
         <SectionLabel as="h2" tone="muted" className="font-medium">
-          Overview
+          {t("sections.overview")}
         </SectionLabel>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <StatCard
-            label="Open processes"
+            label={t("stats.openProcesses")}
             value={MOCK_STATS.openProcesses}
           />
           <StatCard
-            label="Improvement points"
+            label={t("stats.improvementPoints")}
             value={MOCK_STATS.improvementPoints}
           />
         </div>
@@ -199,18 +212,24 @@ export function Dashboard() {
 
       <section className="flex flex-col gap-3">
         <SectionLabel as="h2" tone="muted" className="font-medium">
-          Quick actions
+          {t("sections.quickActions")}
         </SectionLabel>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {QUICK_ACTIONS.map((action) => (
-            <QuickActionCard key={action.path} {...action} />
+            <QuickActionCard
+              key={action.path}
+              label={t(action.labelKey)}
+              description={t(action.descriptionKey)}
+              path={action.path}
+              icon={action.icon}
+            />
           ))}
         </div>
       </section>
 
       <section className="flex flex-col gap-3">
         <SectionLabel as="h2" tone="muted" className="font-medium">
-          Recent activity
+          {t("sections.recentActivity")}
         </SectionLabel>
         <div className="flex flex-col gap-2">
           {MOCK_ACTIVITIES.map((activity) => (
