@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
+import type { VariantProps } from "class-variance-authority";
 import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button-variants";
 import {
   Dialog,
   DialogContent,
@@ -12,6 +14,7 @@ interface ConfirmationModalProps {
   title: string;
   description: string;
   primaryButtonText: string;
+  primaryButtonVariant?: VariantProps<typeof buttonVariants>["variant"];
   secondaryButtonText?: string;
   onConfirm: () => void;
   onCancel?: () => void;
@@ -23,6 +26,7 @@ export function ConfirmationModal({
   title,
   description,
   primaryButtonText,
+  primaryButtonVariant = "default",
   secondaryButtonText,
   onConfirm,
   onCancel,
@@ -47,13 +51,13 @@ export function ConfirmationModal({
         <DialogDescription className="mt-2">{description}</DialogDescription>
         {secondaryButtonText === undefined ? (
           <div className="mt-6 flex justify-center">
-            <Button variant="default" onClick={onConfirm}>
+            <Button variant={primaryButtonVariant} onClick={onConfirm}>
               {primaryButtonText}
             </Button>
           </div>
         ) : areButtonsColumn ? (
           <div className="mt-6 flex flex-col items-center gap-3">
-            <Button variant="default" onClick={onConfirm}>
+            <Button variant={primaryButtonVariant} onClick={onConfirm}>
               {primaryButtonText}
             </Button>
             <Button
@@ -69,7 +73,7 @@ export function ConfirmationModal({
             <Button variant="outline" onClick={onCancel}>
               {secondaryButtonText}
             </Button>
-            <Button variant="default" onClick={onConfirm}>
+            <Button variant={primaryButtonVariant} onClick={onConfirm}>
               {primaryButtonText}
             </Button>
           </div>

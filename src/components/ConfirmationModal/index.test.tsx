@@ -111,6 +111,21 @@ describe("ConfirmationModal", () => {
       expect(onConfirm).toHaveBeenCalledTimes(1);
     });
 
+    it("applies the destructive variant when primaryButtonVariant is 'destructive'", () => {
+      render(
+        <ConfirmationModal
+          title="Delete?"
+          description="This is permanent."
+          primaryButtonText="Delete"
+          primaryButtonVariant="destructive"
+          onConfirm={vi.fn()}
+        />,
+      );
+      const primary = screen.getByRole("button", { name: /^delete$/i });
+      // The destructive variant from buttonVariants includes "bg-red-500/10".
+      expect(primary).toHaveClass("bg-red-500/10");
+    });
+
     it("renders the icon and description when secondary is omitted", () => {
       render(
         <ConfirmationModal
