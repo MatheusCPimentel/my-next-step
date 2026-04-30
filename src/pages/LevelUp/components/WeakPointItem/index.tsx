@@ -4,6 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { ExpandableValue } from "@/components/ExpandableValue";
+import { useT } from "@/i18n/hooks";
 import type { WeakPoint } from "@/pages/LevelUp/types";
 
 interface WeakPointItemProps {
@@ -27,6 +28,7 @@ export function WeakPointItem({
   onSaveEdit,
   onRemove,
 }: WeakPointItemProps) {
+  const { t } = useT(["levelUp", "common"]);
   const [draftQuestion, setDraftQuestion] = useState(weakPoint.question);
   const [draftAnswer, setDraftAnswer] = useState(weakPoint.answer);
 
@@ -52,8 +54,12 @@ export function WeakPointItem({
         aria-checked={weakPoint.mastered}
         aria-label={
           weakPoint.mastered
-            ? `Mark "${weakPoint.question}" as not mastered`
-            : `Mark "${weakPoint.question}" as mastered`
+            ? t("levelUp:weakPoint.unmasterAria", {
+                question: weakPoint.question,
+              })
+            : t("levelUp:weakPoint.masterAria", {
+                question: weakPoint.question,
+              })
         }
         onClick={() => onToggleMastered(weakPoint.id)}
         className={`mt-0.5 flex items-center justify-center w-4 h-4 rounded border shrink-0 transition-colors ${
@@ -82,7 +88,9 @@ export function WeakPointItem({
             <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
-                aria-label={`Edit "${weakPoint.question}"`}
+                aria-label={t("levelUp:weakPoint.editAria", {
+                  question: weakPoint.question,
+                })}
                 onClick={handleStartEdit}
                 className="text-muted hover:text-primary transition-colors"
               >
@@ -90,7 +98,9 @@ export function WeakPointItem({
               </button>
               <button
                 type="button"
-                aria-label={`Remove "${weakPoint.question}"`}
+                aria-label={t("levelUp:weakPoint.removeAria", {
+                  question: weakPoint.question,
+                })}
                 onClick={() => onRemove(weakPoint.id)}
                 className="text-muted hover:text-red-400 transition-colors"
               >
@@ -103,14 +113,18 @@ export function WeakPointItem({
         {isEditing ? (
           <div className="flex flex-col gap-3 mt-0.5">
             <div className="flex flex-col gap-1">
-              <label className="text-xs text-secondary">Question</label>
+              <label className="text-xs text-secondary">
+                {t("levelUp:weakPoint.questionLabel")}
+              </label>
               <Input
                 value={draftQuestion}
                 onChange={(e) => setDraftQuestion(e.target.value)}
               />
             </div>
             <div className="flex flex-col gap-1">
-              <label className="text-xs text-secondary">Answer</label>
+              <label className="text-xs text-secondary">
+                {t("levelUp:weakPoint.answerLabel")}
+              </label>
               <Textarea
                 value={draftAnswer}
                 onChange={(e) => setDraftAnswer(e.target.value)}
@@ -133,7 +147,9 @@ export function WeakPointItem({
               isEditing ? "hidden md:block" : "inline-flex items-center"
             } text-[10px] text-muted bg-overlay border border-border px-1.5 py-0.5 rounded-full`}
           >
-            from: {weakPoint.sourceJob}
+            {t("levelUp:weakPoint.fromPrefix", {
+              source: weakPoint.sourceJob,
+            })}
           </span>
           {isEditing && (
             <div className="ml-auto w-full md:w-auto flex items-center gap-2">
@@ -142,13 +158,13 @@ export function WeakPointItem({
                 onClick={onCancelEdit}
                 className="flex-1 md:flex-initial"
               >
-                Cancel
+                {t("common:buttons.cancel")}
               </Button>
               <Button
                 onClick={handleSave}
                 className="flex-1 md:flex-initial"
               >
-                Save
+                {t("common:buttons.save")}
               </Button>
             </div>
           )}

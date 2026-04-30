@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { SectionLabel } from "@/components/SectionLabel";
+import { useT } from "@/i18n/hooks";
 import {
   INITIAL_CATEGORIES,
   INITIAL_WEAK_POINTS,
@@ -9,6 +10,7 @@ import { StatCard } from "@/pages/LevelUp/components/StatCard";
 import { CategoryCard } from "@/pages/LevelUp/components/CategoryCard";
 
 export function LevelUp() {
+  const { t } = useT("levelUp");
   const [weakPoints, setWeakPoints] =
     useState<WeakPoint[]>(INITIAL_WEAK_POINTS);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
@@ -64,26 +66,26 @@ export function LevelUp() {
     <div className="max-w-3xl mx-auto pb-10 flex flex-col gap-8">
       <div>
         <h1 className="text-primary text-2xl md:text-3xl lg:text-4xl">
-          Level Up
+          {t("page.title")}
         </h1>
         <p className="text-secondary mt-1">
-          Track your weak points and turn them into strengths.
+          {t("page.subtitle")}
         </p>
       </div>
 
       <div className="grid  grid-cols-2 md:grid-cols-3 gap-3">
         <StatCard
-          label="Open points"
+          label={t("stats.openPoints")}
           value={openCount}
           valueClass="text-purple-mid"
         />
         <StatCard
-          label="Mastered"
+          label={t("stats.mastered")}
           value={masteredCount}
           valueClass="text-teal"
         />
         <StatCard
-          label="From rejections"
+          label={t("stats.fromRejections")}
           value={weakPoints.length}
           valueClass="text-primary"
           containerClassName="col-span-2 md:col-span-1"
@@ -91,7 +93,7 @@ export function LevelUp() {
       </div>
 
       <div className="flex flex-col gap-3">
-        <SectionLabel>To review</SectionLabel>
+        <SectionLabel>{t("toReview")}</SectionLabel>
         <div className="flex flex-col gap-3">
           {INITIAL_CATEGORIES.map((category) => (
             <CategoryCard

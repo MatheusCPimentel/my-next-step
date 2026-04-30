@@ -1,6 +1,7 @@
 import { useRef } from "react";
 import { ChevronDown } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
+import { useT } from "@/i18n/hooks";
 import type { WeakPoint, WeakPointCategory } from "@/pages/LevelUp/types";
 import { WeakPointItem } from "@/pages/LevelUp/components/WeakPointItem";
 
@@ -39,7 +40,11 @@ export function CategoryCard({
   onSaveEdit,
   onRemove,
 }: CategoryCardProps) {
+  const { t } = useT("levelUp");
   const cardRef = useRef<HTMLDivElement>(null);
+  const categoryName = t(`categories.${category.id}`, {
+    defaultValue: category.name,
+  });
 
   return (
     <div ref={cardRef} className="bg-surface rounded-lg overflow-hidden">
@@ -53,7 +58,7 @@ export function CategoryCard({
           className={`w-2 h-2 rounded-full shrink-0 ${COLOR_DOT[category.color]}`}
         />
         <span className="text-sm font-medium text-primary">
-          {category.name}
+          {categoryName}
         </span>
         <span className="text-xs text-muted bg-overlay px-2 py-0.5 rounded-full">
           {weakPoints.length}

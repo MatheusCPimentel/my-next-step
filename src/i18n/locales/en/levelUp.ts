@@ -9,6 +9,11 @@ export default {
     fromRejections: "From rejections",
   },
   toReview: "To review",
+  categories: {
+    algorithms: "Algorithms",
+    "system-design": "System Design",
+    behavioral: "Behavioral",
+  },
   weakPoint: {
     questionLabel: "Question",
     answerLabel: "Answer",
