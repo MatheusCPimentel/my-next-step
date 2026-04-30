@@ -1,4 +1,5 @@
 import { ChevronDown } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
 import type { WeakPoint, WeakPointCategory } from "@/pages/LevelUp/types";
 import { WeakPointItem } from "@/pages/LevelUp/components/WeakPointItem";
 
@@ -62,24 +63,37 @@ export function CategoryCard({
         />
       </button>
 
-      {expanded && (
-        <div className="flex flex-col">
-          {weakPoints.map((wp) => (
-            <div key={wp.id} className="border-t border-border">
-              <WeakPointItem
-                weakPoint={wp}
-                isEditing={editingId === wp.id}
-                isRemoving={removingIds.has(wp.id)}
-                onToggleMastered={onToggleMastered}
-                onStartEdit={onStartEdit}
-                onCancelEdit={onCancelEdit}
-                onSaveEdit={onSaveEdit}
-                onRemove={onRemove}
-              />
+      <AnimatePresence initial={false}>
+        {expanded && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{
+              height: { duration: 0.22, ease: [0.4, 0, 0.2, 1] },
+              opacity: { duration: 0.18, ease: [0.4, 0, 0.2, 1] },
+            }}
+            style={{ overflow: "hidden" }}
+          >
+            <div className="flex flex-col">
+              {weakPoints.map((wp) => (
+                <div key={wp.id} className="border-t border-border">
+                  <WeakPointItem
+                    weakPoint={wp}
+                    isEditing={editingId === wp.id}
+                    isRemoving={removingIds.has(wp.id)}
+                    onToggleMastered={onToggleMastered}
+                    onStartEdit={onStartEdit}
+                    onCancelEdit={onCancelEdit}
+                    onSaveEdit={onSaveEdit}
+                    onRemove={onRemove}
+                  />
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
-      )}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
