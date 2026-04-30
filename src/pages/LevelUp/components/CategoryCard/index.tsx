@@ -57,9 +57,7 @@ export function CategoryCard({
         <span
           className={`w-2 h-2 rounded-full shrink-0 ${COLOR_DOT[category.color]}`}
         />
-        <span className="text-sm font-medium text-primary">
-          {categoryName}
-        </span>
+        <span className="text-sm font-medium text-primary">{categoryName}</span>
         <span className="text-xs text-muted bg-overlay px-2 py-0.5 rounded-full">
           {weakPoints.length}
         </span>
@@ -78,7 +76,7 @@ export function CategoryCard({
             animate={{ height: "auto", opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{
-              height: { duration: 0.22, ease: [0.4, 0, 0.2, 1] },
+              height: { duration: 0.25, ease: [0.4, 0, 0.2, 1] },
               opacity: { duration: 0.18, ease: [0.4, 0, 0.2, 1] },
             }}
             style={{ overflow: "hidden" }}
