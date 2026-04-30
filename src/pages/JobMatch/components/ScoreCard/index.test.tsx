@@ -1,6 +1,23 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
+import i18n from "@/i18n";
 import { ScoreCard } from "@/pages/JobMatch/components/ScoreCard";
+
+beforeAll(async () => {
+  if (!i18n.isInitialized) {
+    await new Promise<void>((resolve) => {
+      i18n.on("initialized", () => resolve());
+    });
+  }
+});
+
+beforeEach(async () => {
+  await i18n.changeLanguage("en");
+});
+
+afterEach(async () => {
+  await i18n.changeLanguage("en");
+});
 
 interface ScoreCardProps {
   opportunityScore: number;

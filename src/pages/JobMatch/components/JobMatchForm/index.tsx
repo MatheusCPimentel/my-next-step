@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Explainer } from "@/pages/JobMatch/components/Explainer";
+import { useT } from "@/i18n/hooks";
 import type { FormValues } from "@/pages/JobMatch/types";
 
 interface JobMatchFormProps {
@@ -28,6 +29,8 @@ export function JobMatchForm({
   onValid,
   isSubmitDisabled,
 }: JobMatchFormProps) {
+  const { t } = useT("jobMatch");
+
   return (
     <>
       {titleBlock}
@@ -38,9 +41,11 @@ export function JobMatchForm({
             className="flex-1 flex flex-col gap-4"
           >
             <div className="flex flex-col gap-1">
-              <label className="text-xs text-secondary">Job title</label>
+              <label className="text-xs text-secondary">
+                {t("form.titleLabel")}
+              </label>
               <Input
-                placeholder="Senior Frontend Engineer at Acme"
+                placeholder={t("form.titlePlaceholder")}
                 {...register("title")}
               />
               {errors.title && (
@@ -48,10 +53,12 @@ export function JobMatchForm({
               )}
             </div>
             <div className="flex-1 flex flex-col gap-1">
-              <label className="text-xs text-secondary">Job description</label>
+              <label className="text-xs text-secondary">
+                {t("form.descriptionLabel")}
+              </label>
               <Textarea
                 maxLength={8000}
-                placeholder="Paste the full job description here..."
+                placeholder={t("form.descriptionPlaceholder")}
                 className="flex-1 min-h-[280px] border border-border rounded-lg"
                 error={errors.description?.message}
                 {...register("description")}
@@ -59,11 +66,11 @@ export function JobMatchForm({
             </div>
             <div className="flex flex-col gap-1">
               <label className="text-xs text-secondary">
-                Additional context
+                {t("form.additionalContextLabel")}
               </label>
               <Textarea
                 maxLength={1000}
-                placeholder="Anything the job description doesn't cover — recruiter info, company culture impressions, why you're interested..."
+                placeholder={t("form.additionalContextPlaceholder")}
                 className="min-h-[100px] border border-border rounded-lg"
                 error={errors.additionalContext?.message}
                 {...register("additionalContext")}
@@ -75,7 +82,7 @@ export function JobMatchForm({
               className="w-full h-11 text-base"
             >
               <Sparkles size={14} className="mr-2" />
-              <span>Analyze</span>
+              <span>{t("form.analyze")}</span>
             </Button>
           </form>
         </div>

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -6,8 +6,9 @@ import { Loader2, Lock, CheckCircle } from "lucide-react";
 import { toast } from "sonner";
 import { ConfirmationModal } from "@/components/ConfirmationModal";
 import { JobDialog } from "@/components/JobDialog";
-import { MOCK_RESULT, LOADING_MESSAGES, PITCH_TEXT } from "@/pages/JobMatch/mockData";
-import { jobMatchSchema, type FormValues } from "@/pages/JobMatch/types";
+import { useT } from "@/i18n/hooks";
+import { MOCK_RESULT, PITCH_TEXT } from "@/pages/JobMatch/mockData";
+import { makeJobMatchSchema, type FormValues } from "@/pages/JobMatch/types";
 import { JobMatchForm } from "@/pages/JobMatch/components/JobMatchForm";
 import { JobMatchResult } from "@/pages/JobMatch/components/JobMatchResult";
 
@@ -15,6 +16,7 @@ type Status = "idle" | "loading" | "done";
 
 export function JobMatch() {
   const navigate = useNavigate();
+  const { t } = useT(["jobMatch", "common"]);
   const [hasCompletedResumeAnalyzer, setHasCompletedResumeAnalyzer] =
     useState(false);
   const [status, setStatus] = useState<Status>("idle");
@@ -31,6 +33,19 @@ export function JobMatch() {
   } | null>(null);
   const pitchRef = useRef<HTMLDivElement | null>(null);
 
+  const loadingMessages = useMemo(
+    () => [
+      t("jobMatch:loading.readingJob"),
+      t("jobMatch:loading.identifyingSkills"),
+      t("jobMatch:loading.calculatingFit"),
+      t("jobMatch:loading.assessingEnvironment"),
+      t("jobMatch:loading.preparingResults"),
+    ],
+    [t],
+  );
+
+  const schema = useMemo(() => makeJobMatchSchema(t), [t]);
+
   const {
     register,
     handleSubmit,
@@ -38,7 +53,7 @@ export function JobMatch() {
     reset,
     formState: { errors },
   } = useForm<FormValues>({
-    resolver: zodResolver(jobMatchSchema),
+    resolver: zodResolver(schema),
     defaultValues: { title: "", description: "", additionalContext: "" },
   });
 
@@ -58,12 +73,12 @@ export function JobMatch() {
     setShowPitch(false);
     setPitchLoading(false);
     setStatus("loading");
-    // TODO(backend): wrap analyze in try/catch; on failure call toast.error("Could not analyze the job. Please try again.")
+    // TODO(backend): wrap analyze in try/catch; on failure call toast.error(t("jobMatch:toasts.couldNotAnalyze"))
   };
 
   const handleGeneratePitch = () => {
     setPitchLoading(true);
-    // TODO(backend): wrap pitch generation in try/catch; on failure call toast.error("Could not generate pitch. Please try again.")
+    // TODO(backend): wrap pitch generation in try/catch; on failure call toast.error(t("jobMatch:toasts.couldNotGeneratePitch"))
   };
 
   const handleCopyPitch = async () => {
@@ -71,7 +86,7 @@ export function JobMatch() {
       await navigator.clipboard.writeText(PITCH_TEXT);
       setPitchCopied(true);
     } catch {
-      toast.error("Could not copy. Try selecting the text manually.");
+      toast.error(t("jobMatch:toasts.couldNotCopy"));
     }
   };
 
@@ -93,7 +108,7 @@ export function JobMatch() {
     setDialogOpen(false);
     setAddedToBoardOpen(true);
     // TODO(backend): on persistence failure, skip the modal and call:
-    // toast.error("Could not add job to Board. Please try again.");
+    // toast.error(t("jobMatch:toasts.couldNotAddToBoard"))
   };
 
   const handleAddAnotherJob = () => {
@@ -118,10 +133,10 @@ export function JobMatch() {
       return;
     }
     const id = setInterval(() => {
-      setLoadingMessageIndex((i) => (i + 1) % LOADING_MESSAGES.length);
+      setLoadingMessageIndex((i) => (i + 1) % loadingMessages.length);
     }, 600);
     return () => clearInterval(id);
-  }, [status]);
+  }, [status, loadingMessages.length]);
 
   useEffect(() => {
     if (!pitchLoading) return;
@@ -140,11 +155,9 @@ export function JobMatch() {
   const titleBlock = (
     <div>
       <h1 className="text-primary text-2xl md:text-3xl lg:text-4xl">
-        Job Match
+        {t("jobMatch:page.title")}
       </h1>
-      <p className="text-secondary mt-1">
-        Paste a job description and find out how well it fits your profile.
-      </p>
+      <p className="text-secondary mt-1">{t("jobMatch:page.subtitle")}</p>
     </div>
   );
 
@@ -168,7 +181,7 @@ export function JobMatch() {
             <div className="flex flex-col items-center justify-center min-h-[400px] gap-6">
               <Loader2 size={32} className="animate-spin text-purple" />
               <span className="text-secondary text-sm">
-                {LOADING_MESSAGES[loadingMessageIndex]}
+                {loadingMessages[loadingMessageIndex]}
               </span>
             </div>
           </>
@@ -229,15 +242,15 @@ export function JobMatch() {
               onClick={() => setHasCompletedResumeAnalyzer((v) => !v)}
               className="pointer-events-auto fixed top-4 left-4 z-[60] text-xs text-muted hover:text-primary transition-colors"
             >
-              Dev: bypass gate
+              {t("jobMatch:gate.devBypass")}
             </button>
           )}
           <ConfirmationModal
             icon={<Lock size={32} className="text-muted" />}
-            title="Analyze your resume first"
-            description="To get accurate job match results, we need to understand your profile first. Complete the Resume Analyzer and we'll take care of the rest."
-            primaryButtonText="Analyze my resume"
-            secondaryButtonText="I'll do this later"
+            title={t("jobMatch:gate.title")}
+            description={t("jobMatch:gate.description")}
+            primaryButtonText={t("jobMatch:gate.primary")}
+            secondaryButtonText={t("jobMatch:gate.secondary")}
             onConfirm={() => navigate("/resume")}
             onCancel={() => navigate("/")}
             areButtonsColumn
@@ -248,10 +261,10 @@ export function JobMatch() {
       {addedToBoardOpen && (
         <ConfirmationModal
           icon={<CheckCircle size={32} className="text-teal" />}
-          title="Job added to Board!"
-          description="Your application has been added to the Applied column."
-          primaryButtonText="Go to Board"
-          secondaryButtonText="Add another job"
+          title={t("jobMatch:addedToBoard.title")}
+          description={t("jobMatch:addedToBoard.description")}
+          primaryButtonText={t("jobMatch:addedToBoard.primary")}
+          secondaryButtonText={t("jobMatch:addedToBoard.secondary")}
           onConfirm={handleGoToBoard}
           onCancel={handleAddAnotherJob}
         />

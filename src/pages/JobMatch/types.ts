@@ -1,15 +1,20 @@
 import { z } from "zod";
+import type { useT } from "@/i18n/hooks";
 
-export const jobMatchSchema = z.object({
-  title: z.string().min(1, "Title is required"),
-  description: z
-    .string()
-    .min(1, "Description is required")
-    .max(8000, "Description must be under 8000 characters"),
-  additionalContext: z
-    .string()
-    .max(1000, "Additional context must be under 1000 characters")
-    .optional(),
-});
+type Translate = ReturnType<typeof useT>["t"];
 
-export type FormValues = z.infer<typeof jobMatchSchema>;
+export function makeJobMatchSchema(t: Translate) {
+  return z.object({
+    title: z.string().min(1, t("jobMatch:validation.titleRequired")),
+    description: z
+      .string()
+      .min(1, t("jobMatch:validation.descriptionRequired"))
+      .max(8000, t("jobMatch:validation.descriptionMax")),
+    additionalContext: z
+      .string()
+      .max(1000, t("jobMatch:validation.additionalContextMax"))
+      .optional(),
+  });
+}
+
+export type FormValues = z.infer<ReturnType<typeof makeJobMatchSchema>>;

@@ -1,10 +1,27 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import i18n from "@/i18n";
 import { JobMatchForm } from "@/pages/JobMatch/components/JobMatchForm";
-import { jobMatchSchema, type FormValues } from "@/pages/JobMatch/types";
+import { makeJobMatchSchema, type FormValues } from "@/pages/JobMatch/types";
+
+beforeAll(async () => {
+  if (!i18n.isInitialized) {
+    await new Promise<void>((resolve) => {
+      i18n.on("initialized", () => resolve());
+    });
+  }
+});
+
+beforeEach(async () => {
+  await i18n.changeLanguage("en");
+});
+
+afterEach(async () => {
+  await i18n.changeLanguage("en");
+});
 
 interface HarnessProps {
   onValid?: (values: FormValues) => void;
@@ -12,12 +29,13 @@ interface HarnessProps {
 }
 
 function Harness({ onValid = vi.fn(), isSubmitDisabled = false }: HarnessProps) {
+  const schema = makeJobMatchSchema(i18n.t.bind(i18n));
   const {
     register,
     handleSubmit,
     formState: { errors },
   } = useForm<FormValues>({
-    resolver: zodResolver(jobMatchSchema),
+    resolver: zodResolver(schema),
     defaultValues: { title: "", description: "", additionalContext: "" },
   });
 

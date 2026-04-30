@@ -19,6 +19,7 @@ import { SectionLabel } from "@/components/SectionLabel";
 import { AIVerdictCard } from "@/components/AIVerdictCard";
 import { ScoreCard } from "@/pages/JobMatch/components/ScoreCard";
 import { StaggerItem } from "@/pages/JobMatch/components/StaggerItem";
+import { useT } from "@/i18n/hooks";
 import { MOCK_RESULT, PITCH_TEXT } from "@/pages/JobMatch/mockData";
 
 interface JobMatchResultProps {
@@ -44,6 +45,8 @@ export function JobMatchResult({
   onGeneratePitch,
   onCopyPitch,
 }: JobMatchResultProps) {
+  const { t } = useT(["jobMatch", "common"]);
+
   const generateIcon = pitchLoading ? (
     <Loader2 size={16} className="animate-spin mr-2" />
   ) : showPitch ? (
@@ -52,10 +55,10 @@ export function JobMatchResult({
     <Sparkles size={14} className="mr-2" />
   );
   const generateLabel = pitchLoading
-    ? "Generating..."
+    ? t("jobMatch:result.pitch.generating")
     : showPitch
-      ? "Generated"
-      : "Why am I a fit?";
+      ? t("jobMatch:result.pitch.generated")
+      : t("jobMatch:result.pitch.whyFit");
 
   const generateActions = (
     <div className="flex items-center gap-2">
@@ -73,18 +76,14 @@ export function JobMatchResult({
         <TooltipTrigger asChild>
           <button
             type="button"
-            aria-label="What does this generate?"
+            aria-label={t("jobMatch:result.pitch.tooltipAria")}
             className="text-muted hover:text-primary transition-colors"
           >
             <Info size={16} />
           </button>
         </TooltipTrigger>
         <TooltipContent sideOffset={8}>
-          <p>
-            Generates a personalized answer to the Why are you a good fit?
-            question based on your profile and this job description. Ready to
-            paste into any application form.
-          </p>
+          <p>{t("jobMatch:result.pitch.tooltipText")}</p>
         </TooltipContent>
       </Tooltip>
     </div>
@@ -97,16 +96,16 @@ export function JobMatchResult({
         <div className="flex items-center gap-3 shrink-0">
           <Button variant="outline" size="sm" onClick={onReset}>
             <RotateCcw size={16} className="mr-2" />
-            <span>Analyze another job</span>
+            <span>{t("jobMatch:result.analyzeAnother")}</span>
           </Button>
           <Button variant="default" size="sm" onClick={onAddToBoard}>
-            Add to Board
+            {t("jobMatch:result.addToBoard")}
           </Button>
         </div>
       </div>
 
       <AIVerdictCard
-        title="AI Final Verdict"
+        title={t("common:aiVerdict.finalTitle")}
         verdict={MOCK_RESULT.finalVerdict}
         action={MOCK_RESULT.fitScore >= 60 ? generateActions : undefined}
       />
@@ -141,7 +140,9 @@ export function JobMatchResult({
                   type="button"
                   onClick={onCopyPitch}
                   aria-label={
-                    pitchCopied ? "Pitch copied" : "Copy pitch to clipboard"
+                    pitchCopied
+                      ? t("jobMatch:result.pitch.copiedAria")
+                      : t("jobMatch:result.pitch.copyAria")
                   }
                   className="absolute bottom-3 right-4 transition-colors"
                 >
@@ -163,7 +164,7 @@ export function JobMatchResult({
 
           <StaggerItem delay={1 * 0.15}>
             <div className="bg-overlay rounded-lg p-4 flex flex-col gap-2">
-              <SectionLabel>Job overview</SectionLabel>
+              <SectionLabel>{t("jobMatch:result.jobOverview")}</SectionLabel>
               <p className="text-sm text-primary leading-relaxed">
                 {MOCK_RESULT.jobOverview}
               </p>
@@ -174,7 +175,9 @@ export function JobMatchResult({
         <div className="md:col-span-1 flex flex-col gap-6">
           <StaggerItem delay={3 * 0.15}>
             <div className="flex flex-col gap-2">
-              <SectionLabel>Required skills</SectionLabel>
+              <SectionLabel>
+                {t("jobMatch:result.requiredSkills")}
+              </SectionLabel>
               <TagInput
                 value={MOCK_RESULT.requiredSkills}
                 onChange={() => {}}
@@ -185,7 +188,9 @@ export function JobMatchResult({
 
           <StaggerItem delay={4 * 0.15}>
             <div className="flex flex-col gap-2">
-              <SectionLabel>Nice to have skills</SectionLabel>
+              <SectionLabel>
+                {t("jobMatch:result.niceToHaveSkills")}
+              </SectionLabel>
               <TagInput
                 value={MOCK_RESULT.niceToHaveSkills}
                 onChange={() => {}}
@@ -197,20 +202,26 @@ export function JobMatchResult({
           <StaggerItem delay={5 * 0.15}>
             <div className="bg-overlay rounded-lg p-4 flex flex-col gap-4">
               <div className="flex flex-col gap-1 pb-4 border-b border-border">
-                <SectionLabel tone="muted">Salary</SectionLabel>
+                <SectionLabel tone="muted">
+                  {t("jobMatch:result.salary")}
+                </SectionLabel>
                 <span className="text-lg font-medium text-primary">
                   {MOCK_RESULT.salary}
                 </span>
               </div>
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 <div className="flex flex-col gap-1">
-                  <SectionLabel tone="muted">Contract type</SectionLabel>
+                  <SectionLabel tone="muted">
+                    {t("jobMatch:result.contractType")}
+                  </SectionLabel>
                   <span className="text-sm font-medium text-primary">
                     {MOCK_RESULT.contractType}
                   </span>
                 </div>
                 <div className="flex flex-col gap-1">
-                  <SectionLabel tone="muted">Work type</SectionLabel>
+                  <SectionLabel tone="muted">
+                    {t("jobMatch:result.workType")}
+                  </SectionLabel>
                   <span className="text-sm font-medium text-primary">
                     {MOCK_RESULT.workType}
                   </span>
@@ -221,7 +232,7 @@ export function JobMatchResult({
 
           <StaggerItem delay={6 * 0.15}>
             <div className="bg-overlay rounded-lg p-4 flex flex-col gap-2">
-              <SectionLabel>Benefits</SectionLabel>
+              <SectionLabel>{t("jobMatch:result.benefits")}</SectionLabel>
               <ul className="grid grid-cols-1 lg:grid-cols-2 gap-x-4 gap-y-2">
                 {MOCK_RESULT.benefits
                   .split(",")

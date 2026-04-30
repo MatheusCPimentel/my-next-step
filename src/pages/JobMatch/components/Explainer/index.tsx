@@ -1,65 +1,64 @@
 import { FeatureSteps } from "@/components/FeatureSteps";
 import { ScoreBar } from "@/pages/JobMatch/components/ScoreBar";
 import { SectionLabel } from "@/components/SectionLabel";
-
-const EXTRAS = [
-  { label: "Skills breakdown", dotClass: "bg-teal" },
-  { label: "Environment signals", dotClass: "bg-amber" },
-  { label: "Contract & salary", dotClass: "bg-muted" },
-  { label: "Benefits", dotClass: "bg-muted" },
-  { label: "Final verdict", dotClass: "bg-purple" },
-];
+import { useT } from "@/i18n/hooks";
 
 export function Explainer() {
+  const { t } = useT("jobMatch");
+
+  const EXTRAS = [
+    { label: t("explainer.extras.skillsBreakdown"), dotClass: "bg-teal" },
+    { label: t("explainer.extras.environmentSignals"), dotClass: "bg-amber" },
+    { label: t("explainer.extras.contractAndSalary"), dotClass: "bg-muted" },
+    { label: t("explainer.extras.benefits"), dotClass: "bg-muted" },
+    { label: t("explainer.extras.finalVerdict"), dotClass: "bg-purple" },
+  ];
+
   return (
     <div className="flex flex-col gap-3">
       <FeatureSteps
-        title="How it works"
+        title={t("explainer.howItWorksTitle")}
         items={[
           {
-            title: "Paste the job description",
-            description:
-              "Copy the full JD from any job board — LinkedIn, Greenhouse, Lever, anywhere.",
+            title: t("explainer.steps.pasteTitle"),
+            description: t("explainer.steps.pasteDescription"),
           },
           {
-            title: "AI compares with your profile",
-            description:
-              "Your saved resume profile is matched against the required and nice-to-have skills.",
+            title: t("explainer.steps.compareTitle"),
+            description: t("explainer.steps.compareDescription"),
           },
           {
-            title: "Get your scores and verdict",
-            description:
-              "See fit, environment, and opportunity scores with a final recommendation.",
+            title: t("explainer.steps.scoresTitle"),
+            description: t("explainer.steps.scoresDescription"),
           },
           {
-            title: "Generate your fit statement",
-            description:
-              "After the analysis, generate a personalized answer to the Why are you a good fit? question — ready to paste into any application form.",
+            title: t("explainer.steps.pitchTitle"),
+            description: t("explainer.steps.pitchDescription"),
           },
         ]}
       />
 
       <div className="bg-overlay rounded-lg p-4 flex flex-col gap-3">
         <span className="text-sm font-medium text-primary">
-          What you'll get
+          {t("explainer.whatYoullGet")}
         </span>
-        <SectionLabel>Example output</SectionLabel>
+        <SectionLabel>{t("explainer.exampleOutput")}</SectionLabel>
         <div className="flex flex-col gap-3">
           <ScoreBar
-            label="Opportunity score"
-            sublabel="Worth applying?"
+            label={t("scoreBar.opportunityScore")}
+            sublabel={t("scoreBar.opportunitySublabel")}
             value={72}
             barClass="bg-teal"
           />
           <ScoreBar
-            label="Fit score"
-            sublabel="Skills match"
+            label={t("scoreBar.fitScore")}
+            sublabel={t("scoreBar.fitSublabel")}
             value={78}
             barClass="bg-teal"
           />
           <ScoreBar
-            label="Environment"
-            sublabel="How healthy is this place"
+            label={t("scoreBar.environment")}
+            sublabel={t("scoreBar.environmentSublabel")}
             value={65}
             barClass="bg-teal"
           />

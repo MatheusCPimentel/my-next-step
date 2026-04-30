@@ -2,6 +2,7 @@ import { fitScoreClasses } from "@/lib/fitScore";
 import { ScoreBar } from "@/pages/JobMatch/components/ScoreBar";
 import { signalDotClass } from "@/pages/JobMatch/helpers";
 import { SectionLabel } from "@/components/SectionLabel";
+import { useT } from "@/i18n/hooks";
 
 interface ScoreCardProps {
   opportunityScore: number;
@@ -14,12 +15,19 @@ interface ScoreCardProps {
   }>;
 }
 
-function opportunityLabel(score: number): string {
-  if (score < 50) return "Not worth applying";
-  if (score < 60) return "Borderline";
-  if (score < 70) return "Partial opportunity";
-  if (score < 80) return "Good opportunity";
-  return "Excellent opportunity";
+type OpportunityLabelKey =
+  | "scoreCard.opportunityLabels.notWorth"
+  | "scoreCard.opportunityLabels.borderline"
+  | "scoreCard.opportunityLabels.partial"
+  | "scoreCard.opportunityLabels.good"
+  | "scoreCard.opportunityLabels.excellent";
+
+function opportunityLabelKey(score: number): OpportunityLabelKey {
+  if (score < 50) return "scoreCard.opportunityLabels.notWorth";
+  if (score < 60) return "scoreCard.opportunityLabels.borderline";
+  if (score < 70) return "scoreCard.opportunityLabels.partial";
+  if (score < 80) return "scoreCard.opportunityLabels.good";
+  return "scoreCard.opportunityLabels.excellent";
 }
 
 const RING_RADIUS = 36;
@@ -32,6 +40,7 @@ export function ScoreCard({
   opportunityDescription,
   environmentSignals,
 }: ScoreCardProps) {
+  const { t } = useT("jobMatch");
   const opportunity = fitScoreClasses(opportunityScore);
   const ringOffset = RING_CIRCUMFERENCE * (1 - opportunityScore / 100);
   const showEnvironment = typeof environmentScore === "number";
@@ -66,15 +75,19 @@ export function ScoreCard({
             <span className="text-xl font-medium text-primary leading-none">
               {opportunityScore}
             </span>
-            <span className="text-[10px] text-muted mt-0.5">/ 100</span>
+            <span className="text-[10px] text-muted mt-0.5">
+              {t("scoreCard.scoreOf100")}
+            </span>
           </div>
         </div>
         <div className="flex flex-col gap-1.5 flex-1 min-w-0">
-          <SectionLabel tone="muted">Opportunity score</SectionLabel>
+          <SectionLabel tone="muted">
+            {t("scoreCard.opportunityScore")}
+          </SectionLabel>
           <span
             className={`inline-flex w-fit items-center px-2 py-0.5 rounded text-xs ${opportunity.badge}`}
           >
-            {opportunityLabel(opportunityScore)}
+            {t(opportunityLabelKey(opportunityScore))}
           </span>
           <p className="text-xs text-muted leading-relaxed">
             {opportunityDescription}
@@ -85,15 +98,25 @@ export function ScoreCard({
       <div className="h-px bg-border" />
 
       <div className="flex flex-col gap-3">
-        <ScoreBar label="Fit score" sublabel="Skills match" value={fitScore} barClass="bg-teal" />
+        <ScoreBar
+          label={t("scoreCard.fitScore")}
+          sublabel={t("scoreCard.fitSublabel")}
+          value={fitScore}
+          barClass="bg-teal"
+        />
         {showEnvironment && (
-          <ScoreBar label="Environment" sublabel="How healthy is this place" value={environmentScore} barClass="bg-muted" />
+          <ScoreBar
+            label={t("scoreCard.environment")}
+            sublabel={t("scoreCard.environmentSublabel")}
+            value={environmentScore}
+            barClass="bg-muted"
+          />
         )}
       </div>
 
       {environmentSignals && environmentSignals.length > 0 && (
         <div className="border-t border-border mt-4 pt-4 flex flex-col gap-3">
-          <SectionLabel>Environment assessment</SectionLabel>
+          <SectionLabel>{t("scoreCard.environmentAssessment")}</SectionLabel>
           <ul className="flex flex-col gap-2">
             {environmentSignals.map((s, i) => (
               <li key={i} className="flex items-start gap-2 text-sm text-primary">
