@@ -335,10 +335,7 @@ export function ResumeAnalyzer() {
           title={t("profileModal.savedTitle")}
           description={t("profileModal.savedDescription")}
           primaryButtonText={t("profileModal.goToJobMatch")}
-          onConfirm={() => {
-            setSavedProfile(false);
-            navigate("/job-match");
-          }}
+          onConfirm={() => navigate("/job-match")}
         />
       )}
     </div>

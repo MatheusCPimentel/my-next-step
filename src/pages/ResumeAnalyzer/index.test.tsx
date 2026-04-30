@@ -433,7 +433,7 @@ describe("ResumeAnalyzer", () => {
       ).toBeInTheDocument();
     });
 
-    it("navigates to /job-match and closes the modal when Go to Job Match is clicked", async () => {
+    it("navigates to /job-match when Go to Job Match is clicked", async () => {
       const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
       renderResumeAnalyzer();
 
@@ -446,10 +446,6 @@ describe("ResumeAnalyzer", () => {
       );
 
       expect(mockNavigate).toHaveBeenCalledWith("/job-match");
-      await act(async () => {
-        await vi.advanceTimersByTimeAsync(200);
-      });
-      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
   });
 
