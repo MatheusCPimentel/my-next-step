@@ -1,14 +1,12 @@
+import { memo, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
-  memo,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
-import { useSortable, SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
+  useSortable,
+  SortableContext,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
 import { useDroppable } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
-import { Inbox, Trash2 } from "lucide-react";
+import { Inbox, MoreVertical, Pencil, Trash2 } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -17,6 +15,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { JobCard } from "@/pages/Board/components/JobCard";
 import type { Column, Job } from "@/pages/Board/types";
@@ -138,17 +142,23 @@ function BoardColumnComponent({
             />
           ) : (
             <span
-              className={`text-xs font-medium uppercase tracking-wide text-muted select-none w-fit ${
-                column.locked ? "" : "cursor-text"
-              }`}
-              onDoubleClick={() => {
-                if (!column.locked) {
-                  setDraft(column.label);
-                  setEditing(true);
-                }
-              }}
+              className={`flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted select-none w-fit`}
             >
               {column.label}
+              {!column.locked && (
+                <button
+                  type="button"
+                  aria-label={t("board:column.renameAria")}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setDraft(column.label);
+                    setEditing(true);
+                  }}
+                  className="hidden md:inline-flex items-center justify-center md:opacity-0 md:group-hover/header:opacity-100 transition-opacity text-muted hover:text-primary cursor-pointer"
+                >
+                  <Pencil size={10} />
+                </button>
+              )}
             </span>
           )}
           <div className="ml-auto w-5 h-5 shrink-0 flex items-center justify-center">
@@ -172,6 +182,35 @@ function BoardColumnComponent({
               </>
             )}
           </div>
+          {!column.locked && !editing && (
+            <div className="md:hidden">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    type="button"
+                    aria-label={t("board:column.moreOptionsAria")}
+                    onPointerDown={(e) => e.stopPropagation()}
+                    className="flex items-center justify-center w-6 h-6 rounded text-muted hover:text-primary"
+                  >
+                    <MoreVertical size={14} />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem
+                    onSelect={() => {
+                      setDraft(column.label);
+                      setEditing(true);
+                    }}
+                  >
+                    {t("board:column.renameLabel")}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={handleTrashClick}>
+                    {t("board:column.deleteLabel")}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          )}
         </div>
 
         <SortableContext items={jobIds} strategy={verticalListSortingStrategy}>
@@ -232,7 +271,10 @@ function BoardColumnComponent({
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setDeleteDialogOpen(false)}>
+            <Button
+              variant="outline"
+              onClick={() => setDeleteDialogOpen(false)}
+            >
               {t("common:buttons.cancel")}
             </Button>
             <Button

@@ -5,6 +5,10 @@ export default {
   },
   column: {
     deleteAria: "Delete column",
+    renameLabel: "Rename",
+    renameAria: "Rename column",
+    deleteLabel: "Delete",
+    moreOptionsAria: "More options",
     insertNamePlaceholder: "Insert column name",
     addColumnAria: "Add column",
     addColumnLabel: "Add column",

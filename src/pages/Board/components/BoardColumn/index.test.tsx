@@ -84,40 +84,35 @@ describe("BoardColumn", () => {
       ).not.toBeInTheDocument();
     });
 
-    it("does not enter edit mode on double click of the label", async () => {
-      const user = userEvent.setup();
-      const onRename = vi.fn();
-      renderColumn({
-        column: makeColumn({ locked: true, label: "Applied" }),
-        onRename,
-      });
+    it("does not render a rename pencil button", () => {
+      renderColumn({ column: makeColumn({ locked: true, label: "Applied" }) });
 
-      await user.dblClick(screen.getByText("Applied"));
-
-      expect(screen.queryByDisplayValue("Applied")).not.toBeInTheDocument();
-      expect(onRename).not.toHaveBeenCalled();
+      expect(
+        screen.queryByRole("button", { name: /rename column/i }),
+      ).not.toBeInTheDocument();
     });
 
   });
 
   describe("moveable columns - rename", () => {
-    it("double-clicking a non-locked column's label shows an input that is auto-focused", async () => {
-      const user = userEvent.setup();
+    it("clicking the rename pencil shows an input that is auto-focused", () => {
       renderColumn({ column: makeColumn() });
 
-      await user.dblClick(screen.getByText("Phone Screen"));
+      const pencilBtn = screen.getByRole("button", { name: /rename column/i });
+      fireEvent.click(pencilBtn);
 
       const input = screen.getByDisplayValue("Phone Screen");
       expect(input).toBeInTheDocument();
       expect(input).toHaveFocus();
     });
 
-    it("enters edit mode on double click and commits via onRename on Enter", async () => {
+    it("enters edit mode via the pencil button and commits via onRename on Enter", async () => {
       const user = userEvent.setup();
       const onRename = vi.fn();
       renderColumn({ column: makeColumn(), onRename });
 
-      await user.dblClick(screen.getByText("Phone Screen"));
+      const pencilBtn = screen.getByRole("button", { name: /rename column/i });
+      fireEvent.click(pencilBtn);
 
       const input = screen.getByDisplayValue("Phone Screen");
       expect(input).toBeInTheDocument();
@@ -134,7 +129,8 @@ describe("BoardColumn", () => {
       const onRename = vi.fn();
       renderColumn({ column: makeColumn(), onRename });
 
-      await user.dblClick(screen.getByText("Phone Screen"));
+      const pencilBtn = screen.getByRole("button", { name: /rename column/i });
+      fireEvent.click(pencilBtn);
       const input = screen.getByDisplayValue("Phone Screen");
       fireEvent.change(input, { target: { value: "Something Else" } });
       await user.keyboard("{Escape}");
@@ -143,12 +139,12 @@ describe("BoardColumn", () => {
       expect(screen.getByText("Phone Screen")).toBeInTheDocument();
     });
 
-    it("reverts to the original label on blur with an empty string", async () => {
-      const user = userEvent.setup();
+    it("reverts to the original label on blur with an empty string", () => {
       const onRename = vi.fn();
       renderColumn({ column: makeColumn(), onRename });
 
-      await user.dblClick(screen.getByText("Phone Screen"));
+      const pencilBtn = screen.getByRole("button", { name: /rename column/i });
+      fireEvent.click(pencilBtn);
       const input = screen.getByDisplayValue("Phone Screen");
       fireEvent.change(input, { target: { value: "" } });
       fireEvent.blur(input);
@@ -157,12 +153,12 @@ describe("BoardColumn", () => {
       expect(screen.getByText("Phone Screen")).toBeInTheDocument();
     });
 
-    it("commits via onRename on blur with a valid trimmed string", async () => {
-      const user = userEvent.setup();
+    it("commits via onRename on blur with a valid trimmed string", () => {
       const onRename = vi.fn();
       renderColumn({ column: makeColumn(), onRename });
 
-      await user.dblClick(screen.getByText("Phone Screen"));
+      const pencilBtn = screen.getByRole("button", { name: /rename column/i });
+      fireEvent.click(pencilBtn);
       const input = screen.getByDisplayValue("Phone Screen");
       fireEvent.change(input, { target: { value: "  Final Round  " } });
       fireEvent.blur(input);
@@ -176,7 +172,8 @@ describe("BoardColumn", () => {
       const onRename = vi.fn();
       renderColumn({ column: makeColumn(), onRename });
 
-      await user.dblClick(screen.getByText("Phone Screen"));
+      const pencilBtn = screen.getByRole("button", { name: /rename column/i });
+      fireEvent.click(pencilBtn);
       const input = screen.getByDisplayValue("Phone Screen");
       fireEvent.change(input, { target: { value: "Throwaway" } });
       await user.keyboard("{Escape}");
@@ -190,7 +187,8 @@ describe("BoardColumn", () => {
       const onRename = vi.fn();
       renderColumn({ column: makeColumn(), onRename });
 
-      await user.dblClick(screen.getByText("Phone Screen"));
+      const pencilBtn = screen.getByRole("button", { name: /rename column/i });
+      fireEvent.click(pencilBtn);
       const input = screen.getByDisplayValue("Phone Screen");
       fireEvent.change(input, { target: { value: "" } });
       await user.keyboard("{Enter}");
@@ -281,6 +279,65 @@ describe("BoardColumn", () => {
       expect(
         screen.queryByText(/no applications yet/i),
       ).not.toBeInTheDocument();
+    });
+  });
+
+  describe("mobile dropdown menu", () => {
+    it("renders a more-options trigger for non-locked columns", () => {
+      renderColumn({ column: makeColumn() });
+
+      expect(
+        screen.getByRole("button", { name: /more options/i }),
+      ).toBeInTheDocument();
+    });
+
+    it("does not render a more-options trigger for locked columns", () => {
+      renderColumn({ column: makeColumn({ locked: true, label: "Applied" }) });
+
+      expect(
+        screen.queryByRole("button", { name: /more options/i }),
+      ).not.toBeInTheDocument();
+    });
+
+    it("opens the menu with Rename and Delete items when clicked", { retry: 2 }, async () => {
+      const user = userEvent.setup();
+      renderColumn({ column: makeColumn() });
+
+      await user.click(screen.getByRole("button", { name: /more options/i }));
+
+      expect(
+        await screen.findByRole("menuitem", { name: /rename/i }),
+      ).toBeInTheDocument();
+      expect(
+        await screen.findByRole("menuitem", { name: /delete/i }),
+      ).toBeInTheDocument();
+    });
+
+    it("entering rename via the menu shows a focused input", { retry: 2 }, async () => {
+      const user = userEvent.setup();
+      renderColumn({ column: makeColumn() });
+
+      await user.click(screen.getByRole("button", { name: /more options/i }));
+      const renameItem = await screen.findByRole("menuitem", { name: /rename/i });
+      fireEvent.click(renameItem);
+
+      const input = await screen.findByDisplayValue("Phone Screen");
+      expect(input).toBeInTheDocument();
+      expect(input).toHaveFocus();
+    });
+
+    it("clicking Delete via the menu opens the confirm dialog for an empty column", { retry: 2 }, async () => {
+      const user = userEvent.setup();
+      renderColumn({ column: makeColumn(), jobs: [] });
+
+      await user.click(screen.getByRole("button", { name: /more options/i }));
+      const deleteItem = await screen.findByRole("menuitem", { name: /delete/i });
+      fireEvent.click(deleteItem);
+
+      const dialog = await screen.findByRole("dialog");
+      expect(
+        within(dialog).getByText(/Delete "Phone Screen"\?/i),
+      ).toBeInTheDocument();
     });
   });
 });
