@@ -14,7 +14,7 @@ export default {
     addColumnLabel: "Adicionar coluna",
     columnNamePlaceholder: "Nome da coluna",
     emptyTitle: "Nenhuma candidatura ainda",
-    emptyAppliedHint: "Analise uma vaga em Match de Vaga para começar",
+    emptyAppliedHint: "Analise uma vaga em Job Match para começar",
     blockDelete: {
       title: "Não é possível excluir a coluna",
       description: "Mova ou descarte as vagas desta coluna primeiro.",

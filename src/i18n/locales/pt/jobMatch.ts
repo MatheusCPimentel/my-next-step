@@ -1,6 +1,6 @@
 export default {
   page: {
-    title: "Match de Vaga",
+    title: "Job Match",
     subtitle:
       "Cole uma descrição de vaga e descubra o quanto ela combina com o seu perfil.",
   },
@@ -107,7 +107,7 @@ export default {
   gate: {
     title: "Analise seu currículo primeiro",
     description:
-      "Para ter resultados precisos no Match de Vaga, precisamos entender seu perfil primeiro. Conclua a Análise de Currículo e nós cuidamos do resto.",
+      "Para ter resultados precisos no Job Match, precisamos entender seu perfil primeiro. Conclua a Análise de Currículo e nós cuidamos do resto.",
     primary: "Analisar meu currículo",
     secondary: "Faço isso depois",
     devBypass: "Dev: pular gate",

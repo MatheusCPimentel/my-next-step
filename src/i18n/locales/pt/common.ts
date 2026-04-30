@@ -7,7 +7,7 @@ export default {
     dashboard: "Painel",
     board: "Board",
     resume: "Análise de Currículo",
-    jobMatch: "Match de Vaga",
+    jobMatch: "Job Match",
     levelUp: "LevelUp",
   },
   action: {

@@ -27,7 +27,7 @@ export default {
         "Envie seu currículo e receba feedback da IA sobre pontos fortes, fracos e compatibilidade com ATS antes de se candidatar.",
     },
     jobMatch: {
-      label: "Match de Vaga",
+      label: "Job Match",
       description:
         "Cole uma descrição de vaga para avaliar o quanto ela combina com seu perfil, identificar sinais de alerta e gerar um pitch para abordagem.",
     },

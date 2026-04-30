@@ -38,7 +38,7 @@ export default {
         "Pontos fortes, fracos e sugestões práticas para melhorar seu currículo.",
       saveTitle: "Salve seu perfil",
       saveDescription:
-        "Confirme o perfil gerado pela IA para liberar o Match de Vaga.",
+        "Confirme o perfil gerado pela IA para liberar o Job Match.",
     },
     extras: {
       strengths: "Pontos fortes e conquistas",
@@ -67,8 +67,8 @@ export default {
     reEvaluating: "Reavaliando...",
     savedTitle: "Perfil salvo",
     savedDescription:
-      "Agora você pode usar o Match de Vaga para analisar descrições de vaga contra o seu perfil.",
-    goToJobMatch: "Ir para o Match de Vaga",
+      "Agora você pode usar o Job Match para analisar descrições de vaga contra o seu perfil.",
+    goToJobMatch: "Ir para o Job Match",
   },
   toasts: {
     profileUpdated: "Perfil atualizado.",
