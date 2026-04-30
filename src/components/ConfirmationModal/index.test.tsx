@@ -80,4 +80,49 @@ describe("ConfirmationModal", () => {
     expect(onCancel).toHaveBeenCalledTimes(1);
     expect(onConfirm).not.toHaveBeenCalled();
   });
+
+  describe("single-button mode", () => {
+    const singleButtonProps = {
+      title: "Profile saved",
+      description: "Your profile is ready for job matching.",
+      primaryButtonText: "Go to Job Match",
+      onConfirm: () => {},
+    };
+
+    it("renders only the primary button when secondaryButtonText is undefined", () => {
+      render(<ConfirmationModal {...singleButtonProps} />);
+
+      expect(
+        screen.getByRole("button", { name: "Go to Job Match" }),
+      ).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /cancel/i })).not.toBeInTheDocument();
+      expect(screen.getAllByRole("button")).toHaveLength(1);
+    });
+
+    it("calls onConfirm when the primary button is clicked", async () => {
+      const user = userEvent.setup();
+      const onConfirm = vi.fn();
+      render(
+        <ConfirmationModal {...singleButtonProps} onConfirm={onConfirm} />,
+      );
+
+      await user.click(screen.getByRole("button", { name: "Go to Job Match" }));
+
+      expect(onConfirm).toHaveBeenCalledTimes(1);
+    });
+
+    it("renders the icon and description when secondary is omitted", () => {
+      render(
+        <ConfirmationModal
+          {...singleButtonProps}
+          icon={<svg data-testid="modal-icon" aria-label="check-icon" />}
+        />,
+      );
+
+      expect(screen.getByTestId("modal-icon")).toBeInTheDocument();
+      expect(
+        screen.getByText("Your profile is ready for job matching."),
+      ).toBeInTheDocument();
+    });
+  });
 });

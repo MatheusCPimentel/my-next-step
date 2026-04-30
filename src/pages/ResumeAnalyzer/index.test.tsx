@@ -404,7 +404,7 @@ describe("ResumeAnalyzer", () => {
       ).toHaveValue("");
     });
 
-    it("persists savedProfile state across modal close and reopen", async () => {
+    it("shows the saved confirmation modal after saving and keeps it open until Go to Job Match", async () => {
       const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
       renderResumeAnalyzer();
 
@@ -424,12 +424,6 @@ describe("ResumeAnalyzer", () => {
       await act(async () => {
         await vi.advanceTimersByTimeAsync(200);
       });
-      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-
-      await user.click(
-        screen.getByRole("button", { name: /confirm profile/i }),
-      );
-      await screen.findByRole("dialog");
 
       expect(
         screen.getByRole("heading", { name: /profile saved/i }),
