@@ -1,1 +1,56 @@
-export default {} as const;
+export default {
+  page: {
+    title: "Quadro",
+    addJob: "Adicionar vaga",
+  },
+  column: {
+    deleteAria: "Excluir coluna",
+    insertNamePlaceholder: "Digite o nome da coluna",
+    addColumnAria: "Adicionar coluna",
+    addColumnLabel: "Adicionar coluna",
+    columnNamePlaceholder: "Nome da coluna",
+    emptyTitle: "Nenhuma candidatura ainda",
+    emptyAppliedHint: "Analise uma vaga em Match de Vaga para começar",
+    blockDelete: {
+      title: "Não é possível excluir a coluna",
+      description: "Mova ou descarte as vagas desta coluna primeiro.",
+    },
+    confirmDelete: {
+      title: 'Excluir "{{label}}"?',
+      description: "Esta ação não pode ser desfeita.",
+    },
+  },
+  jobCard: {
+    fitSuffix: "% de fit",
+    notAnalyzed: "Não analisada",
+  },
+  discardZone: {
+    label: "Solte aqui para arquivar esta vaga",
+  },
+  discardDialog: {
+    chooseTitle: "Remover {{company}}?",
+    chooseDescription:
+      "Escolha como arquivar esta vaga. Marcar como Rejeitada vai capturar a etapa para a Evolução.",
+    stageTitle: "Em qual etapa você foi rejeitado?",
+    stageDescription: "Selecione a etapa em que aconteceu a rejeição.",
+    debriefTitle: "O que deu errado?",
+    debriefDescription:
+      "Opcional. Adicionar perguntas ajuda você a evoluir depois na Evolução. Pule se não quiser adicionar nada.",
+    discardOption: {
+      title: "Descartar",
+      description: "Não tem mais interesse ou encontrou algo melhor.",
+    },
+    rejectedOption: {
+      title: "Rejeitada",
+      description: "Você foi reprovado em uma etapa. Vamos registrar qual.",
+    },
+    noStages:
+      "Nenhuma etapa de entrevista ainda. Adicione uma etapa antes de descartar como rejeitada.",
+    selectStage: "Selecionar",
+    questionPlaceholder: "Pergunta que fizeram",
+    answerPlaceholder: "Qual deveria ter sido a resposta?",
+    addQuestion: "Adicionar pergunta",
+    removeQuestionAria: "Remover pergunta",
+    fillAllFields: "Preencha todos os campos antes de confirmar",
+  },
+} as const;
