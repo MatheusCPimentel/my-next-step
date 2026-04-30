@@ -25,6 +25,11 @@ interface BoardColumnProps {
   onEditCancel?: (id: string) => void;
 }
 
+function isTouchPrimary() {
+  if (typeof window === "undefined" || !window.matchMedia) return false;
+  return window.matchMedia("(pointer: coarse)").matches;
+}
+
 function BoardColumnComponent({
   column,
   jobs,
@@ -34,11 +39,14 @@ function BoardColumnComponent({
   initialEditing,
   onEditCancel,
 }: BoardColumnProps) {
-  const [editing, setEditing] = useState(initialEditing ?? false);
+  const [editing, setEditing] = useState(
+    () => !!initialEditing && !isTouchPrimary(),
+  );
   const [draft, setDraft] = useState(column.label);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [blockDialogOpen, setBlockDialogOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const showPendingPlaceholder = !!initialEditing && !editing;
 
   const {
     attributes,
@@ -131,8 +139,20 @@ function BoardColumnComponent({
                   cancelRename();
                 }
               }}
-              className="flex-1 min-w-0 bg-transparent text-xs font-medium uppercase tracking-wide text-primary outline-none border-b border-border-hover focus:border-purple px-0 py-0.5"
+              placeholder="Insert column name"
+              className="flex-1 min-w-0 bg-transparent text-xs font-medium uppercase tracking-wide text-primary outline-none border-b border-border-hover focus:border-purple px-0 py-0.5 placeholder:text-muted placeholder:normal-case placeholder:tracking-normal"
             />
+          ) : showPendingPlaceholder ? (
+            <button
+              type="button"
+              onClick={() => {
+                setDraft("");
+                setEditing(true);
+              }}
+              className="flex-1 min-w-0 text-left text-xs text-muted hover:text-primary border-b border-dashed border-border-hover hover:border-purple px-0 py-0.5 outline-none cursor-text"
+            >
+              Insert column name
+            </button>
           ) : (
             <span
               className={`text-xs font-medium uppercase tracking-wide text-muted select-none w-fit ${
@@ -149,7 +169,7 @@ function BoardColumnComponent({
             </span>
           )}
           <div className="ml-auto w-5 h-5 shrink-0 flex items-center justify-center">
-            {column.locked || editing ? (
+            {column.locked || editing || showPendingPlaceholder ? (
               <span className="w-full h-full rounded-full bg-overlay flex items-center justify-center text-xs text-muted tabular-nums">
                 {jobs.length}
               </span>

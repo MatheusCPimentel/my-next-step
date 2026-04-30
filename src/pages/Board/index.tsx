@@ -1,7 +1,13 @@
 import { useCallback, useMemo, useState } from "react";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { DndContext, DragOverlay } from "@dnd-kit/core";
+import {
+  DndContext,
+  DragOverlay,
+  pointerWithin,
+  rectIntersection,
+  type CollisionDetection,
+} from "@dnd-kit/core";
 import {
   SortableContext,
   horizontalListSortingStrategy,
@@ -26,6 +32,15 @@ import {
 import { useBoardDnd } from "@/pages/Board/useBoardDnd";
 
 const MAX_COLUMNS = 20;
+
+const collisionDetection: CollisionDetection = (args) => {
+  const pointerHits = pointerWithin(args);
+  const placeholderHit = pointerHits.find(
+    (c) => c.id === "add-column-placeholder",
+  );
+  if (placeholderHit) return [placeholderHit];
+  return rectIntersection(args);
+};
 
 type DialogState =
   | { kind: "closed" }
@@ -183,6 +198,8 @@ export function Board() {
       </div>
       <DndContext
         sensors={sensors}
+        collisionDetection={collisionDetection}
+        accessibility={{ restoreFocus: false }}
         onDragStart={handleDragStart}
         onDragOver={handleDragOver}
         onDragEnd={handleDragEnd}
