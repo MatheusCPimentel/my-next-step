@@ -36,7 +36,6 @@ interface UseBoardDndArgs {
   setColumns: Dispatch<SetStateAction<Column[]>>;
   setJobs: Dispatch<SetStateAction<Job[]>>;
   onDiscard: (job: Job) => void;
-  onDropOnAddColumn?: (job: Job) => void;
 }
 
 export function useBoardDnd({
@@ -45,7 +44,6 @@ export function useBoardDnd({
   setColumns,
   setJobs,
   onDiscard,
-  onDropOnAddColumn,
 }: UseBoardDndArgs) {
   const [activeDrag, setActiveDrag] = useState<ActiveDrag>(null);
   const [dragPreview, setDragPreview] = useState<DragPreview | null>(null);
@@ -178,10 +176,6 @@ export function useBoardDnd({
       const activeId = String(active.id);
       const overId = String(over.id);
       if (overId === activeId) return;
-      if (overId === "add-column-placeholder" && activeType === "card") {
-        setDragPreview(null);
-        return;
-      }
       const targetColumnId = findColumnIdForOver(overId);
       if (!targetColumnId) return;
 
@@ -218,14 +212,6 @@ export function useBoardDnd({
           if (job) {
             onDiscard(job);
           }
-        } else if (over?.id === "add-column-placeholder") {
-          const job = jobs.find((j) => j.id === active.id);
-          if (job && onDropOnAddColumn) {
-            onDropOnAddColumn(job);
-          }
-          setActiveDrag(null);
-          setDragPreview(null);
-          return;
         } else if (dragPreview) {
           setJobs((prev) => {
             const activeIndex = prev.findIndex(
@@ -286,15 +272,7 @@ export function useBoardDnd({
       setActiveDrag(null);
       setDragPreview(null);
     },
-    [
-      jobs,
-      columns,
-      dragPreview,
-      onDiscard,
-      onDropOnAddColumn,
-      setColumns,
-      setJobs,
-    ],
+    [jobs, columns, dragPreview, onDiscard, setColumns, setJobs],
   );
 
   const handleDragCancel = useCallback(() => {

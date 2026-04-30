@@ -1,19 +1,13 @@
 import { useCallback, useMemo, useState } from "react";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  DndContext,
-  DragOverlay,
-  pointerWithin,
-  rectIntersection,
-  type CollisionDetection,
-} from "@dnd-kit/core";
+import { DndContext, DragOverlay } from "@dnd-kit/core";
 import {
   SortableContext,
   horizontalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { BoardColumn } from "@/pages/Board/components/BoardColumn";
-import { JobCardView } from "@/pages/Board/components/JobCard/JobCardView";
+import { JobCard } from "@/pages/Board/components/JobCard";
 import { AddColumnButton } from "@/pages/Board/components/AddColumnButton";
 import { DiscardZone } from "@/pages/Board/components/DiscardZone";
 import { DiscardDialog } from "@/pages/Board/components/DiscardDialog";
@@ -25,7 +19,6 @@ import {
 } from "@/pages/Board/mockData";
 import type { Column, Job } from "@/pages/Board/types";
 import {
-  appendStageMove,
   applyCreateTimestamps,
   applyEditTimestamp,
 } from "@/pages/Board/stageHistory";
@@ -33,15 +26,6 @@ import { useBoardDnd } from "@/pages/Board/useBoardDnd";
 import { useT } from "@/i18n/hooks";
 
 const MAX_COLUMNS = 20;
-
-const collisionDetection: CollisionDetection = (args) => {
-  const pointerHits = pointerWithin(args);
-  const placeholderHit = pointerHits.find(
-    (c) => c.id === "add-column-placeholder",
-  );
-  if (placeholderHit) return [placeholderHit];
-  return rectIntersection(args);
-};
 
 type DialogState =
   | { kind: "closed" }
@@ -54,13 +38,6 @@ export function Board() {
   const [jobs, setJobs] = useState<Job[]>(INITIAL_JOBS);
   const [pendingDiscardJob, setPendingDiscardJob] = useState<Job | null>(null);
   const [dialog, setDialog] = useState<DialogState>({ kind: "closed" });
-  const [addColumnEditing, setAddColumnEditing] = useState(false);
-  const [pendingDragJobId, setPendingDragJobId] = useState<string | null>(null);
-
-  const handleDropOnAddColumn = useCallback((job: Job) => {
-    setPendingDragJobId(job.id);
-    setAddColumnEditing(true);
-  }, []);
 
   const {
     sensors,
@@ -81,7 +58,6 @@ export function Board() {
     setColumns,
     setJobs,
     onDiscard: (job) => setPendingDiscardJob(job),
-    onDropOnAddColumn: handleDropOnAddColumn,
   });
 
   const handleConfirmDiscard = useCallback(() => {
@@ -91,32 +67,13 @@ export function Board() {
     setPendingDiscardJob(null);
   }, [pendingDiscardJob]);
 
-  const handleAddColumn = useCallback(
-    (insertAt: number, label: string) => {
-      if (columns.length >= MAX_COLUMNS) return;
-      const newId = newColumnId();
-      setColumns((prev) => {
-        const copy = [...prev];
-        copy.splice(insertAt, 0, { id: newId, label, locked: false });
-        return copy;
-      });
-      if (pendingDragJobId) {
-        const now = new Date().toISOString();
-        setJobs((prev) =>
-          prev.map((j) =>
-            j.id === pendingDragJobId
-              ? appendStageMove({ ...j, columnId: newId }, label, now)
-              : j,
-          ),
-        );
-        setPendingDragJobId(null);
-      }
-    },
-    [columns.length, pendingDragJobId],
-  );
-
-  const handleAddColumnCancel = useCallback(() => {
-    setPendingDragJobId(null);
+  const handleAddColumn = useCallback((insertAt: number, label: string) => {
+    setColumns((prev) => {
+      if (prev.length >= MAX_COLUMNS) return prev;
+      const copy = [...prev];
+      copy.splice(insertAt, 0, { id: newColumnId(), label, locked: false });
+      return copy;
+    });
   }, []);
 
   const handleRenameColumn = useCallback((id: string, label: string) => {
@@ -161,9 +118,6 @@ export function Board() {
         <AddColumnButton
           key="add-end"
           onAdd={(label) => handleAddColumn(ghostInsertAt, label)}
-          onCancel={handleAddColumnCancel}
-          editing={addColumnEditing}
-          onEditingChange={setAddColumnEditing}
           disabled={addDisabled}
         />,
       );
@@ -185,9 +139,6 @@ export function Board() {
       <AddColumnButton
         key="add-end"
         onAdd={(label) => handleAddColumn(ghostInsertAt, label)}
-        onCancel={handleAddColumnCancel}
-        editing={addColumnEditing}
-        onEditingChange={setAddColumnEditing}
         disabled={addDisabled}
       />,
     );
@@ -210,7 +161,6 @@ export function Board() {
       </div>
       <DndContext
         sensors={sensors}
-        collisionDetection={collisionDetection}
         accessibility={{ restoreFocus: false }}
         onDragStart={handleDragStart}
         onDragOver={handleDragOver}
@@ -235,7 +185,7 @@ export function Board() {
           <DiscardZone />
         </div>
         <DragOverlay>
-          {activeJob ? <JobCardView job={activeJob} dragging /> : null}
+          {activeJob ? <JobCard job={activeJob} dragging /> : null}
           {activeColumn ? (
             <div className="w-(--board-col-width) bg-surface rounded-xl p-3 opacity-90 shadow-lg">
               <div className="flex items-center gap-2 px-1 py-1">

@@ -56,14 +56,12 @@ interface UseHarnessArgs {
   initialColumns?: Column[];
   initialJobs?: Job[];
   onDiscard?: (job: Job) => void;
-  onDropOnAddColumn?: (job: Job) => void;
 }
 
 function useHarness({
   initialColumns,
   initialJobs,
   onDiscard = vi.fn(),
-  onDropOnAddColumn,
 }: UseHarnessArgs = {}) {
   const [columns, setColumns] = useState<Column[]>(
     initialColumns ?? INITIAL_COLUMNS,
@@ -75,7 +73,6 @@ function useHarness({
     setColumns,
     setJobs,
     onDiscard,
-    onDropOnAddColumn,
   });
   return { columns, jobs, ...dnd };
 }
@@ -140,57 +137,6 @@ describe("useBoardDnd", () => {
       expect(onDiscard).toHaveBeenCalledTimes(1);
       const job = onDiscard.mock.calls[0][0] as Job;
       expect(job.id).toBe("4");
-    });
-  });
-
-  describe("handleDragEnd — add-column-placeholder", () => {
-    it("calls onDropOnAddColumn with the dragged job and does not mutate columns or jobs", () => {
-      const onDropOnAddColumn = vi.fn();
-      const { result } = renderHook(() => useHarness({ onDropOnAddColumn }));
-
-      const initialColumnsLength = result.current.columns.length;
-      const initialAppliedJobIds = result.current.jobsByColumn
-        .get("applied")
-        ?.map((j) => j.id);
-
-      act(() => {
-        result.current.handleDragStart(dragStartEvent("1", "card"));
-      });
-      act(() => {
-        result.current.handleDragEnd(
-          dragEndEvent("1", "add-column-placeholder"),
-        );
-      });
-
-      expect(onDropOnAddColumn).toHaveBeenCalledTimes(1);
-      const job = onDropOnAddColumn.mock.calls[0][0] as Job;
-      expect(job.id).toBe("1");
-
-      expect(result.current.columns).toHaveLength(initialColumnsLength);
-      const job1 = result.current.jobs.find((j) => j.id === "1");
-      expect(job1?.columnId).toBe("applied");
-      expect(
-        result.current.jobsByColumn.get("applied")?.map((j) => j.id),
-      ).toEqual(initialAppliedJobIds);
-    });
-
-    it("is a no-op when onDropOnAddColumn is not provided", () => {
-      const { result } = renderHook(() => useHarness());
-
-      const initialColumnsLength = result.current.columns.length;
-
-      act(() => {
-        result.current.handleDragStart(dragStartEvent("1", "card"));
-      });
-      act(() => {
-        result.current.handleDragEnd(
-          dragEndEvent("1", "add-column-placeholder"),
-        );
-      });
-
-      expect(result.current.columns).toHaveLength(initialColumnsLength);
-      const job1 = result.current.jobs.find((j) => j.id === "1");
-      expect(job1?.columnId).toBe("applied");
     });
   });
 
