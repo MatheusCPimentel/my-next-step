@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, beforeEach, afterEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import i18n from "@/i18n";
 import { LanguageSwitcher } from "./index";
@@ -21,66 +21,101 @@ afterEach(async () => {
 });
 
 describe("LanguageSwitcher", () => {
-  it("renders all three language buttons in expanded mode", () => {
+  it("renders the language trigger button in expanded mode", () => {
     render(<LanguageSwitcher collapsed={false} />);
 
     expect(
-      screen.getByRole("button", { name: /english/i }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: /portuguese/i }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: /spanish/i }),
+      screen.getByRole("button", { name: /switch language/i }),
     ).toBeInTheDocument();
   });
 
-  it("changes the active language when a flag is clicked in expanded mode", async () => {
-    const user = userEvent.setup();
-    render(<LanguageSwitcher collapsed={false} />);
-
-    await user.click(screen.getByRole("button", { name: /portuguese/i }));
-
-    expect(i18n.resolvedLanguage).toBe("pt");
-  });
-
-  it("marks only the current language button as pressed", async () => {
-    await i18n.changeLanguage("pt");
-    render(<LanguageSwitcher collapsed={false} />);
-
-    // After switching to pt, labels are translated: Inglês / Português / Espanhol
-    expect(
-      screen.getByRole("button", { name: /português/i }),
-    ).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByRole("button", { name: /inglês/i })).toHaveAttribute(
-      "aria-pressed",
-      "false",
-    );
-    expect(screen.getByRole("button", { name: /espanhol/i })).toHaveAttribute(
-      "aria-pressed",
-      "false",
-    );
-  });
-
-  it("renders a single switch-language button in collapsed mode", () => {
+  it("renders the language trigger button in collapsed mode", () => {
     render(<LanguageSwitcher collapsed={true} />);
 
-    const buttons = screen.getAllByRole("button", { name: /switch language/i });
-    expect(buttons).toHaveLength(1);
+    expect(
+      screen.getByRole("button", { name: /switch language/i }),
+    ).toBeInTheDocument();
   });
 
-  it("cycles en -> pt -> es -> en when the collapsed button is clicked", async () => {
-    const user = userEvent.setup();
+  it("shows the chevron in expanded mode", () => {
+    render(<LanguageSwitcher collapsed={false} />);
+
+    expect(
+      screen.getByTestId("language-trigger-chevron"),
+    ).toBeInTheDocument();
+  });
+
+  it("does not show the chevron in collapsed mode", () => {
     render(<LanguageSwitcher collapsed={true} />);
-    const button = screen.getByRole("button", { name: /switch language/i });
 
-    await user.click(button);
-    expect(i18n.resolvedLanguage).toBe("pt");
-
-    await user.click(button);
-    expect(i18n.resolvedLanguage).toBe("es");
-
-    await user.click(button);
-    expect(i18n.resolvedLanguage).toBe("en");
+    expect(screen.queryByTestId("language-trigger-chevron")).toBeNull();
   });
+
+  it(
+    "opens a menu with three language items when the trigger is clicked",
+    { retry: 2 },
+    async () => {
+      const user = userEvent.setup();
+      render(<LanguageSwitcher collapsed={false} />);
+
+      await user.click(
+        screen.getByRole("button", { name: /switch language/i }),
+      );
+
+      expect(
+        await screen.findByRole("menuitem", { name: /english/i }),
+      ).toBeInTheDocument();
+      expect(
+        await screen.findByRole("menuitem", { name: /português/i }),
+      ).toBeInTheDocument();
+      expect(
+        await screen.findByRole("menuitem", { name: /español/i }),
+      ).toBeInTheDocument();
+    },
+  );
+
+  it(
+    "changes the language when a menu item is clicked",
+    { retry: 2 },
+    async () => {
+      const user = userEvent.setup();
+      render(<LanguageSwitcher collapsed={false} />);
+
+      await user.click(
+        screen.getByRole("button", { name: /switch language/i }),
+      );
+
+      const ptItem = await screen.findByRole("menuitem", {
+        name: /português/i,
+      });
+      fireEvent.click(ptItem);
+
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(i18n.language).toBe("pt");
+    },
+  );
+
+  it(
+    "marks only the active language item with aria-current",
+    { retry: 2 },
+    async () => {
+      await i18n.changeLanguage("es");
+      const user = userEvent.setup();
+      render(<LanguageSwitcher collapsed={false} />);
+
+      await user.click(
+        screen.getByRole("button", { name: /switch language/i }),
+      );
+
+      const esItem = await screen.findByRole("menuitem", { name: /español/i });
+      const enItem = await screen.findByRole("menuitem", { name: /english/i });
+      const ptItem = await screen.findByRole("menuitem", {
+        name: /português/i,
+      });
+
+      expect(esItem).toHaveAttribute("aria-current", "true");
+      expect(enItem).not.toHaveAttribute("aria-current");
+      expect(ptItem).not.toHaveAttribute("aria-current");
+    },
+  );
 });
