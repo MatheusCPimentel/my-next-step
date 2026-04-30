@@ -7,12 +7,20 @@ import { useT } from "@/i18n/hooks";
 
 interface AddColumnButtonProps {
   onAdd: (label: string) => void;
+  onCancel?: () => void;
+  editing: boolean;
+  onEditingChange: (editing: boolean) => void;
   disabled?: boolean;
 }
 
-export function AddColumnButton({ onAdd, disabled }: AddColumnButtonProps) {
+export function AddColumnButton({
+  onAdd,
+  onCancel,
+  editing,
+  onEditingChange,
+  disabled,
+}: AddColumnButtonProps) {
   const { t } = useT("board");
-  const [editing, setEditing] = useState(false);
   const [value, setValue] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -33,14 +41,17 @@ export function AddColumnButton({ onAdd, disabled }: AddColumnButtonProps) {
     const trimmed = value.trim();
     if (trimmed) {
       onAdd(trimmed);
+    } else {
+      onCancel?.();
     }
     setValue("");
-    setEditing(false);
+    onEditingChange(false);
   };
 
   const cancel = () => {
     setValue("");
-    setEditing(false);
+    onCancel?.();
+    onEditingChange(false);
   };
 
   if (editing) {
@@ -88,7 +99,7 @@ export function AddColumnButton({ onAdd, disabled }: AddColumnButtonProps) {
     <button
       ref={setNodeRef}
       type="button"
-      onClick={() => setEditing(true)}
+      onClick={() => onEditingChange(true)}
       aria-label={t("column.addColumnAria")}
       className={buttonClass}
     >

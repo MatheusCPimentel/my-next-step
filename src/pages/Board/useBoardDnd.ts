@@ -14,7 +14,6 @@ import {
   type DragOverEvent,
   type DragEndEvent,
 } from "@dnd-kit/core";
-import { newColumnId } from "@/pages/Board/mockData";
 import { appendStageMove } from "@/pages/Board/stageHistory";
 import type { Column, Job } from "@/pages/Board/types";
 
@@ -31,18 +30,13 @@ type DragPreview = {
   overJobId: string | null;
 };
 
-type PendingNewColumn = {
-  columnId: string;
-  jobId: string;
-  previousColumnId: string;
-};
-
 interface UseBoardDndArgs {
   columns: Column[];
   jobs: Job[];
   setColumns: Dispatch<SetStateAction<Column[]>>;
   setJobs: Dispatch<SetStateAction<Job[]>>;
   onDiscard: (job: Job) => void;
+  onDropOnAddColumn?: (job: Job) => void;
 }
 
 export function useBoardDnd({
@@ -51,11 +45,10 @@ export function useBoardDnd({
   setColumns,
   setJobs,
   onDiscard,
+  onDropOnAddColumn,
 }: UseBoardDndArgs) {
   const [activeDrag, setActiveDrag] = useState<ActiveDrag>(null);
   const [dragPreview, setDragPreview] = useState<DragPreview | null>(null);
-  const [pendingNewColumn, setPendingNewColumn] =
-    useState<PendingNewColumn | null>(null);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
@@ -226,36 +219,10 @@ export function useBoardDnd({
             onDiscard(job);
           }
         } else if (over?.id === "add-column-placeholder") {
-          if (pendingNewColumn) {
-            setActiveDrag(null);
-            setDragPreview(null);
-            return;
-          }
           const job = jobs.find((j) => j.id === active.id);
-          if (!job) {
-            setActiveDrag(null);
-            setDragPreview(null);
-            return;
+          if (job && onDropOnAddColumn) {
+            onDropOnAddColumn(job);
           }
-          const newId = newColumnId();
-          const insertAt = ghostInsertAt;
-          const previousColumnId = job.columnId;
-
-          setColumns((prev) => {
-            if (prev.length >= MAX_COLUMNS) return prev;
-            const copy = [...prev];
-            copy.splice(insertAt, 0, { id: newId, label: "", locked: false });
-            return copy;
-          });
-          setJobs((prev) =>
-            prev.map((j) => (j.id === job.id ? { ...j, columnId: newId } : j)),
-          );
-          setPendingNewColumn({
-            columnId: newId,
-            jobId: job.id,
-            previousColumnId,
-          });
-
           setActiveDrag(null);
           setDragPreview(null);
           return;
@@ -323,9 +290,8 @@ export function useBoardDnd({
       jobs,
       columns,
       dragPreview,
-      pendingNewColumn,
-      ghostInsertAt,
       onDiscard,
+      onDropOnAddColumn,
       setColumns,
       setJobs,
     ],
@@ -336,21 +302,6 @@ export function useBoardDnd({
     setDragPreview(null);
   }, []);
 
-  const handlePendingCancel = useCallback(
-    (id: string) => {
-      if (!pendingNewColumn || pendingNewColumn.columnId !== id) return;
-      const { jobId, previousColumnId } = pendingNewColumn;
-      setJobs((prev) =>
-        prev.map((j) =>
-          j.id === jobId ? { ...j, columnId: previousColumnId } : j,
-        ),
-      );
-      setColumns((prev) => prev.filter((c) => c.id !== id));
-      setPendingNewColumn(null);
-    },
-    [pendingNewColumn, setColumns, setJobs],
-  );
-
   const addDisabled = columns.length >= MAX_COLUMNS;
 
   return {
@@ -360,13 +311,10 @@ export function useBoardDnd({
     activeJob,
     activeColumn,
     activeDrag,
-    pendingNewColumn,
-    setPendingNewColumn,
     handleDragStart,
     handleDragOver,
     handleDragEnd,
     handleDragCancel,
-    handlePendingCancel,
     ghostInsertAt,
     addDisabled,
   } as const;

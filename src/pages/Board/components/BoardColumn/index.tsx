@@ -1,4 +1,10 @@
-import { memo, useEffect, useMemo, useRef, useState } from "react";
+import {
+  memo,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useSortable, SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { useDroppable } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
@@ -22,13 +28,6 @@ interface BoardColumnProps {
   onRename: (id: string, label: string) => void;
   onDelete: (id: string) => void;
   onJobClick?: (job: Job) => void;
-  initialEditing?: boolean;
-  onEditCancel?: (id: string) => void;
-}
-
-function isTouchPrimary() {
-  if (typeof window === "undefined" || !window.matchMedia) return false;
-  return window.matchMedia("(pointer: coarse)").matches;
 }
 
 function BoardColumnComponent({
@@ -37,18 +36,13 @@ function BoardColumnComponent({
   onRename,
   onDelete,
   onJobClick,
-  initialEditing,
-  onEditCancel,
 }: BoardColumnProps) {
   const { t } = useT(["board", "common"]);
-  const [editing, setEditing] = useState(
-    () => !!initialEditing && !isTouchPrimary(),
-  );
+  const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(column.label);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [blockDialogOpen, setBlockDialogOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
-  const showPendingPlaceholder = !!initialEditing && !editing;
 
   const {
     attributes,
@@ -74,7 +68,7 @@ function BoardColumnComponent({
     opacity: isDragging ? 0.4 : 1,
   };
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (editing) {
       inputRef.current?.focus();
       inputRef.current?.select();
@@ -85,8 +79,6 @@ function BoardColumnComponent({
     const trimmed = draft.trim();
     if (trimmed) {
       onRename(column.id, trimmed);
-    } else if (onEditCancel) {
-      onEditCancel(column.id);
     } else {
       setDraft(column.label);
     }
@@ -94,11 +86,7 @@ function BoardColumnComponent({
   };
 
   const cancelRename = () => {
-    if (onEditCancel) {
-      onEditCancel(column.id);
-    } else {
-      setDraft(column.label);
-    }
+    setDraft(column.label);
     setEditing(false);
   };
 
@@ -112,6 +100,8 @@ function BoardColumnComponent({
 
   const jobIds = useMemo(() => jobs.map((j) => j.id), [jobs]);
 
+  const headerDragDisabled = column.locked || editing;
+
   return (
     <>
       <div
@@ -121,10 +111,12 @@ function BoardColumnComponent({
       >
         <div
           className={`group/header flex items-center gap-2 px-1 py-1 relative ${
-            column.locked ? "" : "cursor-grab active:cursor-grabbing touch-none"
+            headerDragDisabled
+              ? ""
+              : "cursor-grab active:cursor-grabbing touch-none"
           }`}
-          {...(column.locked ? {} : attributes)}
-          {...(column.locked ? {} : listeners)}
+          {...(headerDragDisabled ? {} : attributes)}
+          {...(headerDragDisabled ? {} : listeners)}
         >
           {editing ? (
             <input
@@ -144,17 +136,6 @@ function BoardColumnComponent({
               placeholder={t("board:column.insertNamePlaceholder")}
               className="flex-1 min-w-0 bg-transparent text-xs font-medium uppercase tracking-wide text-primary outline-none border-b border-border-hover focus:border-purple px-0 py-0.5 placeholder:text-muted placeholder:normal-case placeholder:tracking-normal"
             />
-          ) : showPendingPlaceholder ? (
-            <button
-              type="button"
-              onClick={() => {
-                setDraft("");
-                setEditing(true);
-              }}
-              className="flex-1 min-w-0 text-left text-xs text-muted hover:text-primary border-b border-dashed border-border-hover hover:border-purple px-0 py-0.5 outline-none cursor-text"
-            >
-              {t("board:column.insertNamePlaceholder")}
-            </button>
           ) : (
             <span
               className={`text-xs font-medium uppercase tracking-wide text-muted select-none w-fit ${
@@ -171,7 +152,7 @@ function BoardColumnComponent({
             </span>
           )}
           <div className="ml-auto w-5 h-5 shrink-0 flex items-center justify-center">
-            {column.locked || editing || showPendingPlaceholder ? (
+            {column.locked || editing ? (
               <span className="w-full h-full rounded-full bg-overlay flex items-center justify-center text-xs text-muted tabular-nums">
                 {jobs.length}
               </span>

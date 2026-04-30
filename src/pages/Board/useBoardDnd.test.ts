@@ -56,12 +56,14 @@ interface UseHarnessArgs {
   initialColumns?: Column[];
   initialJobs?: Job[];
   onDiscard?: (job: Job) => void;
+  onDropOnAddColumn?: (job: Job) => void;
 }
 
 function useHarness({
   initialColumns,
   initialJobs,
   onDiscard = vi.fn(),
+  onDropOnAddColumn,
 }: UseHarnessArgs = {}) {
   const [columns, setColumns] = useState<Column[]>(
     initialColumns ?? INITIAL_COLUMNS,
@@ -73,6 +75,7 @@ function useHarness({
     setColumns,
     setJobs,
     onDiscard,
+    onDropOnAddColumn,
   });
   return { columns, jobs, ...dnd };
 }
@@ -141,11 +144,14 @@ describe("useBoardDnd", () => {
   });
 
   describe("handleDragEnd — add-column-placeholder", () => {
-    it("creates a new column at ghostInsertAt, re-parents the dragged job, and sets pendingNewColumn", () => {
-      const { result } = renderHook(() => useHarness());
+    it("calls onDropOnAddColumn with the dragged job and does not mutate columns or jobs", () => {
+      const onDropOnAddColumn = vi.fn();
+      const { result } = renderHook(() => useHarness({ onDropOnAddColumn }));
 
-      const initialLength = result.current.columns.length;
-      const insertAt = result.current.ghostInsertAt;
+      const initialColumnsLength = result.current.columns.length;
+      const initialAppliedJobIds = result.current.jobsByColumn
+        .get("applied")
+        ?.map((j) => j.id);
 
       act(() => {
         result.current.handleDragStart(dragStartEvent("1", "card"));
@@ -156,24 +162,23 @@ describe("useBoardDnd", () => {
         );
       });
 
-      expect(result.current.columns).toHaveLength(initialLength + 1);
-      const created = result.current.columns[insertAt];
-      expect(created.locked).toBe(false);
-      expect(created.label).toBe("");
-      expect(result.current.pendingNewColumn).not.toBeNull();
-      expect(result.current.pendingNewColumn?.columnId).toBe(created.id);
-      expect(result.current.pendingNewColumn?.jobId).toBe("1");
-      expect(result.current.pendingNewColumn?.previousColumnId).toBe("applied");
+      expect(onDropOnAddColumn).toHaveBeenCalledTimes(1);
+      const job = onDropOnAddColumn.mock.calls[0][0] as Job;
+      expect(job.id).toBe("1");
 
-      // Job should now be in the new column
-      const movedJob = result.current.jobs.find((j) => j.id === "1");
-      expect(movedJob?.columnId).toBe(created.id);
+      expect(result.current.columns).toHaveLength(initialColumnsLength);
+      const job1 = result.current.jobs.find((j) => j.id === "1");
+      expect(job1?.columnId).toBe("applied");
+      expect(
+        result.current.jobsByColumn.get("applied")?.map((j) => j.id),
+      ).toEqual(initialAppliedJobIds);
     });
 
-    it("is a no-op when pendingNewColumn is already set (second drop)", () => {
+    it("is a no-op when onDropOnAddColumn is not provided", () => {
       const { result } = renderHook(() => useHarness());
 
-      // First drop creates the pending column
+      const initialColumnsLength = result.current.columns.length;
+
       act(() => {
         result.current.handleDragStart(dragStartEvent("1", "card"));
       });
@@ -183,25 +188,9 @@ describe("useBoardDnd", () => {
         );
       });
 
-      const lengthAfterFirstDrop = result.current.columns.length;
-      const pendingAfterFirst = result.current.pendingNewColumn;
-
-      // Second drop on the placeholder while pending
-      act(() => {
-        result.current.handleDragStart(dragStartEvent("2", "card"));
-      });
-      act(() => {
-        result.current.handleDragEnd(
-          dragEndEvent("2", "add-column-placeholder"),
-        );
-      });
-
-      // No new column added, pending unchanged
-      expect(result.current.columns).toHaveLength(lengthAfterFirstDrop);
-      expect(result.current.pendingNewColumn).toBe(pendingAfterFirst);
-      // Job 2 should not have been re-parented
-      const job2 = result.current.jobs.find((j) => j.id === "2");
-      expect(job2?.columnId).toBe("applied");
+      expect(result.current.columns).toHaveLength(initialColumnsLength);
+      const job1 = result.current.jobs.find((j) => j.id === "1");
+      expect(job1?.columnId).toBe("applied");
     });
   });
 
@@ -300,34 +289,6 @@ describe("useBoardDnd", () => {
       });
 
       expect(result.current.columns.map((c) => c.id)).toEqual(before);
-    });
-  });
-
-  describe("handlePendingCancel", () => {
-    it("reverts the job's columnId and removes the pending column", () => {
-      const { result } = renderHook(() => useHarness());
-
-      const initialLength = result.current.columns.length;
-
-      act(() => {
-        result.current.handleDragStart(dragStartEvent("1", "card"));
-      });
-      act(() => {
-        result.current.handleDragEnd(
-          dragEndEvent("1", "add-column-placeholder"),
-        );
-      });
-
-      const pendingId = result.current.pendingNewColumn!.columnId;
-
-      act(() => {
-        result.current.handlePendingCancel(pendingId);
-      });
-
-      expect(result.current.pendingNewColumn).toBeNull();
-      expect(result.current.columns).toHaveLength(initialLength);
-      const job = result.current.jobs.find((j) => j.id === "1");
-      expect(job?.columnId).toBe("applied");
     });
   });
 
