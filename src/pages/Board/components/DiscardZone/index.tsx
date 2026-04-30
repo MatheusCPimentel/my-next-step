@@ -1,6 +1,8 @@
 import { useDroppable } from "@dnd-kit/core";
+import { useT } from "@/i18n/hooks";
 
 export function DiscardZone() {
+  const { t } = useT("board");
   const { setNodeRef, isOver } = useDroppable({ id: "discard" });
 
   const base =
@@ -13,7 +15,7 @@ export function DiscardZone() {
       ref={setNodeRef}
       className={`${base} ${isOver ? active : inactive}`}
     >
-      Drop here to archive this job
+      {t("discardZone.label")}
     </div>
   );
 }

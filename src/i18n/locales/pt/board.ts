@@ -1,6 +1,6 @@
 export default {
   page: {
-    title: "Quadro",
+    title: "Board",
     addJob: "Adicionar vaga",
   },
   column: {
@@ -30,12 +30,12 @@ export default {
   discardDialog: {
     chooseTitle: "Remover {{company}}?",
     chooseDescription:
-      "Escolha como arquivar esta vaga. Marcar como Rejeitada vai capturar a etapa para a Evolução.",
+      "Escolha como arquivar esta vaga. Marcar como Rejeitada vai capturar a etapa para o LevelUp.",
     stageTitle: "Em qual etapa você foi rejeitado?",
     stageDescription: "Selecione a etapa em que aconteceu a rejeição.",
     debriefTitle: "O que deu errado?",
     debriefDescription:
-      "Opcional. Adicionar perguntas ajuda você a evoluir depois na Evolução. Pule se não quiser adicionar nada.",
+      "Opcional. Adicionar perguntas ajuda você a evoluir depois no LevelUp. Pule se não quiser adicionar nada.",
     discardOption: {
       title: "Descartar",
       description: "Não tem mais interesse ou encontrou algo melhor.",

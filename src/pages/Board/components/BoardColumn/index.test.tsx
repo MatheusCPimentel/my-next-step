@@ -1,10 +1,27 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { DndContext } from "@dnd-kit/core";
 import { SortableContext } from "@dnd-kit/sortable";
+import i18n from "@/i18n";
 import { BoardColumn } from "@/pages/Board/components/BoardColumn";
 import type { Column, Job } from "@/pages/Board/types";
+
+beforeAll(async () => {
+  if (!i18n.isInitialized) {
+    await new Promise<void>((resolve) => {
+      i18n.on("initialized", () => resolve());
+    });
+  }
+});
+
+beforeEach(async () => {
+  await i18n.changeLanguage("en");
+});
+
+afterEach(async () => {
+  await i18n.changeLanguage("en");
+});
 
 const makeColumn = (overrides: Partial<Column> = {}): Column => ({
   id: "col-1",

@@ -1,6 +1,6 @@
 export default {
   page: {
-    title: "Evolução",
+    title: "LevelUp",
     subtitle:
       "Acompanhe seus pontos fracos e transforme-os em pontos fortes.",
   },

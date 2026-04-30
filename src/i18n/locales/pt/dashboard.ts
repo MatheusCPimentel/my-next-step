@@ -17,7 +17,7 @@ export default {
   },
   quickActions: {
     board: {
-      label: "Quadro",
+      label: "Board",
       description:
         "Seu pipeline em um relance. Arraste cartões entre etapas, adicione novas candidaturas e arquive vagas quando elas fecharem.",
     },
@@ -32,7 +32,7 @@ export default {
         "Cole uma descrição de vaga para avaliar o quanto ela combina com seu perfil, identificar sinais de alerta e gerar um pitch para abordagem.",
     },
     levelUp: {
-      label: "Evolução",
+      label: "LevelUp",
       description:
         "Transforme entrevistas rejeitadas em um plano de estudos. Acompanhe as perguntas que te pegaram de surpresa e marque-as como dominadas com o tempo.",
     },

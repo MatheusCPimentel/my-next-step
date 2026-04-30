@@ -1,9 +1,26 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { DndContext } from "@dnd-kit/core";
 import { SortableContext } from "@dnd-kit/sortable";
+import i18n from "@/i18n";
 import { JobCard } from "@/pages/Board/components/JobCard";
 import type { Job } from "@/pages/Board/types";
+
+beforeAll(async () => {
+  if (!i18n.isInitialized) {
+    await new Promise<void>((resolve) => {
+      i18n.on("initialized", () => resolve());
+    });
+  }
+});
+
+beforeEach(async () => {
+  await i18n.changeLanguage("en");
+});
+
+afterEach(async () => {
+  await i18n.changeLanguage("en");
+});
 
 const makeJob = (overrides: Partial<Job> = {}): Job => ({
   id: "job-1",

@@ -55,7 +55,7 @@ export default {
   },
   result: {
     analyzeAnother: "Analisar outra vaga",
-    addToBoard: "Adicionar ao Quadro",
+    addToBoard: "Adicionar ao Board",
     pitch: {
       generating: "Gerando...",
       generated: "Gerado",
@@ -102,7 +102,7 @@ export default {
     couldNotCopy: "Não foi possível copiar. Tente selecionar o texto manualmente.",
     couldNotAnalyze: "Não foi possível analisar a vaga. Tente novamente.",
     couldNotGeneratePitch: "Não foi possível gerar o pitch. Tente novamente.",
-    couldNotAddToBoard: "Não foi possível adicionar a vaga ao Quadro. Tente novamente.",
+    couldNotAddToBoard: "Não foi possível adicionar a vaga ao Board. Tente novamente.",
   },
   gate: {
     title: "Analise seu currículo primeiro",
@@ -113,9 +113,9 @@ export default {
     devBypass: "Dev: pular gate",
   },
   addedToBoard: {
-    title: "Vaga adicionada ao Quadro!",
+    title: "Vaga adicionada ao Board!",
     description: "Sua candidatura foi adicionada à coluna Aplicadas.",
-    primary: "Ir para o Quadro",
+    primary: "Ir para o Board",
     secondary: "Adicionar outra vaga",
   },
 } as const;

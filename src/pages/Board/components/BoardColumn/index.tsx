@@ -14,6 +14,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { JobCard } from "@/pages/Board/components/JobCard";
 import type { Column, Job } from "@/pages/Board/types";
+import { useT } from "@/i18n/hooks";
 
 interface BoardColumnProps {
   column: Column;
@@ -39,6 +40,7 @@ function BoardColumnComponent({
   initialEditing,
   onEditCancel,
 }: BoardColumnProps) {
+  const { t } = useT(["board", "common"]);
   const [editing, setEditing] = useState(
     () => !!initialEditing && !isTouchPrimary(),
   );
@@ -139,7 +141,7 @@ function BoardColumnComponent({
                   cancelRename();
                 }
               }}
-              placeholder="Insert column name"
+              placeholder={t("board:column.insertNamePlaceholder")}
               className="flex-1 min-w-0 bg-transparent text-xs font-medium uppercase tracking-wide text-primary outline-none border-b border-border-hover focus:border-purple px-0 py-0.5 placeholder:text-muted placeholder:normal-case placeholder:tracking-normal"
             />
           ) : showPendingPlaceholder ? (
@@ -151,7 +153,7 @@ function BoardColumnComponent({
               }}
               className="flex-1 min-w-0 text-left text-xs text-muted hover:text-primary border-b border-dashed border-border-hover hover:border-purple px-0 py-0.5 outline-none cursor-text"
             >
-              Insert column name
+              {t("board:column.insertNamePlaceholder")}
             </button>
           ) : (
             <span
@@ -180,7 +182,7 @@ function BoardColumnComponent({
                 </span>
                 <button
                   type="button"
-                  aria-label="Delete column"
+                  aria-label={t("board:column.deleteAria")}
                   onClick={handleTrashClick}
                   className="hidden group-hover/header:flex w-full h-full items-center justify-center text-muted hover:text-primary"
                 >
@@ -208,10 +210,12 @@ function BoardColumnComponent({
             {jobs.length === 0 && (
               <div className="flex-1 flex flex-col items-center justify-center gap-2 py-10 text-center">
                 <Inbox size={28} className="text-muted" />
-                <span className="text-sm text-secondary">No applications yet</span>
+                <span className="text-sm text-secondary">
+                  {t("board:column.emptyTitle")}
+                </span>
                 {column.id === "applied" && (
                   <span className="text-xs text-muted">
-                    Analyze a job in Job Match to get started
+                    {t("board:column.emptyAppliedHint")}
                   </span>
                 )}
               </div>
@@ -223,14 +227,14 @@ function BoardColumnComponent({
       <Dialog open={blockDialogOpen} onOpenChange={setBlockDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Cannot delete column</DialogTitle>
+            <DialogTitle>{t("board:column.blockDelete.title")}</DialogTitle>
             <DialogDescription>
-              Move or discard the jobs in this column first.
+              {t("board:column.blockDelete.description")}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setBlockDialogOpen(false)}>
-              Close
+              {t("common:buttons.close")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -239,12 +243,16 @@ function BoardColumnComponent({
       <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Delete "{column.label}"?</DialogTitle>
-            <DialogDescription>This can't be undone.</DialogDescription>
+            <DialogTitle>
+              {t("board:column.confirmDelete.title", { label: column.label })}
+            </DialogTitle>
+            <DialogDescription>
+              {t("board:column.confirmDelete.description")}
+            </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setDeleteDialogOpen(false)}>
-              Cancel
+              {t("common:buttons.cancel")}
             </Button>
             <Button
               variant="destructive"
@@ -253,7 +261,7 @@ function BoardColumnComponent({
                 setDeleteDialogOpen(false);
               }}
             >
-              Delete
+              {t("common:buttons.delete")}
             </Button>
           </DialogFooter>
         </DialogContent>

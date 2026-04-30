@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import type { Column } from "@/pages/Board/types";
+import { useT } from "@/i18n/hooks";
 
 export type InterviewQuestion = { question: string; answer: string };
 export type DiscardOption =
@@ -33,6 +34,7 @@ export function DiscardDialog({
   columns,
   onConfirm,
 }: DiscardDialogProps) {
+  const { t } = useT(["board", "common"]);
   const [step, setStep] = useState<"choose" | "stage" | "debrief">("choose");
   const [stageId, setStageId] = useState<string | null>(null);
   const [questions, setQuestions] = useState<InterviewQuestion[]>([]);
@@ -87,17 +89,17 @@ export function DiscardDialog({
 
   const title =
     step === "choose"
-      ? `Remove ${jobCompany}?`
+      ? t("board:discardDialog.chooseTitle", { company: jobCompany })
       : step === "stage"
-        ? "Which stage were you rejected at?"
-        : "What went wrong?";
+        ? t("board:discardDialog.stageTitle")
+        : t("board:discardDialog.debriefTitle");
 
   const description =
     step === "choose"
-      ? "Choose how to archive this job. Rejected will capture the stage for LevelUp."
+      ? t("board:discardDialog.chooseDescription")
       : step === "stage"
-        ? "Pick the stage where the rejection happened."
-        : "Optional. Adding questions helps you improve later in LevelUp. Skip if you don't want to add anything.";
+        ? t("board:discardDialog.stageDescription")
+        : t("board:discardDialog.debriefDescription");
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
@@ -114,9 +116,11 @@ export function DiscardDialog({
               onClick={() => onConfirm({ kind: "discard" })}
               className="flex flex-col items-start gap-1 rounded-lg border border-border bg-overlay hover:bg-overlay/80 p-4 text-left transition-colors"
             >
-              <span className="text-sm font-medium text-primary">Discard</span>
+              <span className="text-sm font-medium text-primary">
+                {t("board:discardDialog.discardOption.title")}
+              </span>
               <span className="text-xs text-muted">
-                No longer interested or found something better.
+                {t("board:discardDialog.discardOption.description")}
               </span>
             </button>
             <button
@@ -124,9 +128,11 @@ export function DiscardDialog({
               onClick={() => setStep("stage")}
               className="flex flex-col items-start gap-1 rounded-lg border border-purple bg-purple hover:bg-purple/90 p-4 text-left transition-colors"
             >
-              <span className="text-sm font-medium text-primary">Rejected</span>
+              <span className="text-sm font-medium text-primary">
+                {t("board:discardDialog.rejectedOption.title")}
+              </span>
               <span className="text-xs text-primary/80">
-                Failed at a stage. We'll capture which one.
+                {t("board:discardDialog.rejectedOption.description")}
               </span>
             </button>
           </div>
@@ -134,7 +140,7 @@ export function DiscardDialog({
           <div className="flex flex-col gap-2 mt-2">
             {visibleStages.length === 0 ? (
               <p className="text-xs text-muted">
-                No interview stages yet. Add a stage before discarding as rejected.
+                {t("board:discardDialog.noStages")}
               </p>
             ) : (
               visibleStages.map((column) => (
@@ -148,7 +154,9 @@ export function DiscardDialog({
                   className="flex items-center justify-between rounded-lg border border-border bg-overlay hover:bg-overlay/80 px-4 py-3 text-left transition-colors"
                 >
                   <span className="text-sm text-primary">{column.label}</span>
-                  <span className="text-xs text-muted">Select</span>
+                  <span className="text-xs text-muted">
+                    {t("board:discardDialog.selectStage")}
+                  </span>
                 </button>
               ))
             )}
@@ -167,7 +175,7 @@ export function DiscardDialog({
                       onChange={(e) =>
                         updateQuestion(index, "question", e.target.value)
                       }
-                      placeholder="Question they asked"
+                      placeholder={t("board:discardDialog.questionPlaceholder")}
                       aria-invalid={
                         showErrors && !q.question.trim() ? true : undefined
                       }
@@ -176,7 +184,7 @@ export function DiscardDialog({
                     <button
                       type="button"
                       onClick={() => removeQuestion(index)}
-                      aria-label="Remove question"
+                      aria-label={t("board:discardDialog.removeQuestionAria")}
                       className="flex items-center justify-center w-8 h-8 text-muted hover:text-primary shrink-0"
                     >
                       <Trash2 size={16} />
@@ -188,7 +196,7 @@ export function DiscardDialog({
                     onChange={(e) =>
                       updateQuestion(index, "answer", e.target.value)
                     }
-                    placeholder="What should the answer have been?"
+                    placeholder={t("board:discardDialog.answerPlaceholder")}
                     maxLength={500}
                     aria-invalid={
                       showErrors && !q.answer.trim() ? true : undefined
@@ -204,7 +212,7 @@ export function DiscardDialog({
                 className="self-start inline-flex items-center gap-2 text-sm text-secondary hover:text-primary transition-colors"
               >
                 <Plus size={14} />
-                <span>Add question</span>
+                <span>{t("board:discardDialog.addQuestion")}</span>
               </button>
             )}
             <DialogFooter className="sm:items-center">
@@ -213,10 +221,12 @@ export function DiscardDialog({
                   (q) => !q.question.trim() || !q.answer.trim(),
                 ) && (
                   <p className="text-red-500 text-xs sm:mr-auto">
-                    Please fill in all fields before confirming
+                    {t("board:discardDialog.fillAllFields")}
                   </p>
                 )}
-              <Button onClick={handleConfirm}>Confirm</Button>
+              <Button onClick={handleConfirm}>
+                {t("common:buttons.confirm")}
+              </Button>
             </DialogFooter>
           </div>
         )}

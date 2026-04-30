@@ -4,6 +4,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { format } from "date-fns";
 import type { Job } from "@/pages/Board/types";
 import { fitScoreClasses } from "@/lib/fitScore";
+import { useT } from "@/i18n/hooks";
 
 interface JobCardProps {
   job: Job;
@@ -12,6 +13,7 @@ interface JobCardProps {
 }
 
 function JobCardComponent({ job, dragging, onClick }: JobCardProps) {
+  const { t } = useT("board");
   const {
     attributes,
     listeners,
@@ -64,12 +66,13 @@ function JobCardComponent({ job, dragging, onClick }: JobCardProps) {
             <span
               className={`w-1.5 h-1.5 rounded-full animate-pulse ${fit.dot}`}
             />
-            {job.fitScore}% fit
+            {job.fitScore}
+            {t("jobCard.fitSuffix")}
           </span>
         ) : (
           <span className="inline-flex items-center gap-1 border text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-red-500/8 border-red-500/15 text-red-400">
             <span className="w-1.5 h-1.5 rounded-full bg-red-500" />
-            Not analyzed
+            {t("jobCard.notAnalyzed")}
           </span>
         )}
       </div>

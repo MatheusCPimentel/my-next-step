@@ -5,10 +5,10 @@ export default {
   },
   nav: {
     dashboard: "Painel",
-    board: "Quadro",
+    board: "Board",
     resume: "Análise de Currículo",
     jobMatch: "Match de Vaga",
-    levelUp: "Evolução",
+    levelUp: "LevelUp",
   },
   action: {
     logout: "Sair",

@@ -3,6 +3,7 @@ import { Plus } from "lucide-react";
 import { useDroppable } from "@dnd-kit/core";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { useT } from "@/i18n/hooks";
 
 interface AddColumnButtonProps {
   onAdd: (label: string) => void;
@@ -10,6 +11,7 @@ interface AddColumnButtonProps {
 }
 
 export function AddColumnButton({ onAdd, disabled }: AddColumnButtonProps) {
+  const { t } = useT("board");
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
@@ -61,7 +63,7 @@ export function AddColumnButton({ onAdd, disabled }: AddColumnButtonProps) {
               cancel();
             }
           }}
-          placeholder="Column name"
+          placeholder={t("column.columnNamePlaceholder")}
           className="bg-overlay border-border text-primary"
         />
       </div>
@@ -87,13 +89,15 @@ export function AddColumnButton({ onAdd, disabled }: AddColumnButtonProps) {
       ref={setNodeRef}
       type="button"
       onClick={() => setEditing(true)}
-      aria-label="Add column"
+      aria-label={t("column.addColumnAria")}
       className={buttonClass}
     >
       <span className={innerCircleClass}>
         <Plus size={16} />
       </span>
-      <span className="text-xs font-medium uppercase tracking-wide">Add column</span>
+      <span className="text-xs font-medium uppercase tracking-wide">
+        {t("column.addColumnLabel")}
+      </span>
     </button>
   );
 }

@@ -30,6 +30,7 @@ import {
   applyEditTimestamp,
 } from "@/pages/Board/stageHistory";
 import { useBoardDnd } from "@/pages/Board/useBoardDnd";
+import { useT } from "@/i18n/hooks";
 
 const MAX_COLUMNS = 20;
 
@@ -48,6 +49,7 @@ type DialogState =
   | { kind: "view-or-edit"; jobId: string };
 
 export function Board() {
+  const { t } = useT("board");
   const [columns, setColumns] = useState<Column[]>(INITIAL_COLUMNS);
   const [jobs, setJobs] = useState<Job[]>(INITIAL_JOBS);
   const [pendingDiscardJob, setPendingDiscardJob] = useState<Job | null>(null);
@@ -186,14 +188,14 @@ export function Board() {
   return (
     <div className="flex flex-col gap-4 -mx-6 h-full min-h-0">
       <div className="flex items-center justify-between px-6">
-        <h1 className="text-primary">Board</h1>
+        <h1 className="text-primary">{t("page.title")}</h1>
         <Button
           variant="outline"
           onClick={() => setDialog({ kind: "create", columnId: "applied" })}
           className="h-9 px-3 gap-2"
         >
           <Plus size={16} />
-          <span>Add Job</span>
+          <span>{t("page.addJob")}</span>
         </Button>
       </div>
       <DndContext
