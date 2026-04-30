@@ -70,7 +70,7 @@ export function LanguageSwitcher({ collapsed }: LanguageSwitcherProps) {
             <DropdownMenuItem
               key={lng}
               onSelect={() => void i18n.changeLanguage(lng)}
-              className={`flex items-center gap-2 ${isActive ? "bg-overlay" : ""}`}
+              className={`flex items-center gap-2 cursor-pointer ${isActive ? "bg-overlay" : ""}`}
               aria-current={isActive ? "true" : undefined}
             >
               <Flag className="w-5 h-auto rounded-[2px]" />
