@@ -81,7 +81,7 @@ function JobCardComponent({ job, dragging, onClick }: JobCardProps) {
         <p className="text-secondary text-xs mt-0.5">{job.title}</p>
       </div>
       <div className="flex flex-wrap items-center gap-1.5">
-        {job.requiredSkills.map((s, i) => (
+        {job.requiredSkills.slice(0, 4).map((s, i) => (
           <span
             key={`${s.name}-${i}`}
             className="px-2 py-0.5 bg-surface rounded text-xs text-muted"
@@ -89,6 +89,14 @@ function JobCardComponent({ job, dragging, onClick }: JobCardProps) {
             {s.name}
           </span>
         ))}
+        {job.requiredSkills.length > 4 && (
+          <span
+            key="overflow"
+            className="px-2 py-0.5 bg-surface rounded text-xs text-muted"
+          >
+            +{job.requiredSkills.length - 4}
+          </span>
+        )}
         {displayed && (
           <time
             dateTime={displayed}

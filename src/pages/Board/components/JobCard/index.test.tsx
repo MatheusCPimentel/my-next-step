@@ -111,4 +111,69 @@ describe("JobCard", () => {
 
     expect(screen.getByText("Mar 8")).toBeInTheDocument();
   });
+
+  it("renders all skills when there are 4 or fewer", () => {
+    renderCard(
+      makeJob({
+        requiredSkills: [
+          { name: "React", variant: "neutral" },
+          { name: "TypeScript", variant: "neutral" },
+          { name: "CSS", variant: "neutral" },
+          { name: "Testing", variant: "neutral" },
+        ],
+      }),
+    );
+
+    expect(screen.getByText("React")).toBeInTheDocument();
+    expect(screen.getByText("TypeScript")).toBeInTheDocument();
+    expect(screen.getByText("CSS")).toBeInTheDocument();
+    expect(screen.getByText("Testing")).toBeInTheDocument();
+    expect(screen.queryByText(/^\+/)).not.toBeInTheDocument();
+  });
+
+  it("caps the visible skills at 4 and appends a +N pill for the rest", () => {
+    renderCard(
+      makeJob({
+        requiredSkills: [
+          { name: "React", variant: "neutral" },
+          { name: "TypeScript", variant: "neutral" },
+          { name: "CSS", variant: "neutral" },
+          { name: "Testing", variant: "neutral" },
+          { name: "Node", variant: "neutral" },
+          { name: "GraphQL", variant: "neutral" },
+          { name: "Docker", variant: "neutral" },
+        ],
+      }),
+    );
+
+    expect(screen.getByText("React")).toBeInTheDocument();
+    expect(screen.getByText("TypeScript")).toBeInTheDocument();
+    expect(screen.getByText("CSS")).toBeInTheDocument();
+    expect(screen.getByText("Testing")).toBeInTheDocument();
+    expect(screen.queryByText("Node")).not.toBeInTheDocument();
+    expect(screen.queryByText("GraphQL")).not.toBeInTheDocument();
+    expect(screen.queryByText("Docker")).not.toBeInTheDocument();
+    expect(screen.getByText("+3")).toBeInTheDocument();
+  });
+
+  it("shows a +1 pill when there are exactly 5 skills", () => {
+    renderCard(
+      makeJob({
+        requiredSkills: [
+          { name: "React", variant: "neutral" },
+          { name: "TypeScript", variant: "neutral" },
+          { name: "CSS", variant: "neutral" },
+          { name: "Testing", variant: "neutral" },
+          { name: "Node", variant: "neutral" },
+        ],
+      }),
+    );
+
+    expect(screen.getByText("React")).toBeInTheDocument();
+    expect(screen.getByText("TypeScript")).toBeInTheDocument();
+    expect(screen.getByText("CSS")).toBeInTheDocument();
+    expect(screen.getByText("Testing")).toBeInTheDocument();
+    expect(screen.queryByText("Node")).not.toBeInTheDocument();
+    expect(screen.getByText("+1")).toBeInTheDocument();
+  });
 });
