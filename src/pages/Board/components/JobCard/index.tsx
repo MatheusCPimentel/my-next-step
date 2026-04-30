@@ -2,7 +2,7 @@ import { memo, useState } from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { format } from "date-fns";
-import { AlertCircle } from "lucide-react";
+import { TriangleAlert } from "lucide-react";
 import type { Job } from "@/pages/Board/types";
 import { fitScoreClasses } from "@/lib/fitScore";
 import { useT } from "@/i18n/hooks";
@@ -122,7 +122,10 @@ function JobCardComponent({ job, dragging, onClick }: JobCardProps) {
                     aria-label={t("jobCard.ghostingTooltip")}
                     className="inline-flex"
                   >
-                    <AlertCircle size={12} className="text-amber" />
+                    <TriangleAlert
+                      size={12}
+                      className="text-amber/60 cursor-default"
+                    />
                   </span>
                 </TooltipTrigger>
                 <TooltipContent>{t("jobCard.ghostingTooltip")}</TooltipContent>
