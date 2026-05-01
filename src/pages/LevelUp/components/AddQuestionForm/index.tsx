@@ -16,7 +16,10 @@ export function AddQuestionForm({ onSave, onCancel }: AddQuestionFormProps) {
 
   const trimmedQuestion = question.trim();
   const trimmedAnswer = answer.trim();
-  const canSave = trimmedQuestion.length > 0 && trimmedAnswer.length > 0;
+  const canSave =
+    trimmedQuestion.length > 0 &&
+    trimmedAnswer.length > 0 &&
+    answer.length <= 2000;
 
   const handleSave = () => {
     if (!canSave) return;
@@ -57,6 +60,7 @@ export function AddQuestionForm({ onSave, onCancel }: AddQuestionFormProps) {
         onChange={(e) => setAnswer(e.target.value)}
         onKeyDown={handleAnswerKeyDown}
         placeholder={t("addQuestion.answerPlaceholder")}
+        maxLength={2000}
         className="min-h-[80px] bg-overlay border border-border rounded-lg"
       />
       <div className="flex items-center justify-end gap-2">

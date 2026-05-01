@@ -128,6 +128,7 @@ export function WeakPointItem({
               <Textarea
                 value={draftAnswer}
                 onChange={(e) => setDraftAnswer(e.target.value)}
+                maxLength={2000}
                 className="min-h-[100px] border border-border rounded-lg"
               />
             </div>
@@ -164,6 +165,7 @@ export function WeakPointItem({
               </Button>
               <Button
                 onClick={handleSave}
+                disabled={draftAnswer.length > 2000}
                 className="flex-1 md:flex-initial"
               >
                 {t("common:buttons.save")}
