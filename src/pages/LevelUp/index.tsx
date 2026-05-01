@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { toast } from "sonner";
-import { GripVertical, Plus, TriangleAlert } from "lucide-react";
+import { GripVertical, Plus, Send, TriangleAlert } from "lucide-react";
 import {
   DndContext,
   PointerSensor,
@@ -369,6 +369,16 @@ export function LevelUp() {
                 aria-label={t("editCategory.nameAria")}
                 className="flex-1 bg-transparent outline-none text-sm text-primary border-b border-border-hover focus:border-purple px-0 py-1 placeholder:text-muted"
               />
+              <button
+                type="button"
+                aria-label={t("addCategory.submitAria")}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={handleAddCategory}
+                disabled={!newCategoryName.trim()}
+                className="shrink-0 flex items-center justify-center w-8 h-8 rounded text-muted hover:text-primary hover:bg-overlay disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+              >
+                <Send size={14} />
+              </button>
             </div>
           )}
         </div>

@@ -36,6 +36,7 @@ export default {
   addCategory: {
     button: "Add new category",
     placeholder: "New category name",
+    submitAria: "Save category",
     created: "Category created",
   },
   deleteCategory: {
