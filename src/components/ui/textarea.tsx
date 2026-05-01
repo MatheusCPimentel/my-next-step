@@ -23,8 +23,13 @@ function CountedTextarea({
   maxLength,
   onChange,
   error,
+  counterCompanionNode,
   ...props
-}: React.ComponentProps<"textarea"> & { maxLength: number; error?: string }) {
+}: React.ComponentProps<"textarea"> & {
+  maxLength: number;
+  error?: string;
+  counterCompanionNode?: React.ReactNode;
+}) {
   const initialCount =
     typeof props.value === "string"
       ? props.value.length
@@ -60,10 +65,14 @@ function CountedTextarea({
       <div
         className={cn(
           "flex items-center text-xs px-2.5 py-1.5",
-          error ? "justify-between" : "justify-end",
+          error || counterCompanionNode ? "justify-between" : "justify-end",
         )}
       >
-        {error && <span className="text-red-500">{error}</span>}
+        {error ? (
+          <span className="text-red-500">{error}</span>
+        ) : counterCompanionNode ? (
+          counterCompanionNode
+        ) : null}
         <span className={isAtOrOver ? "text-red-500" : "text-muted"}>
           {count} / {maxLength}
         </span>
@@ -75,12 +84,23 @@ function CountedTextarea({
 function Textarea({
   maxLength,
   error,
+  counterCompanionNode,
   ...props
-}: React.ComponentProps<"textarea"> & { error?: string }) {
+}: React.ComponentProps<"textarea"> & {
+  error?: string;
+  counterCompanionNode?: React.ReactNode;
+}) {
   if (maxLength === undefined) {
     return <PlainTextarea {...props} />;
   }
-  return <CountedTextarea maxLength={maxLength} error={error} {...props} />;
+  return (
+    <CountedTextarea
+      maxLength={maxLength}
+      error={error}
+      counterCompanionNode={counterCompanionNode}
+      {...props}
+    />
+  );
 }
 
 export { Textarea };
