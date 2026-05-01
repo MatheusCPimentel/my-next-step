@@ -1,21 +1,123 @@
 import { useState } from "react";
+import { toast } from "sonner";
+import { GripVertical, Plus, TriangleAlert } from "lucide-react";
+import {
+  DndContext,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from "@dnd-kit/core";
+import {
+  SortableContext,
+  arrayMove,
+  useSortable,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 import { SectionLabel } from "@/components/SectionLabel";
+import { Button } from "@/components/ui/button";
+import { ConfirmationModal } from "@/components/ConfirmationModal";
+import { genId } from "@/lib/utils";
 import { useT } from "@/i18n/hooks";
 import {
   INITIAL_CATEGORIES,
   INITIAL_WEAK_POINTS,
 } from "@/pages/LevelUp/mockData";
-import type { WeakPoint } from "@/pages/LevelUp/types";
+import type { WeakPoint, WeakPointCategory } from "@/pages/LevelUp/types";
 import { StatCard } from "@/pages/LevelUp/components/StatCard";
 import { CategoryCard } from "@/pages/LevelUp/components/CategoryCard";
+import { ColorPicker } from "@/pages/LevelUp/components/ColorPicker";
+
+interface SortableCategoryCardProps {
+  category: WeakPointCategory;
+  weakPoints: WeakPoint[];
+  expanded: boolean;
+  onToggle: (id: string) => void;
+  editingId: string | null;
+  removingIds: Set<string>;
+  onToggleMastered: (id: string) => void;
+  onStartEdit: (id: string) => void;
+  onCancelEdit: () => void;
+  onSaveEdit: (id: string, question: string, answer: string) => void;
+  onRemove: (id: string) => void;
+  onRenameCategory: (id: string, name: string) => void;
+  onChangeCategoryColor: (
+    id: string,
+    color: WeakPointCategory["color"],
+  ) => void;
+  onDeleteCategory: (category: WeakPointCategory) => void;
+  dragHandleAriaLabel: string;
+}
+
+function SortableCategoryCard({
+  category,
+  dragHandleAriaLabel,
+  ...rest
+}: SortableCategoryCardProps) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: category.id });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.4 : 1,
+  };
+
+  return (
+    <div ref={setNodeRef} style={style}>
+      <CategoryCard
+        category={category}
+        {...rest}
+        isEditMode
+        dragHandle={
+          <button
+            type="button"
+            aria-label={dragHandleAriaLabel}
+            className="text-muted hover:text-primary cursor-grab active:cursor-grabbing transition-colors"
+            {...attributes}
+            {...listeners}
+          >
+            <GripVertical size={16} />
+          </button>
+        }
+      />
+    </div>
+  );
+}
 
 export function LevelUp() {
   const { t } = useT("levelUp");
+  const [categories, setCategories] =
+    useState<WeakPointCategory[]>(INITIAL_CATEGORIES);
   const [weakPoints, setWeakPoints] =
     useState<WeakPoint[]>(INITIAL_WEAK_POINTS);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [editingId, setEditingId] = useState<string | null>(null);
   const [removingIds, setRemovingIds] = useState<Set<string>>(new Set());
+
+  const [isEditMode, setIsEditMode] = useState(false);
+  const [expandedSnapshot, setExpandedSnapshot] = useState<Set<string> | null>(
+    null,
+  );
+
+  const [addingCategory, setAddingCategory] = useState(false);
+  const [newCategoryName, setNewCategoryName] = useState("");
+  const [newCategoryColor, setNewCategoryColor] =
+    useState<WeakPointCategory["color"]>("coral");
+
+  const [pendingDeleteCategory, setPendingDeleteCategory] =
+    useState<WeakPointCategory | null>(null);
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+  );
 
   const masteredCount = weakPoints.filter((wp) => wp.mastered).length;
   const openCount = weakPoints.length - masteredCount;
@@ -62,15 +164,100 @@ export function LevelUp() {
     }, 200);
   };
 
+  const handleToggleEditMode = () => {
+    if (isEditMode) {
+      setIsEditMode(false);
+      if (expandedSnapshot) {
+        setExpanded(expandedSnapshot);
+        setExpandedSnapshot(null);
+      }
+    } else {
+      setExpandedSnapshot(expanded);
+      setExpanded(new Set());
+      setIsEditMode(true);
+      setAddingCategory(false);
+      setNewCategoryName("");
+    }
+  };
+
+  const handleRenameCategory = (id: string, name: string) => {
+    const trimmed = name.trim();
+    if (!trimmed) return;
+    setCategories((prev) =>
+      prev.map((c) => (c.id === id ? { ...c, name: trimmed } : c)),
+    );
+  };
+
+  const handleChangeCategoryColor = (
+    id: string,
+    color: WeakPointCategory["color"],
+  ) => {
+    setCategories((prev) =>
+      prev.map((c) => (c.id === id ? { ...c, color } : c)),
+    );
+  };
+
+  const handleDeleteCategory = (id: string) => {
+    setCategories((prev) => prev.filter((c) => c.id !== id));
+    setWeakPoints((prev) => prev.filter((wp) => wp.categoryId !== id));
+    setExpanded((prev) => {
+      const next = new Set(prev);
+      next.delete(id);
+      return next;
+    });
+  };
+
+  const handleAddCategory = () => {
+    const trimmed = newCategoryName.trim();
+    if (!trimmed) {
+      setAddingCategory(false);
+      setNewCategoryName("");
+      return;
+    }
+    setCategories((prev) => [
+      ...prev,
+      { id: genId(), name: trimmed, color: newCategoryColor },
+    ]);
+    toast.success(t("addCategory.created"));
+    setAddingCategory(false);
+    setNewCategoryName("");
+    setNewCategoryColor("coral");
+  };
+
+  const cancelAddCategory = () => {
+    setAddingCategory(false);
+    setNewCategoryName("");
+    setNewCategoryColor("coral");
+  };
+
+  const handleDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+    setCategories((prev) => {
+      const oldIndex = prev.findIndex((c) => c.id === active.id);
+      const newIndex = prev.findIndex((c) => c.id === over.id);
+      if (oldIndex === -1 || newIndex === -1) return prev;
+      return arrayMove(prev, oldIndex, newIndex);
+    });
+  };
+
+  const sharedCardProps = {
+    editingId,
+    removingIds,
+    onToggleMastered: toggleMastered,
+    onStartEdit: startEdit,
+    onCancelEdit: cancelEdit,
+    onSaveEdit: saveEdit,
+    onRemove: removeItem,
+  };
+
   return (
     <div className="max-w-3xl mx-auto pb-10 flex flex-col gap-8">
       <div>
         <h1 className="text-primary text-2xl md:text-3xl lg:text-4xl">
           {t("page.title")}
         </h1>
-        <p className="text-secondary mt-1">
-          {t("page.subtitle")}
-        </p>
+        <p className="text-secondary mt-1">{t("page.subtitle")}</p>
       </div>
 
       <div className="grid  grid-cols-2 md:grid-cols-3 gap-3">
@@ -93,28 +280,118 @@ export function LevelUp() {
       </div>
 
       <div className="flex flex-col gap-3">
-        <SectionLabel>{t("toReview")}</SectionLabel>
+        <div className="flex items-center justify-between">
+          <SectionLabel>{t("toReview")}</SectionLabel>
+          <Button variant="ghost" size="sm" onClick={handleToggleEditMode}>
+            {isEditMode
+              ? t("editCategories.exit")
+              : t("editCategories.enter")}
+          </Button>
+        </div>
+
         <div className="flex flex-col gap-3">
-          {INITIAL_CATEGORIES.map((category) => (
-            <CategoryCard
-              key={category.id}
-              category={category}
-              weakPoints={weakPoints.filter(
-                (wp) => wp.categoryId === category.id,
-              )}
-              expanded={expanded.has(category.id)}
-              onToggle={toggleExpand}
-              editingId={editingId}
-              removingIds={removingIds}
-              onToggleMastered={toggleMastered}
-              onStartEdit={startEdit}
-              onCancelEdit={cancelEdit}
-              onSaveEdit={saveEdit}
-              onRemove={removeItem}
-            />
-          ))}
+          {isEditMode ? (
+            <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
+              <SortableContext
+                items={categories.map((c) => c.id)}
+                strategy={verticalListSortingStrategy}
+              >
+                {categories.map((category) => (
+                  <SortableCategoryCard
+                    key={category.id}
+                    category={category}
+                    weakPoints={weakPoints.filter(
+                      (wp) => wp.categoryId === category.id,
+                    )}
+                    expanded={expanded.has(category.id)}
+                    onToggle={toggleExpand}
+                    {...sharedCardProps}
+                    onRenameCategory={handleRenameCategory}
+                    onChangeCategoryColor={handleChangeCategoryColor}
+                    onDeleteCategory={(c) => setPendingDeleteCategory(c)}
+                    dragHandleAriaLabel={t("editCategory.dragHandleAria")}
+                  />
+                ))}
+              </SortableContext>
+            </DndContext>
+          ) : (
+            categories.map((category) => (
+              <CategoryCard
+                key={category.id}
+                category={category}
+                weakPoints={weakPoints.filter(
+                  (wp) => wp.categoryId === category.id,
+                )}
+                expanded={expanded.has(category.id)}
+                onToggle={toggleExpand}
+                {...sharedCardProps}
+              />
+            ))
+          )}
+
+          {!addingCategory && (
+            <button
+              type="button"
+              onClick={() => setAddingCategory(true)}
+              className="w-full flex items-center justify-center gap-2 p-4 rounded-lg border border-dashed border-border-hover text-sm text-muted hover:text-primary hover:border-purple hover:bg-purple/5 transition-colors"
+            >
+              <Plus size={16} />
+              <span>{t("addCategory.button")}</span>
+            </button>
+          )}
+
+          {addingCategory && (
+            <div className="bg-surface rounded-lg p-4 flex items-center gap-3">
+              <ColorPicker
+                value={newCategoryColor}
+                onChange={setNewCategoryColor}
+                ariaLabel={t("editCategory.colorAria")}
+              />
+              <input
+                autoFocus
+                value={newCategoryName}
+                onChange={(e) => setNewCategoryName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    handleAddCategory();
+                  } else if (e.key === "Escape") {
+                    e.preventDefault();
+                    cancelAddCategory();
+                  }
+                }}
+                onBlur={() => {
+                  if (!newCategoryName.trim()) {
+                    cancelAddCategory();
+                  }
+                }}
+                placeholder={t("addCategory.placeholder")}
+                aria-label={t("editCategory.nameAria")}
+                className="flex-1 bg-transparent outline-none text-sm text-primary border-b border-border-hover focus:border-purple px-0 py-1 placeholder:text-muted"
+              />
+            </div>
+          )}
         </div>
       </div>
+
+      {pendingDeleteCategory && (
+        <ConfirmationModal
+          icon={<TriangleAlert size={32} className="text-amber" />}
+          title={t("deleteCategory.title", {
+            name: pendingDeleteCategory.name,
+          })}
+          description={t("deleteCategory.description")}
+          primaryButtonText={t("deleteCategory.confirm")}
+          primaryButtonVariant="destructive"
+          secondaryButtonText={t("deleteCategory.cancel")}
+          onConfirm={() => {
+            handleDeleteCategory(pendingDeleteCategory.id);
+            toast.success(t("deleteCategory.deleted"));
+            setPendingDeleteCategory(null);
+          }}
+          onCancel={() => setPendingDeleteCategory(null)}
+        />
+      )}
     </div>
   );
 }

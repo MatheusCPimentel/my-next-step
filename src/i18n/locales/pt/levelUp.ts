@@ -24,4 +24,27 @@ export default {
     editAria: 'Editar "{{question}}"',
     removeAria: 'Remover "{{question}}"',
   },
+  editCategories: {
+    enter: "Editar categorias",
+    exit: "Sair do modo de edição",
+  },
+  editCategory: {
+    nameAria: "Nome da categoria",
+    colorAria: "Alterar cor da categoria",
+    dragHandleAria: "Reordenar categoria",
+    deleteAria: "Excluir categoria",
+  },
+  addCategory: {
+    button: "Adicionar nova categoria",
+    placeholder: "Nome da nova categoria",
+    created: "Categoria criada",
+  },
+  deleteCategory: {
+    title: 'Excluir "{{name}}"?',
+    description:
+      "Isto vai excluir permanentemente a categoria e todas as perguntas e respostas dentro dela. Esta ação não pode ser desfeita.",
+    confirm: "Excluir categoria",
+    cancel: "Manter",
+    deleted: "Categoria excluída",
+  },
 } as const;

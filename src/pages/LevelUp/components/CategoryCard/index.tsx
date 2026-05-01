@@ -1,17 +1,16 @@
-import { useRef } from "react";
-import { ChevronDown } from "lucide-react";
+import { useRef, useState, type ReactNode } from "react";
+import { ChevronDown, Trash2 } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useT } from "@/i18n/hooks";
 import type { WeakPoint, WeakPointCategory } from "@/pages/LevelUp/types";
 import { WeakPointItem } from "@/pages/LevelUp/components/WeakPointItem";
+import { ColorPicker } from "@/pages/LevelUp/components/ColorPicker";
+import { COLOR_DOT } from "@/pages/LevelUp/components/_shared/colorMap";
+import { INITIAL_CATEGORIES } from "@/pages/LevelUp/mockData";
 
-const COLOR_DOT: Record<WeakPointCategory["color"], string> = {
-  coral: "bg-coral",
-  purple: "bg-purple",
-  teal: "bg-teal",
-  amber: "bg-amber",
-  blue: "bg-blue",
-};
+const SEED_NAMES_BY_ID = new Map(
+  INITIAL_CATEGORIES.map((c) => [c.id, c.name]),
+);
 
 interface CategoryCardProps {
   category: WeakPointCategory;
@@ -25,6 +24,14 @@ interface CategoryCardProps {
   onCancelEdit: () => void;
   onSaveEdit: (id: string, question: string, answer: string) => void;
   onRemove: (id: string) => void;
+  isEditMode?: boolean;
+  dragHandle?: ReactNode;
+  onRenameCategory?: (id: string, name: string) => void;
+  onChangeCategoryColor?: (
+    id: string,
+    color: WeakPointCategory["color"],
+  ) => void;
+  onDeleteCategory?: (category: WeakPointCategory) => void;
 }
 
 export function CategoryCard({
@@ -39,12 +46,69 @@ export function CategoryCard({
   onCancelEdit,
   onSaveEdit,
   onRemove,
+  isEditMode = false,
+  dragHandle,
+  onRenameCategory,
+  onChangeCategoryColor,
+  onDeleteCategory,
 }: CategoryCardProps) {
   const { t } = useT("levelUp");
   const cardRef = useRef<HTMLDivElement>(null);
-  const categoryName = t(`categories.${category.id}`, {
-    defaultValue: category.name,
-  });
+  const seedName = SEED_NAMES_BY_ID.get(category.id);
+  const isUserRenamed =
+    seedName !== undefined && category.name !== seedName;
+  const categoryName = isUserRenamed
+    ? category.name
+    : t(`categories.${category.id}`, { defaultValue: category.name });
+  const [draft, setDraft] = useState(categoryName);
+  const [lastSyncedName, setLastSyncedName] = useState(categoryName);
+  if (categoryName !== lastSyncedName) {
+    setLastSyncedName(categoryName);
+    setDraft(categoryName);
+  }
+
+  if (isEditMode) {
+    return (
+      <div className="bg-surface rounded-lg p-4 flex items-center gap-3">
+        {dragHandle}
+        <ColorPicker
+          value={category.color}
+          onChange={(color) => onChangeCategoryColor?.(category.id, color)}
+          ariaLabel={t("editCategory.colorAria")}
+        />
+        <input
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          onBlur={() => {
+            const trimmed = draft.trim();
+            if (!trimmed) {
+              setDraft(categoryName);
+              return;
+            }
+            if (trimmed !== categoryName) {
+              onRenameCategory?.(category.id, trimmed);
+            }
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              e.currentTarget.blur();
+            }
+          }}
+          aria-label={t("editCategory.nameAria")}
+          className="flex-1 bg-transparent outline-none text-sm font-medium text-primary border-b border-border-hover focus:border-purple px-0 py-1"
+        />
+        <button
+          type="button"
+          aria-label={t("editCategory.deleteAria")}
+          onClick={() => onDeleteCategory?.(category)}
+          className="text-muted hover:text-red-500 transition-colors"
+        >
+          <Trash2 size={16} />
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div ref={cardRef} className="bg-surface rounded-lg overflow-hidden">

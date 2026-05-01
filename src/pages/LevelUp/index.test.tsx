@@ -1,8 +1,21 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { toast } from "sonner";
 import i18n from "@/i18n";
 import { LevelUp } from "@/pages/LevelUp";
+
+vi.mock("sonner", async () => {
+  const actual = await vi.importActual<typeof import("sonner")>("sonner");
+  return {
+    ...actual,
+    toast: {
+      success: vi.fn(),
+      error: vi.fn(),
+      dismiss: vi.fn(),
+    },
+  };
+});
 
 beforeAll(async () => {
   if (!i18n.isInitialized) {
@@ -253,6 +266,187 @@ describe("LevelUp", () => {
       expect(
         screen.queryByText(/use a sliding window/i),
       ).not.toBeInTheDocument();
+    });
+  });
+
+  describe("category management", () => {
+    beforeEach(() => {
+      vi.mocked(toast.success).mockClear();
+    });
+
+    it("collapses expanded categories on enter and restores them on exit", async () => {
+      const user = userEvent.setup();
+      render(<LevelUp />);
+
+      await user.click(
+        screen.getByRole("button", { name: /^algorithms\d*$/i }),
+      );
+      expect(
+        screen.getByText(/longest substring/i),
+      ).toBeInTheDocument();
+
+      await user.click(screen.getByRole("button", { name: /edit categories/i }));
+
+      expect(screen.queryByText(/longest substring/i)).not.toBeInTheDocument();
+      expect(screen.getByDisplayValue("Algorithms")).toBeInTheDocument();
+
+      await user.click(screen.getByRole("button", { name: /exit edit mode/i }));
+
+      expect(screen.getByText(/longest substring/i)).toBeInTheDocument();
+    });
+
+    it("creates a new category when a name is typed and Enter is pressed", async () => {
+      const user = userEvent.setup();
+      render(<LevelUp />);
+
+      await user.click(
+        screen.getByRole("button", { name: /add new category/i }),
+      );
+      const input = screen.getByPlaceholderText(/new category name/i);
+      await user.type(input, "Frontend{enter}");
+
+      expect(
+        screen.getByRole("button", { name: /^frontend\d*$/i }),
+      ).toBeInTheDocument();
+      expect(toast.success).toHaveBeenCalledTimes(1);
+    });
+
+    it("ignores an empty add-category submission", async () => {
+      const user = userEvent.setup();
+      render(<LevelUp />);
+
+      const initialButtons = screen
+        .getAllByRole("button")
+        .filter((b) => /^(algorithms|system design|behavioral)\d*$/i.test(
+          b.textContent ?? "",
+        )).length;
+
+      await user.click(
+        screen.getByRole("button", { name: /add new category/i }),
+      );
+      const input = screen.getByPlaceholderText(/new category name/i);
+      await user.type(input, "{enter}");
+
+      expect(
+        screen.queryByPlaceholderText(/new category name/i),
+      ).not.toBeInTheDocument();
+      expect(toast.success).not.toHaveBeenCalled();
+      const afterButtons = screen
+        .getAllByRole("button")
+        .filter((b) => /^(algorithms|system design|behavioral)\d*$/i.test(
+          b.textContent ?? "",
+        )).length;
+      expect(afterButtons).toBe(initialButtons);
+    });
+
+    it("cancels the add-category row on Escape", async () => {
+      const user = userEvent.setup();
+      render(<LevelUp />);
+
+      await user.click(
+        screen.getByRole("button", { name: /add new category/i }),
+      );
+      const input = screen.getByPlaceholderText(/new category name/i);
+      await user.type(input, "Frontend{escape}");
+
+      expect(
+        screen.queryByPlaceholderText(/new category name/i),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: /^frontend\d*$/i }),
+      ).not.toBeInTheDocument();
+    });
+
+    it("renames a category on Enter and reverts an empty blur", async () => {
+      const user = userEvent.setup();
+      render(<LevelUp />);
+
+      await user.click(screen.getByRole("button", { name: /edit categories/i }));
+
+      const renameInput = screen.getByDisplayValue("Algorithms");
+      await user.clear(renameInput);
+      await user.type(renameInput, "Algos{enter}");
+
+      await user.click(screen.getByRole("button", { name: /exit edit mode/i }));
+
+      expect(
+        screen.getByRole("button", { name: /^algos\d*$/i }),
+      ).toBeInTheDocument();
+
+      await user.click(screen.getByRole("button", { name: /edit categories/i }));
+
+      const renameInput2 = screen.getByDisplayValue("Algos");
+      await user.clear(renameInput2);
+      // blur via tabbing away
+      await user.tab();
+
+      expect(screen.getByDisplayValue("Algos")).toBeInTheDocument();
+    });
+
+    it("changes the active color when a color dot is clicked", async () => {
+      const user = userEvent.setup();
+      render(<LevelUp />);
+
+      await user.click(screen.getByRole("button", { name: /edit categories/i }));
+
+      const renameInput = screen.getByDisplayValue("Algorithms");
+      const card = renameInput.closest("div")!;
+      const colorGroup = within(card).getByRole("group", {
+        name: /change category color/i,
+      });
+      const tealButton = within(colorGroup).getByRole("button", { name: "teal" });
+
+      await user.click(tealButton);
+
+      expect(tealButton).toHaveAttribute("aria-pressed", "true");
+    });
+
+    it("deletes a category and its weak points after confirming", async () => {
+      const user = userEvent.setup();
+      render(<LevelUp />);
+
+      expect(getStatValue("From rejections")).toBe("6");
+
+      await user.click(screen.getByRole("button", { name: /edit categories/i }));
+
+      const renameInput = screen.getByDisplayValue("Algorithms");
+      const card = renameInput.closest("div")!;
+      await user.click(
+        within(card).getByRole("button", { name: /delete category/i }),
+      );
+
+      const dialog = await screen.findByRole("dialog");
+      expect(
+        within(dialog).getByText(/delete "algorithms"\?/i),
+      ).toBeInTheDocument();
+
+      await user.click(
+        within(dialog).getByRole("button", { name: /^delete category$/i }),
+      );
+
+      expect(screen.queryByDisplayValue("Algorithms")).not.toBeInTheDocument();
+      expect(getStatValue("From rejections")).toBe("3");
+    });
+
+    it("keeps the category when delete is cancelled", async () => {
+      const user = userEvent.setup();
+      render(<LevelUp />);
+
+      await user.click(screen.getByRole("button", { name: /edit categories/i }));
+
+      const renameInput = screen.getByDisplayValue("Algorithms");
+      const card = renameInput.closest("div")!;
+      await user.click(
+        within(card).getByRole("button", { name: /delete category/i }),
+      );
+
+      const dialog = await screen.findByRole("dialog");
+      await user.click(
+        within(dialog).getByRole("button", { name: /keep it/i }),
+      );
+
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(screen.getByDisplayValue("Algorithms")).toBeInTheDocument();
     });
   });
 });

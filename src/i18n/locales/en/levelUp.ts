@@ -23,4 +23,27 @@ export default {
     editAria: 'Edit "{{question}}"',
     removeAria: 'Remove "{{question}}"',
   },
+  editCategories: {
+    enter: "Edit categories",
+    exit: "Exit edit mode",
+  },
+  editCategory: {
+    nameAria: "Category name",
+    colorAria: "Change category color",
+    dragHandleAria: "Reorder category",
+    deleteAria: "Delete category",
+  },
+  addCategory: {
+    button: "Add new category",
+    placeholder: "New category name",
+    created: "Category created",
+  },
+  deleteCategory: {
+    title: 'Delete "{{name}}"?',
+    description:
+      "This will permanently delete the category and every question and answer inside it. This cannot be undone.",
+    confirm: "Delete category",
+    cancel: "Keep it",
+    deleted: "Category deleted",
+  },
 } as const;
