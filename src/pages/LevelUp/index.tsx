@@ -160,6 +160,9 @@ export function LevelUp() {
 
   const masteredCount = weakPoints.filter((wp) => wp.mastered).length;
   const openCount = weakPoints.length - masteredCount;
+  const manuallyAddedCount = weakPoints.filter(
+    (wp) => wp.sourceJob === MANUAL_SOURCE,
+  ).length;
 
   const toggleExpand = (id: string) => {
     clearSuppressScroll();
@@ -393,7 +396,7 @@ export function LevelUp() {
         <p className="text-secondary mt-1">{t("page.subtitle")}</p>
       </div>
 
-      <div className="grid  grid-cols-2 md:grid-cols-3 gap-3">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <StatCard
           label={t("stats.openPoints")}
           value={openCount}
@@ -406,9 +409,13 @@ export function LevelUp() {
         />
         <StatCard
           label={t("stats.fromRejections")}
-          value={weakPoints.length}
+          value={weakPoints.length - manuallyAddedCount}
           valueClass="text-primary"
-          containerClassName="col-span-2 md:col-span-1"
+        />
+        <StatCard
+          label={t("stats.addedManually")}
+          value={manuallyAddedCount}
+          valueClass="text-primary"
         />
       </div>
 

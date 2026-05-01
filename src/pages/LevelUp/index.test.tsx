@@ -692,7 +692,7 @@ describe("LevelUp", () => {
       await user.click(screen.getByRole("button", { name: /^save$/i }));
 
       expect(screen.getByText("What is hoisting?")).toBeInTheDocument();
-      expect(screen.getByText(/added manually/i)).toBeInTheDocument();
+      expect(screen.getAllByText(/added manually/i).length).toBeGreaterThanOrEqual(2);
       expect(screen.getByText(/longest substring/i)).toBeInTheDocument();
       expect(
         screen.getByRole("button", { name: /^algorithms4$/i }),

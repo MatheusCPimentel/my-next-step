@@ -7,6 +7,7 @@ export default {
     openPoints: "Pontos abertos",
     mastered: "Dominados",
     fromRejections: "Vindos de rejeições",
+    addedManually: "Adicionados manualmente",
   },
   toReview: "Para revisar",
   categories: {

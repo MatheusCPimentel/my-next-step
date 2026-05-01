@@ -7,6 +7,7 @@ export default {
     openPoints: "Open points",
     mastered: "Mastered",
     fromRejections: "From rejections",
+    addedManually: "Added manually",
   },
   toReview: "To review",
   categories: {
