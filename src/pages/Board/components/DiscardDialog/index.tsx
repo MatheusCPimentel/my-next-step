@@ -16,7 +16,6 @@ import {
   SelectContent,
   SelectItem,
   SelectTrigger,
-  SelectValue,
 } from "@/components/ui/select";
 import type { Column } from "@/pages/Board/types";
 import { useT } from "@/i18n/hooks";
@@ -215,6 +214,67 @@ export function DiscardDialog({
                       }
                       className="flex-1 border-b-0"
                     />
+                    <Select
+                      value={q.categoryId ?? NO_CATEGORY}
+                      onValueChange={(value) =>
+                        updateQuestionCategory(
+                          index,
+                          value === NO_CATEGORY ? undefined : value,
+                        )
+                      }
+                    >
+                      <SelectTrigger
+                        size="sm"
+                        aria-label={t("board:discardDialog.categoryAriaLabel")}
+                        className="border-0 px-1 text-muted hover:text-primary focus-visible:ring-0 focus-visible:border-0"
+                      >
+                        {(() => {
+                          const cat = q.categoryId
+                            ? INITIAL_CATEGORIES.find(
+                                (c) => c.id === q.categoryId,
+                              )
+                            : undefined;
+                          if (cat) {
+                            return (
+                              <span className="flex items-center gap-2 min-w-0">
+                                <span
+                                  className={`w-2 h-2 rounded-full shrink-0 ${COLOR_DOT[cat.color]}`}
+                                />
+                                <span className="truncate max-w-[100px]">
+                                  {cat.name}
+                                </span>
+                              </span>
+                            );
+                          }
+                          return (
+                            <span className="flex items-center gap-2 min-w-0">
+                              <span className="w-2 h-2 rounded-full shrink-0 bg-muted" />
+                              <span className="truncate max-w-[100px]">
+                                {t("board:discardDialog.noCategory")}
+                              </span>
+                            </span>
+                          );
+                        })()}
+                      </SelectTrigger>
+                      <SelectContent position="popper" sideOffset={4}>
+                        <SelectItem value={NO_CATEGORY}>
+                          <span className="flex items-center gap-2">
+                            <span className="w-2 h-2 rounded-full shrink-0 bg-muted" />
+                            <span>{t("board:discardDialog.noCategory")}</span>
+                          </span>
+                        </SelectItem>
+                        {INITIAL_CATEGORIES.map((c) => (
+                          <SelectItem key={c.id} value={c.id}>
+                            <span className="flex items-center gap-2">
+                              <span
+                                className={`w-2 h-2 rounded-full shrink-0 ${COLOR_DOT[c.color]}`}
+                              />
+                              <span>{c.name}</span>
+                            </span>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                     <button
                       type="button"
                       onClick={() => removeQuestion(index)}
@@ -236,61 +296,6 @@ export function DiscardDialog({
                       showErrors && !q.answer.trim() ? true : undefined
                     }
                   />
-                  <Select
-                    value={q.categoryId ?? NO_CATEGORY}
-                    onValueChange={(value) =>
-                      updateQuestionCategory(
-                        index,
-                        value === NO_CATEGORY ? undefined : value,
-                      )
-                    }
-                  >
-                    <SelectTrigger
-                      size="sm"
-                      aria-label={t("board:discardDialog.categoryAriaLabel")}
-                      className="border-0 px-1 text-muted hover:text-primary focus-visible:ring-0 focus-visible:border-0"
-                    >
-                      {(() => {
-                        const cat = q.categoryId
-                          ? INITIAL_CATEGORIES.find(
-                              (c) => c.id === q.categoryId,
-                            )
-                          : undefined;
-                        if (cat) {
-                          return (
-                            <span className="flex items-center gap-2">
-                              <span
-                                className={`w-2 h-2 rounded-full shrink-0 ${COLOR_DOT[cat.color]}`}
-                              />
-                              <span>{cat.name}</span>
-                            </span>
-                          );
-                        }
-                        return (
-                          <SelectValue
-                            placeholder={t(
-                              "board:discardDialog.noCategory",
-                            )}
-                          />
-                        );
-                      })()}
-                    </SelectTrigger>
-                    <SelectContent position="popper" sideOffset={4}>
-                      <SelectItem value={NO_CATEGORY}>
-                        {t("board:discardDialog.noCategory")}
-                      </SelectItem>
-                      {INITIAL_CATEGORIES.map((c) => (
-                        <SelectItem key={c.id} value={c.id}>
-                          <span className="flex items-center gap-2">
-                            <span
-                              className={`w-2 h-2 rounded-full shrink-0 ${COLOR_DOT[c.color]}`}
-                            />
-                            <span>{c.name}</span>
-                          </span>
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
                 </div>
               ))}
             </div>
