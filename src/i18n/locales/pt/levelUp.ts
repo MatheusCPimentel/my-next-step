@@ -1,8 +1,7 @@
 export default {
   page: {
     title: "LevelUp",
-    subtitle:
-      "Acompanhe seus pontos fracos e transforme-os em pontos fortes.",
+    subtitle: "Acompanhe seus pontos fracos e transforme-os em pontos fortes.",
   },
   stats: {
     openPoints: "Pontos abertos",
@@ -43,7 +42,7 @@ export default {
   deleteCategory: {
     title: 'Excluir "{{name}}"?',
     description:
-      "Esta ação é permanente. A categoria desaparece, toda pergunta ou resposta dentro dela é perdida para sempre, sem como recuperar.",
+      "Esta ação é permanente. A categoria desaparece, toda pergunta e resposta dentro dela é perdida para sempre, sem ter como recuperar.",
     confirm: "Excluir categoria",
     cancel: "Manter",
     deleted: "Categoria excluída",

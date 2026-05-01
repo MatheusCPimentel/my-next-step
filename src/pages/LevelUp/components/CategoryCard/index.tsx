@@ -8,9 +8,7 @@ import { ColorPicker } from "@/pages/LevelUp/components/ColorPicker";
 import { COLOR_DOT } from "@/pages/LevelUp/components/_shared/colorMap";
 import { INITIAL_CATEGORIES } from "@/pages/LevelUp/mockData";
 
-const SEED_NAMES_BY_ID = new Map(
-  INITIAL_CATEGORIES.map((c) => [c.id, c.name]),
-);
+const SEED_NAMES_BY_ID = new Map(INITIAL_CATEGORIES.map((c) => [c.id, c.name]));
 
 interface CategoryCardProps {
   category: WeakPointCategory;
@@ -32,6 +30,7 @@ interface CategoryCardProps {
     color: WeakPointCategory["color"],
   ) => void;
   onDeleteCategory?: (category: WeakPointCategory) => void;
+  disableScrollIntoView?: boolean;
 }
 
 export function CategoryCard({
@@ -51,12 +50,12 @@ export function CategoryCard({
   onRenameCategory,
   onChangeCategoryColor,
   onDeleteCategory,
+  disableScrollIntoView = false,
 }: CategoryCardProps) {
   const { t } = useT("levelUp");
   const cardRef = useRef<HTMLDivElement>(null);
   const seedName = SEED_NAMES_BY_ID.get(category.id);
-  const isUserRenamed =
-    seedName !== undefined && category.name !== seedName;
+  const isUserRenamed = seedName !== undefined && category.name !== seedName;
   const categoryName = isUserRenamed
     ? category.name
     : t(`categories.${category.id}`, { defaultValue: category.name });
@@ -121,9 +120,7 @@ export function CategoryCard({
         <span
           className={`w-2 h-2 rounded-full shrink-0 ${COLOR_DOT[category.color]}`}
         />
-        <span className="text-sm font-medium text-primary">
-          {categoryName}
-        </span>
+        <span className="text-sm font-medium text-primary">{categoryName}</span>
         <span className="text-xs text-muted bg-overlay px-2 py-0.5 rounded-full">
           {weakPoints.length}
         </span>
@@ -147,7 +144,7 @@ export function CategoryCard({
             }}
             style={{ overflow: "hidden" }}
             onAnimationComplete={() => {
-              if (expanded) {
+              if (expanded && !disableScrollIntoView) {
                 cardRef.current?.scrollIntoView?.({
                   behavior: "smooth",
                   block: "center",

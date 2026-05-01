@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { GripVertical, Plus, Send, TriangleAlert } from "lucide-react";
 import {
@@ -81,7 +81,7 @@ function SortableCategoryCard({
           <button
             type="button"
             aria-label={dragHandleAriaLabel}
-            className="text-muted hover:text-primary cursor-grab active:cursor-grabbing transition-colors"
+            className="text-muted hover:text-primary touch-none cursor-grab active:cursor-grabbing transition-colors"
             {...attributes}
             {...listeners}
           >
@@ -116,6 +116,19 @@ export function LevelUp() {
   const [pendingDeleteCategory, setPendingDeleteCategory] =
     useState<WeakPointCategory | null>(null);
 
+  const [suppressScroll, setSuppressScroll] = useState(false);
+  const suppressScrollTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
+    null,
+  );
+
+  const clearSuppressScroll = () => {
+    if (suppressScrollTimeoutRef.current !== null) {
+      clearTimeout(suppressScrollTimeoutRef.current);
+      suppressScrollTimeoutRef.current = null;
+    }
+    setSuppressScroll(false);
+  };
+
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
     useSensor(TouchSensor, {
@@ -127,6 +140,7 @@ export function LevelUp() {
   const openCount = weakPoints.length - masteredCount;
 
   const toggleExpand = (id: string) => {
+    clearSuppressScroll();
     setExpanded((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
@@ -174,7 +188,15 @@ export function LevelUp() {
       if (expandedSnapshot) {
         const snap = expandedSnapshot;
         setExpandedSnapshot(null);
+        if (suppressScrollTimeoutRef.current !== null) {
+          clearTimeout(suppressScrollTimeoutRef.current);
+        }
+        setSuppressScroll(true);
         requestAnimationFrame(() => setExpanded(snap));
+        suppressScrollTimeoutRef.current = setTimeout(() => {
+          setSuppressScroll(false);
+          suppressScrollTimeoutRef.current = null;
+        }, 500);
       }
       setAddingCategory(false);
       setNewCategoryName("");
@@ -290,9 +312,7 @@ export function LevelUp() {
         <div className="flex items-center justify-between">
           <SectionLabel>{t("toReview")}</SectionLabel>
           <Button variant="ghost" size="sm" onClick={handleToggleEditMode}>
-            {isEditMode
-              ? t("editCategories.exit")
-              : t("editCategories.enter")}
+            {isEditMode ? t("editCategories.exit") : t("editCategories.enter")}
           </Button>
         </div>
 
@@ -331,6 +351,7 @@ export function LevelUp() {
                 )}
                 expanded={expanded.has(category.id)}
                 onToggle={toggleExpand}
+                disableScrollIntoView={suppressScroll}
                 {...sharedCardProps}
               />
             ))
