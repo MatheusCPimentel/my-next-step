@@ -248,6 +248,7 @@ export function DiscardDialog({
                     <SelectTrigger
                       size="sm"
                       aria-label={t("board:discardDialog.categoryAriaLabel")}
+                      className="border-0 px-1 text-muted hover:text-primary focus-visible:ring-0 focus-visible:border-0"
                     >
                       {(() => {
                         const cat = q.categoryId
@@ -274,7 +275,7 @@ export function DiscardDialog({
                         );
                       })()}
                     </SelectTrigger>
-                    <SelectContent>
+                    <SelectContent position="popper" sideOffset={4}>
                       <SelectItem value={NO_CATEGORY}>
                         {t("board:discardDialog.noCategory")}
                       </SelectItem>
