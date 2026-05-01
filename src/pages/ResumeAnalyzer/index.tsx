@@ -141,7 +141,7 @@ export function ResumeAnalyzer() {
 
   return (
     <div className="flex flex-col gap-8">
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
           <h1 className="text-primary text-2xl md:text-3xl lg:text-4xl">
             {t("page.title")}
@@ -179,7 +179,7 @@ export function ResumeAnalyzer() {
       </div>
 
       {phase === "upload" && (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 items-stretch">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-stretch">
           <div className="md:col-span-2 flex flex-col gap-4">
             <div className="flex-1">
               <UploadZone

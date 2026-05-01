@@ -34,7 +34,7 @@ export function JobMatchForm({
   return (
     <>
       {titleBlock}
-      <div className="flex-1 grid grid-cols-1 md:grid-cols-3 gap-8 items-stretch">
+      <div className="flex-1 grid grid-cols-1 lg:grid-cols-3 gap-8 items-stretch">
         <div className="md:col-span-2 flex flex-col">
           <form
             onSubmit={handleSubmit(onValid)}

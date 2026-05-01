@@ -1,12 +1,5 @@
 import type { ReactNode, RefObject } from "react";
-import {
-  Check,
-  Copy,
-  Info,
-  Loader2,
-  RotateCcw,
-  Sparkles,
-} from "lucide-react";
+import { Check, Copy, Info, Loader2, RotateCcw, Sparkles } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import {
@@ -91,7 +84,7 @@ export function JobMatchResult({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
         {titleBlock}
         <div className="flex items-center gap-3 shrink-0">
           <Button variant="outline" size="sm" onClick={onReset}>
@@ -110,8 +103,8 @@ export function JobMatchResult({
         action={MOCK_RESULT.fitScore >= 60 ? generateActions : undefined}
       />
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-start">
-        <div className="md:col-span-2 flex flex-col gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 items-start">
+        <div className="lg:col-span-2 flex flex-col gap-6">
           <StaggerItem delay={0}>
             <ScoreCard
               opportunityScore={MOCK_RESULT.opportunityScore}
@@ -149,10 +142,7 @@ export function JobMatchResult({
                   {pitchCopied ? (
                     <Check size={16} className="text-teal" />
                   ) : (
-                    <Copy
-                      size={16}
-                      className="text-muted hover:text-primary"
-                    />
+                    <Copy size={16} className="text-muted hover:text-primary" />
                   )}
                 </button>
                 <p className="px-5 font-serif italic text-base text-primary leading-relaxed">
@@ -172,12 +162,10 @@ export function JobMatchResult({
           </StaggerItem>
         </div>
 
-        <div className="md:col-span-1 flex flex-col gap-6">
+        <div className="lg:col-span-1 flex flex-col gap-6">
           <StaggerItem delay={3 * 0.15}>
             <div className="flex flex-col gap-2">
-              <SectionLabel>
-                {t("jobMatch:result.requiredSkills")}
-              </SectionLabel>
+              <SectionLabel>{t("jobMatch:result.requiredSkills")}</SectionLabel>
               <TagInput
                 value={MOCK_RESULT.requiredSkills}
                 onChange={() => {}}

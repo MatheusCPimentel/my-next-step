@@ -86,7 +86,10 @@ const MOCK_ACTIVITIES: Activity[] = [
   },
 ];
 
-function getPeriodKey(): "greeting.morning" | "greeting.afternoon" | "greeting.evening" {
+function getPeriodKey():
+  | "greeting.morning"
+  | "greeting.afternoon"
+  | "greeting.evening" {
   const hour = new Date().getHours();
   if (hour < 12) return "greeting.morning";
   if (hour < 18) return "greeting.afternoon";
@@ -123,7 +126,9 @@ function QuickActionCard({
       </div>
       <div>
         <p className="text-sm font-medium text-primary">{label}</p>
-        <p className="text-sm text-secondary mt-1 leading-relaxed">{description}</p>
+        <p className="text-sm text-secondary mt-1 leading-relaxed">
+          {description}
+        </p>
       </div>
     </Link>
   );

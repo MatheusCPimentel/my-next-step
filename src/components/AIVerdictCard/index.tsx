@@ -12,7 +12,7 @@ export function AIVerdictCard({ title, verdict, action }: AIVerdictCardProps) {
     <section
       className={
         action
-          ? "border border-purple/20 rounded-xl p-5 flex flex-col md:flex-row md:items-center gap-4"
+          ? "border border-purple/20 rounded-xl p-5 flex flex-col lg:flex-row lg:items-center gap-4"
           : "border border-purple/20 rounded-xl p-5"
       }
       style={{

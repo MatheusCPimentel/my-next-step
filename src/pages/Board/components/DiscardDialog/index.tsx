@@ -228,163 +228,182 @@ export function DiscardDialog({
                     ? INITIAL_CATEGORIES.find((c) => c.id === q.categoryId)
                     : null;
                 return (
-                <div
-                  key={index}
-                  className="rounded-lg border border-border bg-overlay p-2 flex flex-col gap-2"
-                >
                   <div
-                    role="button"
-                    tabIndex={0}
-                    aria-expanded={isExpanded}
-                    onClick={() => toggleExpanded(index)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        toggleExpanded(index);
-                      }
-                    }}
-                    className="flex items-center gap-2 px-1 py-1 cursor-pointer select-none"
+                    key={index}
+                    className="rounded-lg border border-border bg-overlay p-2 flex flex-col gap-2"
                   >
-                    <span className="text-xs font-medium uppercase tracking-wide text-muted">
-                      {t("board:discardDialog.questionLabel", {
-                        n: String(index + 1),
-                      })}
-                    </span>
-                    {collapsedCategory && (
-                      <span className="text-xs text-muted truncate">
-                        · {collapsedCategory.name}
-                      </span>
-                    )}
-                    <span className="ml-auto flex items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          removeQuestion(index);
-                        }}
-                        aria-label={t(
-                          "board:discardDialog.removeQuestionAria",
-                        )}
-                        className="flex items-center justify-center w-7 h-7 text-muted hover:text-primary"
-                      >
-                        <Trash2 size={14} />
-                      </button>
-                      <ChevronDown
-                        size={16}
-                        className={`text-muted transition-transform duration-200 ${
-                          isExpanded ? "rotate-180" : ""
-                        }`}
-                      />
-                    </span>
-                  </div>
-                  <AnimatePresence initial={false}>
-                    {isExpanded && (
-                      <motion.div
-                        initial={{ height: 0, opacity: 0 }}
-                        animate={{ height: "auto", opacity: 1 }}
-                        exit={{ height: 0, opacity: 0 }}
-                        transition={{
-                          height: { duration: 0.22, ease: [0.4, 0, 0.2, 1] },
-                          opacity: { duration: 0.18, ease: [0.4, 0, 0.2, 1] },
-                        }}
-                        style={{ overflow: "hidden" }}
-                      >
-                        <div className="flex flex-col gap-2">
-                  <div className="flex items-start gap-2">
-                    <Input
-                      value={q.question}
-                      onChange={(e) =>
-                        updateQuestion(index, "question", e.target.value)
-                      }
-                      placeholder={t("board:discardDialog.questionPlaceholder")}
-                      aria-invalid={
-                        showErrors && !q.question.trim() ? true : undefined
-                      }
-                      className="flex-1 border-b-0"
-                    />
-                  </div>
-                  <div className="border-b border-border" />
-                  <Textarea
-                    value={q.answer}
-                    onChange={(e) =>
-                      updateQuestion(index, "answer", e.target.value)
-                    }
-                    placeholder={t("board:discardDialog.answerPlaceholder")}
-                    maxLength={500}
-                    aria-invalid={
-                      showErrors && !q.answer.trim() ? true : undefined
-                    }
-                    counterCompanionNode={
-                      <Select
-                        value={q.categoryId ?? NO_CATEGORY}
-                        onValueChange={(value) =>
-                          updateQuestionCategory(
-                            index,
-                            value === NO_CATEGORY ? undefined : value,
-                          )
+                    <div
+                      role="button"
+                      tabIndex={0}
+                      aria-expanded={isExpanded}
+                      onClick={() => toggleExpanded(index)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          toggleExpanded(index);
                         }
-                      >
-                        <SelectTrigger
-                          size="sm"
+                      }}
+                      className="flex items-center gap-2 px-1 py-1 cursor-pointer select-none"
+                    >
+                      <span className="text-xs font-medium uppercase tracking-wide text-muted">
+                        {t("board:discardDialog.questionLabel", {
+                          n: index + 1,
+                        })}
+                      </span>
+                      {collapsedCategory && (
+                        <span className="text-xs text-muted truncate">
+                          · {collapsedCategory.name}
+                        </span>
+                      )}
+                      <span className="ml-auto flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            removeQuestion(index);
+                          }}
                           aria-label={t(
-                            "board:discardDialog.categoryAriaLabel",
+                            "board:discardDialog.removeQuestionAria",
                           )}
-                          className="border-0 px-1 text-muted hover:text-primary focus-visible:ring-0 focus-visible:border-0"
+                          className="flex items-center justify-center w-7 h-7 text-muted hover:text-primary"
                         >
-                          {(() => {
-                            const cat = q.categoryId
-                              ? INITIAL_CATEGORIES.find(
-                                  (c) => c.id === q.categoryId,
-                                )
-                              : undefined;
-                            if (cat) {
-                              return (
-                                <span className="flex items-center gap-2 min-w-0">
-                                  <span
-                                    className={`w-2 h-2 rounded-full shrink-0 ${COLOR_DOT[cat.color]}`}
-                                  />
-                                  <span className="truncate max-w-[100px]">
-                                    {cat.name}
-                                  </span>
-                                </span>
-                              );
-                            }
-                            return (
-                              <span className="flex items-center gap-2 min-w-0">
-                                <span className="w-2 h-2 rounded-full shrink-0 bg-muted" />
-                                <span className="truncate max-w-[100px]">
-                                  {t("board:discardDialog.noCategory")}
-                                </span>
-                              </span>
-                            );
-                          })()}
-                        </SelectTrigger>
-                        <SelectContent position="popper" sideOffset={4}>
-                          <SelectItem value={NO_CATEGORY}>
-                            <span className="flex items-center gap-2">
-                              <span className="w-2 h-2 rounded-full shrink-0 bg-muted" />
-                              <span>{t("board:discardDialog.noCategory")}</span>
-                            </span>
-                          </SelectItem>
-                          {INITIAL_CATEGORIES.map((c) => (
-                            <SelectItem key={c.id} value={c.id}>
-                              <span className="flex items-center gap-2">
-                                <span
-                                  className={`w-2 h-2 rounded-full shrink-0 ${COLOR_DOT[c.color]}`}
-                                />
-                                <span>{c.name}</span>
-                              </span>
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    }
-                  />
-                        </div>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </div>
+                          <Trash2 size={14} />
+                        </button>
+                        <ChevronDown
+                          size={16}
+                          className={`text-muted transition-transform duration-200 ${
+                            isExpanded ? "rotate-180" : ""
+                          }`}
+                        />
+                      </span>
+                    </div>
+                    <AnimatePresence initial={false}>
+                      {isExpanded && (
+                        <motion.div
+                          initial={{ height: 0, opacity: 0 }}
+                          animate={{ height: "auto", opacity: 1 }}
+                          exit={{ height: 0, opacity: 0 }}
+                          transition={{
+                            height: { duration: 0.22, ease: [0.4, 0, 0.2, 1] },
+                            opacity: { duration: 0.18, ease: [0.4, 0, 0.2, 1] },
+                          }}
+                          style={{ overflow: "hidden" }}
+                        >
+                          <div className="flex flex-col gap-2">
+                            <div className="flex items-start gap-2">
+                              <Input
+                                value={q.question}
+                                onChange={(e) =>
+                                  updateQuestion(
+                                    index,
+                                    "question",
+                                    e.target.value,
+                                  )
+                                }
+                                placeholder={t(
+                                  "board:discardDialog.questionPlaceholder",
+                                )}
+                                aria-invalid={
+                                  showErrors && !q.question.trim()
+                                    ? true
+                                    : undefined
+                                }
+                                className="flex-1 border-b-0"
+                              />
+                            </div>
+                            <div className="border-b border-border" />
+                            <Textarea
+                              value={q.answer}
+                              onChange={(e) =>
+                                updateQuestion(index, "answer", e.target.value)
+                              }
+                              placeholder={t(
+                                "board:discardDialog.answerPlaceholder",
+                              )}
+                              maxLength={500}
+                              aria-invalid={
+                                showErrors && !q.answer.trim()
+                                  ? true
+                                  : undefined
+                              }
+                              counterCompanionNode={
+                                <Select
+                                  value={q.categoryId ?? NO_CATEGORY}
+                                  onValueChange={(value) =>
+                                    updateQuestionCategory(
+                                      index,
+                                      value === NO_CATEGORY ? undefined : value,
+                                    )
+                                  }
+                                >
+                                  <SelectTrigger
+                                    size="sm"
+                                    aria-label={t(
+                                      "board:discardDialog.categoryAriaLabel",
+                                    )}
+                                    className="border-0 px-1 text-muted hover:text-primary focus-visible:ring-0 focus-visible:border-0"
+                                  >
+                                    {(() => {
+                                      const cat = q.categoryId
+                                        ? INITIAL_CATEGORIES.find(
+                                            (c) => c.id === q.categoryId,
+                                          )
+                                        : undefined;
+                                      if (cat) {
+                                        return (
+                                          <span className="flex items-center gap-2 min-w-0">
+                                            <span
+                                              className={`w-2 h-2 rounded-full shrink-0 ${COLOR_DOT[cat.color]}`}
+                                            />
+                                            <span className="truncate max-w-[100px]">
+                                              {cat.name}
+                                            </span>
+                                          </span>
+                                        );
+                                      }
+                                      return (
+                                        <span className="flex items-center gap-2 min-w-0">
+                                          <span className="w-2 h-2 rounded-full shrink-0 bg-muted" />
+                                          <span className="truncate max-w-[100px]">
+                                            {t(
+                                              "board:discardDialog.noCategory",
+                                            )}
+                                          </span>
+                                        </span>
+                                      );
+                                    })()}
+                                  </SelectTrigger>
+                                  <SelectContent
+                                    position="popper"
+                                    sideOffset={4}
+                                  >
+                                    <SelectItem value={NO_CATEGORY}>
+                                      <span className="flex items-center gap-2">
+                                        <span className="w-2 h-2 rounded-full shrink-0 bg-muted" />
+                                        <span>
+                                          {t("board:discardDialog.noCategory")}
+                                        </span>
+                                      </span>
+                                    </SelectItem>
+                                    {INITIAL_CATEGORIES.map((c) => (
+                                      <SelectItem key={c.id} value={c.id}>
+                                        <span className="flex items-center gap-2">
+                                          <span
+                                            className={`w-2 h-2 rounded-full shrink-0 ${COLOR_DOT[c.color]}`}
+                                          />
+                                          <span>{c.name}</span>
+                                        </span>
+                                      </SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                              }
+                            />
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
                 );
               })}
             </div>
