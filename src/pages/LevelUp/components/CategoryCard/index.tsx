@@ -1,10 +1,11 @@
 import { useRef, useState, type ReactNode } from "react";
-import { ChevronDown, Trash2 } from "lucide-react";
+import { ChevronDown, Plus, Trash2 } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useT } from "@/i18n/hooks";
 import type { WeakPoint, WeakPointCategory } from "@/pages/LevelUp/types";
 import { WeakPointItem } from "@/pages/LevelUp/components/WeakPointItem";
 import { ColorPicker } from "@/pages/LevelUp/components/ColorPicker";
+import { AddQuestionForm } from "@/pages/LevelUp/components/AddQuestionForm";
 import { COLOR_DOT } from "@/pages/LevelUp/components/_shared/colorMap";
 import { INITIAL_CATEGORIES } from "@/pages/LevelUp/mockData";
 
@@ -31,6 +32,14 @@ interface CategoryCardProps {
   ) => void;
   onDeleteCategory?: (category: WeakPointCategory) => void;
   disableScrollIntoView?: boolean;
+  isAddingQuestion: boolean;
+  onStartAddQuestion: (categoryId: string) => void;
+  onCancelAddQuestion: () => void;
+  onSaveNewQuestion: (
+    categoryId: string,
+    question: string,
+    answer: string,
+  ) => void;
 }
 
 export function CategoryCard({
@@ -51,6 +60,10 @@ export function CategoryCard({
   onChangeCategoryColor,
   onDeleteCategory,
   disableScrollIntoView = false,
+  isAddingQuestion,
+  onStartAddQuestion,
+  onCancelAddQuestion,
+  onSaveNewQuestion,
 }: CategoryCardProps) {
   const { t } = useT("levelUp");
   const cardRef = useRef<HTMLDivElement>(null);
@@ -167,6 +180,24 @@ export function CategoryCard({
                   />
                 </div>
               ))}
+              {!isEditMode &&
+                (isAddingQuestion ? (
+                  <AddQuestionForm
+                    onSave={(q, a) => onSaveNewQuestion(category.id, q, a)}
+                    onCancel={onCancelAddQuestion}
+                  />
+                ) : (
+                  <div className="px-4 py-3 border-t border-border">
+                    <button
+                      type="button"
+                      onClick={() => onStartAddQuestion(category.id)}
+                      className="self-start inline-flex items-center gap-2 text-sm text-secondary hover:text-primary transition-colors"
+                    >
+                      <Plus size={14} />
+                      <span>{t("addQuestion.button")}</span>
+                    </button>
+                  </div>
+                ))}
             </div>
           </motion.div>
         )}

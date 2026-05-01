@@ -290,7 +290,7 @@ describe("LevelUp", () => {
       expect(await screen.findByDisplayValue("Algorithms")).toBeInTheDocument();
       expect(screen.queryByText(/longest substring/i)).not.toBeInTheDocument();
 
-      await user.click(screen.getByRole("button", { name: /exit edit mode/i }));
+      await user.click(screen.getByRole("button", { name: /save & exit/i }));
 
       expect(await screen.findByText(/longest substring/i)).toBeInTheDocument();
     });
@@ -367,7 +367,7 @@ describe("LevelUp", () => {
       await user.clear(renameInput);
       await user.type(renameInput, "Algos{enter}");
 
-      await user.click(screen.getByRole("button", { name: /exit edit mode/i }));
+      await user.click(screen.getByRole("button", { name: /save & exit/i }));
 
       expect(
         await screen.findByRole("button", { name: /^algos\d*$/i }),
@@ -447,6 +447,313 @@ describe("LevelUp", () => {
 
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
       expect(screen.getByDisplayValue("Algorithms")).toBeInTheDocument();
+    });
+  });
+
+  describe("inline add question", () => {
+    it("opens a form with question and answer inputs when the trigger is clicked", async () => {
+      const user = userEvent.setup();
+      render(<LevelUp />);
+
+      await user.click(
+        screen.getByRole("button", { name: /^algorithms\d*$/i }),
+      );
+      await user.click(
+        screen.getByRole("button", { name: /^add question$/i }),
+      );
+
+      expect(screen.getByPlaceholderText(/^question$/i)).toBeInTheDocument();
+      expect(screen.getByPlaceholderText(/^answer$/i)).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /^save$/i })).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: /^cancel$/i }),
+      ).toBeInTheDocument();
+    });
+
+    it("adds a new weak point with the 'Added manually' pill on save", async () => {
+      const user = userEvent.setup();
+      render(<LevelUp />);
+
+      await user.click(
+        screen.getByRole("button", { name: /^algorithms\d*$/i }),
+      );
+      // existing items in algorithms remain present
+      expect(screen.getByText(/longest substring/i)).toBeInTheDocument();
+
+      await user.click(
+        screen.getByRole("button", { name: /^add question$/i }),
+      );
+      await user.type(
+        screen.getByPlaceholderText(/^question$/i),
+        "What is hoisting?",
+      );
+      await user.type(
+        screen.getByPlaceholderText(/^answer$/i),
+        "JS lifts declarations to the top of their scope.",
+      );
+      await user.click(screen.getByRole("button", { name: /^save$/i }));
+
+      expect(screen.getByText("What is hoisting?")).toBeInTheDocument();
+      expect(screen.getByText(/added manually/i)).toBeInTheDocument();
+      expect(screen.getByText(/longest substring/i)).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: /^algorithms4$/i }),
+      ).toBeInTheDocument();
+    });
+
+    it("disables Save when both fields are empty", async () => {
+      const user = userEvent.setup();
+      render(<LevelUp />);
+
+      await user.click(
+        screen.getByRole("button", { name: /^algorithms\d*$/i }),
+      );
+      await user.click(
+        screen.getByRole("button", { name: /^add question$/i }),
+      );
+
+      expect(screen.getByRole("button", { name: /^save$/i })).toBeDisabled();
+    });
+
+    it("disables Save when fields contain only whitespace", async () => {
+      const user = userEvent.setup();
+      render(<LevelUp />);
+
+      await user.click(
+        screen.getByRole("button", { name: /^algorithms\d*$/i }),
+      );
+      await user.click(
+        screen.getByRole("button", { name: /^add question$/i }),
+      );
+      await user.type(screen.getByPlaceholderText(/^question$/i), "   ");
+      await user.type(screen.getByPlaceholderText(/^answer$/i), "   ");
+
+      expect(screen.getByRole("button", { name: /^save$/i })).toBeDisabled();
+    });
+
+    it("disables Save when only the question is filled", async () => {
+      const user = userEvent.setup();
+      render(<LevelUp />);
+
+      await user.click(
+        screen.getByRole("button", { name: /^algorithms\d*$/i }),
+      );
+      await user.click(
+        screen.getByRole("button", { name: /^add question$/i }),
+      );
+      await user.type(
+        screen.getByPlaceholderText(/^question$/i),
+        "Has a question",
+      );
+
+      expect(screen.getByRole("button", { name: /^save$/i })).toBeDisabled();
+    });
+
+    it("closes the form without adding when Cancel is clicked", async () => {
+      const user = userEvent.setup();
+      render(<LevelUp />);
+
+      await user.click(
+        screen.getByRole("button", { name: /^algorithms\d*$/i }),
+      );
+      await user.click(
+        screen.getByRole("button", { name: /^add question$/i }),
+      );
+      await user.type(
+        screen.getByPlaceholderText(/^question$/i),
+        "Throwaway question",
+      );
+      await user.click(screen.getByRole("button", { name: /^cancel$/i }));
+
+      expect(
+        screen.queryByPlaceholderText(/^question$/i),
+      ).not.toBeInTheDocument();
+      expect(screen.queryByText("Throwaway question")).not.toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: /^algorithms3$/i }),
+      ).toBeInTheDocument();
+    });
+
+    it("advances focus from the question input to the answer textarea on Enter", async () => {
+      const user = userEvent.setup();
+      render(<LevelUp />);
+
+      await user.click(
+        screen.getByRole("button", { name: /^algorithms\d*$/i }),
+      );
+      await user.click(
+        screen.getByRole("button", { name: /^add question$/i }),
+      );
+
+      const questionInput = screen.getByPlaceholderText(/^question$/i);
+      const answerTextarea = screen.getByPlaceholderText(/^answer$/i);
+      questionInput.focus();
+      await user.keyboard("A question{Enter}");
+
+      expect(answerTextarea).toHaveFocus();
+    });
+
+    it("saves on Enter from the answer textarea", async () => {
+      const user = userEvent.setup();
+      render(<LevelUp />);
+
+      await user.click(
+        screen.getByRole("button", { name: /^algorithms\d*$/i }),
+      );
+      await user.click(
+        screen.getByRole("button", { name: /^add question$/i }),
+      );
+      await user.type(
+        screen.getByPlaceholderText(/^question$/i),
+        "Enter-saved question",
+      );
+      const answerTextarea = screen.getByPlaceholderText(/^answer$/i);
+      answerTextarea.focus();
+      await user.keyboard("Some answer{Enter}");
+
+      expect(screen.getByText("Enter-saved question")).toBeInTheDocument();
+      expect(
+        screen.queryByPlaceholderText(/^question$/i),
+      ).not.toBeInTheDocument();
+    });
+
+    it("does not save on Shift+Enter from the answer textarea", async () => {
+      const user = userEvent.setup();
+      render(<LevelUp />);
+
+      await user.click(
+        screen.getByRole("button", { name: /^algorithms\d*$/i }),
+      );
+      await user.click(
+        screen.getByRole("button", { name: /^add question$/i }),
+      );
+      await user.type(
+        screen.getByPlaceholderText(/^question$/i),
+        "Should not be saved",
+      );
+      const answerTextarea = screen.getByPlaceholderText(/^answer$/i);
+      answerTextarea.focus();
+      await user.keyboard("Line 1{Shift>}{Enter}{/Shift}Line 2");
+
+      expect(screen.getByPlaceholderText(/^question$/i)).toBeInTheDocument();
+      expect(screen.queryByText("Should not be saved")).not.toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: /^algorithms3$/i }),
+      ).toBeInTheDocument();
+    });
+
+    it("closes the form on Escape from the answer textarea", async () => {
+      const user = userEvent.setup();
+      render(<LevelUp />);
+
+      await user.click(
+        screen.getByRole("button", { name: /^algorithms\d*$/i }),
+      );
+      await user.click(
+        screen.getByRole("button", { name: /^add question$/i }),
+      );
+      const answerTextarea = screen.getByPlaceholderText(/^answer$/i);
+      answerTextarea.focus();
+      await user.keyboard("{Escape}");
+
+      expect(
+        screen.queryByPlaceholderText(/^question$/i),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByPlaceholderText(/^answer$/i),
+      ).not.toBeInTheDocument();
+    });
+
+    it("only allows one form open at a time across categories", async () => {
+      const user = userEvent.setup();
+      render(<LevelUp />);
+
+      await user.click(
+        screen.getByRole("button", { name: /^algorithms\d*$/i }),
+      );
+      await user.click(
+        screen.getByRole("button", { name: /^behavioral\d*$/i }),
+      );
+
+      const triggers = screen.getAllByRole("button", {
+        name: /^add question$/i,
+      });
+      expect(triggers).toHaveLength(2);
+
+      await user.click(triggers[0]);
+      expect(screen.getAllByPlaceholderText(/^question$/i)).toHaveLength(1);
+      // one trigger remains (in the other category)
+      expect(
+        screen.getAllByRole("button", { name: /^add question$/i }),
+      ).toHaveLength(1);
+
+      await user.click(
+        screen.getByRole("button", { name: /^add question$/i }),
+      );
+
+      // still only one form
+      expect(screen.getAllByPlaceholderText(/^question$/i)).toHaveLength(1);
+      // and the previously-clicked category's trigger is back
+      expect(
+        screen.getAllByRole("button", { name: /^add question$/i }),
+      ).toHaveLength(1);
+    });
+
+    it("closes the form when entering edit mode", async () => {
+      const user = userEvent.setup();
+      render(<LevelUp />);
+
+      await user.click(
+        screen.getByRole("button", { name: /^algorithms\d*$/i }),
+      );
+      await user.click(
+        screen.getByRole("button", { name: /^add question$/i }),
+      );
+      expect(screen.getByPlaceholderText(/^question$/i)).toBeInTheDocument();
+
+      await user.click(
+        screen.getByRole("button", { name: /edit categories/i }),
+      );
+
+      expect(await screen.findByDisplayValue("Algorithms")).toBeInTheDocument();
+      expect(
+        screen.queryByPlaceholderText(/^question$/i),
+      ).not.toBeInTheDocument();
+
+      await user.click(screen.getByRole("button", { name: /save & exit/i }));
+
+      // re-expanding the category should not re-open the form
+      expect(
+        await screen.findByText(/longest substring/i),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByPlaceholderText(/^question$/i),
+      ).not.toBeInTheDocument();
+    });
+
+    it("localizes the 'Added manually' pill in pt", async () => {
+      const user = userEvent.setup();
+      render(<LevelUp />);
+      await i18n.changeLanguage("pt");
+
+      await user.click(
+        await screen.findByRole("button", { name: /^algoritmos\d*$/i }),
+      );
+      await user.click(
+        screen.getByRole("button", { name: /^adicionar pergunta$/i }),
+      );
+      await user.type(
+        screen.getByPlaceholderText(/^pergunta$/i),
+        "Pergunta nova",
+      );
+      await user.type(
+        screen.getByPlaceholderText(/^resposta$/i),
+        "Resposta nova",
+      );
+      await user.click(screen.getByRole("button", { name: /^salvar$/i }));
+
+      expect(screen.getByText("Pergunta nova")).toBeInTheDocument();
+      expect(screen.getByText(/adicionado manualmente/i)).toBeInTheDocument();
     });
   });
 });

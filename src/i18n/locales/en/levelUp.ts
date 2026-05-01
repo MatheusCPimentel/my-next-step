@@ -18,10 +18,18 @@ export default {
     questionLabel: "Question",
     answerLabel: "Answer",
     fromPrefix: "from: {{source}}",
+    addedManually: "Added manually",
     masterAria: 'Mark "{{question}}" as mastered',
     unmasterAria: 'Mark "{{question}}" as not mastered',
     editAria: 'Edit "{{question}}"',
     removeAria: 'Remove "{{question}}"',
+  },
+  addQuestion: {
+    button: "Add question",
+    questionPlaceholder: "Question",
+    answerPlaceholder: "Answer",
+    save: "Save",
+    cancel: "Cancel",
   },
   editCategories: {
     enter: "Edit categories",

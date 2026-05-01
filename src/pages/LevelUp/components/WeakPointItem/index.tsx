@@ -5,7 +5,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { ExpandableValue } from "@/components/ExpandableValue";
 import { useT } from "@/i18n/hooks";
-import type { WeakPoint } from "@/pages/LevelUp/types";
+import { MANUAL_SOURCE, type WeakPoint } from "@/pages/LevelUp/types";
 
 interface WeakPointItemProps {
   weakPoint: WeakPoint;
@@ -147,9 +147,11 @@ export function WeakPointItem({
               isEditing ? "hidden md:block" : "inline-flex items-center"
             } text-[10px] text-muted bg-overlay border border-border px-1.5 py-0.5 rounded-full`}
           >
-            {t("levelUp:weakPoint.fromPrefix", {
-              source: weakPoint.sourceJob,
-            })}
+            {weakPoint.sourceJob === MANUAL_SOURCE
+              ? t("levelUp:weakPoint.addedManually")
+              : t("levelUp:weakPoint.fromPrefix", {
+                  source: weakPoint.sourceJob,
+                })}
           </span>
           {isEditing && (
             <div className="ml-auto w-full md:w-auto flex items-center gap-2">

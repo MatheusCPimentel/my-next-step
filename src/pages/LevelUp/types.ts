@@ -1,3 +1,5 @@
+export const MANUAL_SOURCE = "__manual__";
+
 export type WeakPointCategory = {
   id: string;
   name: string;

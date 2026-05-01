@@ -25,7 +25,11 @@ import {
   INITIAL_CATEGORIES,
   INITIAL_WEAK_POINTS,
 } from "@/pages/LevelUp/mockData";
-import type { WeakPoint, WeakPointCategory } from "@/pages/LevelUp/types";
+import {
+  MANUAL_SOURCE,
+  type WeakPoint,
+  type WeakPointCategory,
+} from "@/pages/LevelUp/types";
 import { StatCard } from "@/pages/LevelUp/components/StatCard";
 import { CategoryCard } from "@/pages/LevelUp/components/CategoryCard";
 import { ColorPicker } from "@/pages/LevelUp/components/ColorPicker";
@@ -49,6 +53,14 @@ interface SortableCategoryCardProps {
   ) => void;
   onDeleteCategory: (category: WeakPointCategory) => void;
   dragHandleAriaLabel: string;
+  isAddingQuestion: boolean;
+  onStartAddQuestion: (categoryId: string) => void;
+  onCancelAddQuestion: () => void;
+  onSaveNewQuestion: (
+    categoryId: string,
+    question: string,
+    answer: string,
+  ) => void;
 }
 
 function SortableCategoryCard({
@@ -116,6 +128,10 @@ export function LevelUp() {
   const [pendingDeleteCategory, setPendingDeleteCategory] =
     useState<WeakPointCategory | null>(null);
 
+  const [addingToCategoryId, setAddingToCategoryId] = useState<string | null>(
+    null,
+  );
+
   const [suppressScroll, setSuppressScroll] = useState(false);
   const suppressScrollTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
     null,
@@ -182,6 +198,39 @@ export function LevelUp() {
     }, 200);
   };
 
+  const handleStartAddQuestion = (categoryId: string) => {
+    setAddingToCategoryId(categoryId);
+    setExpanded((prev) => {
+      if (prev.has(categoryId)) return prev;
+      const next = new Set(prev);
+      next.add(categoryId);
+      return next;
+    });
+  };
+
+  const handleCancelAddQuestion = () => {
+    setAddingToCategoryId(null);
+  };
+
+  const handleSaveNewQuestion = (
+    categoryId: string,
+    question: string,
+    answer: string,
+  ) => {
+    setWeakPoints((prev) => [
+      ...prev,
+      {
+        id: genId(),
+        categoryId,
+        question,
+        answer,
+        sourceJob: MANUAL_SOURCE,
+        mastered: false,
+      },
+    ]);
+    setAddingToCategoryId(null);
+  };
+
   const handleToggleEditMode = () => {
     if (isEditMode) {
       setIsEditMode(false);
@@ -205,6 +254,7 @@ export function LevelUp() {
       setExpanded(new Set());
       setAddingCategory(false);
       setNewCategoryName("");
+      setAddingToCategoryId(null);
       if (expanded.size > 0) {
         setTimeout(() => setIsEditMode(true), 240);
       } else {
@@ -282,6 +332,9 @@ export function LevelUp() {
     onCancelEdit: cancelEdit,
     onSaveEdit: saveEdit,
     onRemove: removeItem,
+    onStartAddQuestion: handleStartAddQuestion,
+    onCancelAddQuestion: handleCancelAddQuestion,
+    onSaveNewQuestion: handleSaveNewQuestion,
   };
 
   return (
@@ -391,6 +444,7 @@ export function LevelUp() {
                     expanded={expanded.has(category.id)}
                     onToggle={toggleExpand}
                     {...sharedCardProps}
+                    isAddingQuestion={addingToCategoryId === category.id}
                     onRenameCategory={handleRenameCategory}
                     onChangeCategoryColor={handleChangeCategoryColor}
                     onDeleteCategory={(c) => setPendingDeleteCategory(c)}
@@ -411,6 +465,7 @@ export function LevelUp() {
                 onToggle={toggleExpand}
                 disableScrollIntoView={suppressScroll}
                 {...sharedCardProps}
+                isAddingQuestion={addingToCategoryId === category.id}
               />
             ))
           )}

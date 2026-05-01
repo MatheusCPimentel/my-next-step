@@ -18,10 +18,18 @@ export default {
     questionLabel: "Pergunta",
     answerLabel: "Resposta",
     fromPrefix: "de: {{source}}",
+    addedManually: "Adicionado manualmente",
     masterAria: 'Marcar "{{question}}" como dominada',
     unmasterAria: 'Marcar "{{question}}" como não dominada',
     editAria: 'Editar "{{question}}"',
     removeAria: 'Remover "{{question}}"',
+  },
+  addQuestion: {
+    button: "Adicionar pergunta",
+    questionPlaceholder: "Pergunta",
+    answerPlaceholder: "Resposta",
+    save: "Salvar",
+    cancel: "Cancelar",
   },
   editCategories: {
     enter: "Editar categorias",
