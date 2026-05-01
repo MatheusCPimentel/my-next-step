@@ -25,7 +25,7 @@ export default {
   },
   editCategories: {
     enter: "Edit categories",
-    exit: "Exit edit mode",
+    exit: "Save & exit",
   },
   editCategory: {
     nameAria: "Category name",

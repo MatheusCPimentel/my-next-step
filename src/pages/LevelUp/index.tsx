@@ -205,7 +205,11 @@ export function LevelUp() {
       setExpanded(new Set());
       setAddingCategory(false);
       setNewCategoryName("");
-      setTimeout(() => setIsEditMode(true), 240);
+      if (expanded.size > 0) {
+        setTimeout(() => setIsEditMode(true), 240);
+      } else {
+        setIsEditMode(true);
+      }
     }
   };
 
@@ -244,8 +248,8 @@ export function LevelUp() {
       return;
     }
     setCategories((prev) => [
-      ...prev,
       { id: genId(), name: trimmed, color: newCategoryColor },
+      ...prev,
     ]);
     toast.success(t("addCategory.created"));
     setAddingCategory(false);
@@ -311,63 +315,24 @@ export function LevelUp() {
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between">
           <SectionLabel>{t("toReview")}</SectionLabel>
-          <Button variant="ghost" size="sm" onClick={handleToggleEditMode}>
-            {isEditMode ? t("editCategories.exit") : t("editCategories.enter")}
-          </Button>
+          <div className="flex items-center gap-1">
+            <Button variant="ghost" size="sm" onClick={handleToggleEditMode}>
+              {isEditMode
+                ? t("editCategories.exit")
+                : t("editCategories.enter")}
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setAddingCategory(true)}
+            >
+              <Plus size={14} />
+              {t("addCategory.button")}
+            </Button>
+          </div>
         </div>
 
         <div className="flex flex-col gap-3">
-          {isEditMode ? (
-            <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
-              <SortableContext
-                items={categories.map((c) => c.id)}
-                strategy={verticalListSortingStrategy}
-              >
-                {categories.map((category) => (
-                  <SortableCategoryCard
-                    key={category.id}
-                    category={category}
-                    weakPoints={weakPoints.filter(
-                      (wp) => wp.categoryId === category.id,
-                    )}
-                    expanded={expanded.has(category.id)}
-                    onToggle={toggleExpand}
-                    {...sharedCardProps}
-                    onRenameCategory={handleRenameCategory}
-                    onChangeCategoryColor={handleChangeCategoryColor}
-                    onDeleteCategory={(c) => setPendingDeleteCategory(c)}
-                    dragHandleAriaLabel={t("editCategory.dragHandleAria")}
-                  />
-                ))}
-              </SortableContext>
-            </DndContext>
-          ) : (
-            categories.map((category) => (
-              <CategoryCard
-                key={category.id}
-                category={category}
-                weakPoints={weakPoints.filter(
-                  (wp) => wp.categoryId === category.id,
-                )}
-                expanded={expanded.has(category.id)}
-                onToggle={toggleExpand}
-                disableScrollIntoView={suppressScroll}
-                {...sharedCardProps}
-              />
-            ))
-          )}
-
-          {!addingCategory && (
-            <button
-              type="button"
-              onClick={() => setAddingCategory(true)}
-              className="w-full flex items-center justify-center gap-2 p-4 rounded-lg border border-dashed border-border-hover text-sm text-muted hover:text-primary hover:border-purple hover:bg-purple/5 transition-colors"
-            >
-              <Plus size={16} />
-              <span>{t("addCategory.button")}</span>
-            </button>
-          )}
-
           {addingCategory && (
             <div className="bg-surface rounded-lg p-3 md:p-4 flex items-center gap-2 md:gap-3 min-w-0">
               <ColorPicker
@@ -408,6 +373,46 @@ export function LevelUp() {
                 <Send size={14} />
               </button>
             </div>
+          )}
+
+          {isEditMode ? (
+            <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
+              <SortableContext
+                items={categories.map((c) => c.id)}
+                strategy={verticalListSortingStrategy}
+              >
+                {categories.map((category) => (
+                  <SortableCategoryCard
+                    key={category.id}
+                    category={category}
+                    weakPoints={weakPoints.filter(
+                      (wp) => wp.categoryId === category.id,
+                    )}
+                    expanded={expanded.has(category.id)}
+                    onToggle={toggleExpand}
+                    {...sharedCardProps}
+                    onRenameCategory={handleRenameCategory}
+                    onChangeCategoryColor={handleChangeCategoryColor}
+                    onDeleteCategory={(c) => setPendingDeleteCategory(c)}
+                    dragHandleAriaLabel={t("editCategory.dragHandleAria")}
+                  />
+                ))}
+              </SortableContext>
+            </DndContext>
+          ) : (
+            categories.map((category) => (
+              <CategoryCard
+                key={category.id}
+                category={category}
+                weakPoints={weakPoints.filter(
+                  (wp) => wp.categoryId === category.id,
+                )}
+                expanded={expanded.has(category.id)}
+                onToggle={toggleExpand}
+                disableScrollIntoView={suppressScroll}
+                {...sharedCardProps}
+              />
+            ))
           )}
         </div>
       </div>
