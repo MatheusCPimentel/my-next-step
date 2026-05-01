@@ -247,7 +247,7 @@ export function DiscardDialog({
                     >
                       <span className="text-xs font-medium uppercase tracking-wide text-muted">
                         {t("board:discardDialog.questionLabel", {
-                          n: index + 1,
+                          n: String(index + 1),
                         })}
                       </span>
                       {collapsedCategory && (
