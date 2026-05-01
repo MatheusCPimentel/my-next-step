@@ -224,9 +224,9 @@ describe("DiscardDialog", () => {
       expect(
         screen.queryByRole("button", { name: /add question/i }),
       ).not.toBeInTheDocument();
-      expect(screen.getAllByPlaceholderText("Question they asked")).toHaveLength(
-        8,
-      );
+      expect(
+        screen.getAllByRole("button", { name: /remove question/i }),
+      ).toHaveLength(8);
 
       const removeButtons = screen.getAllByRole("button", {
         name: /remove question/i,
@@ -236,9 +236,9 @@ describe("DiscardDialog", () => {
       expect(
         screen.getByRole("button", { name: /add question/i }),
       ).toBeInTheDocument();
-      expect(screen.getAllByPlaceholderText("Question they asked")).toHaveLength(
-        7,
-      );
+      expect(
+        screen.getAllByRole("button", { name: /remove question/i }),
+      ).toHaveLength(7);
     });
   });
 

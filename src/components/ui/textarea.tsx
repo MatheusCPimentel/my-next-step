@@ -64,7 +64,7 @@ function CountedTextarea({
       />
       <div
         className={cn(
-          "flex items-center text-xs px-2.5 py-1.5",
+          "flex items-center text-xs px-2.5",
           error || counterCompanionNode ? "justify-between" : "justify-end",
         )}
       >

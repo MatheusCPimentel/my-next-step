@@ -54,6 +54,7 @@ export default {
     questionPlaceholder: "Question they asked",
     answerPlaceholder: "What should the answer have been?",
     addQuestion: "Add question",
+    questionLabel: "Question {{n}}",
     removeQuestionAria: "Remove question",
     fillAllFields: "Please fill in all fields before confirming",
     categoryAriaLabel: "Category",

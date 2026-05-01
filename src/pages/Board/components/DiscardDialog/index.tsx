@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Plus, Trash2 } from "lucide-react";
+import { ChevronDown, Plus, Trash2 } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   Dialog,
   DialogContent,
@@ -56,6 +57,9 @@ export function DiscardDialog({
   const [lastCategoryId, setLastCategoryId] = useState<string | undefined>(
     undefined,
   );
+  const [expandedIndices, setExpandedIndices] = useState<Set<number>>(
+    new Set(),
+  );
   const [prevOpen, setPrevOpen] = useState(open);
   if (prevOpen !== open) {
     setPrevOpen(open);
@@ -65,6 +69,7 @@ export function DiscardDialog({
       setQuestions([]);
       setShowErrors(false);
       setLastCategoryId(undefined);
+      setExpandedIndices(new Set());
     }
   }
 
@@ -76,12 +81,23 @@ export function DiscardDialog({
 
   const addQuestion = () => {
     if (questions.length >= 8) return;
+    const newIndex = questions.length;
     setQuestions((prev) => [
       ...prev,
       lastCategoryId
         ? { question: "", answer: "", categoryId: lastCategoryId }
         : { question: "", answer: "" },
     ]);
+    setExpandedIndices(new Set([newIndex]));
+  };
+
+  const toggleExpanded = (index: number) => {
+    setExpandedIndices((prev) => {
+      const next = new Set(prev);
+      if (next.has(index)) next.delete(index);
+      else next.add(index);
+      return next;
+    });
   };
 
   const updateQuestion = (
@@ -106,6 +122,14 @@ export function DiscardDialog({
 
   const removeQuestion = (index: number) => {
     setQuestions((prev) => prev.filter((_, i) => i !== index));
+    setExpandedIndices((prev) => {
+      const next = new Set<number>();
+      prev.forEach((idx) => {
+        if (idx === index) return;
+        next.add(idx > index ? idx - 1 : idx);
+      });
+      return next;
+    });
   };
 
   const handleConfirm = () => {
@@ -197,11 +221,75 @@ export function DiscardDialog({
         ) : (
           <div className="flex flex-col gap-3 mt-2">
             <div className="flex flex-col gap-3 max-h-[360px] overflow-y-auto pr-1">
-              {questions.map((q, index) => (
+              {questions.map((q, index) => {
+                const isExpanded = expandedIndices.has(index);
+                const collapsedCategory =
+                  !isExpanded && q.categoryId
+                    ? INITIAL_CATEGORIES.find((c) => c.id === q.categoryId)
+                    : null;
+                return (
                 <div
                   key={index}
-                  className="rounded-lg border border-border bg-overlay p-3 flex flex-col gap-2"
+                  className="rounded-lg border border-border bg-overlay p-2 flex flex-col gap-2"
                 >
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    aria-expanded={isExpanded}
+                    onClick={() => toggleExpanded(index)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        toggleExpanded(index);
+                      }
+                    }}
+                    className="flex items-center gap-2 px-1 py-1 cursor-pointer select-none"
+                  >
+                    <span className="text-xs font-medium uppercase tracking-wide text-muted">
+                      {t("board:discardDialog.questionLabel", {
+                        n: String(index + 1),
+                      })}
+                    </span>
+                    {collapsedCategory && (
+                      <span className="text-xs text-muted truncate">
+                        · {collapsedCategory.name}
+                      </span>
+                    )}
+                    <span className="ml-auto flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          removeQuestion(index);
+                        }}
+                        aria-label={t(
+                          "board:discardDialog.removeQuestionAria",
+                        )}
+                        className="flex items-center justify-center w-7 h-7 text-muted hover:text-primary"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                      <ChevronDown
+                        size={16}
+                        className={`text-muted transition-transform duration-200 ${
+                          isExpanded ? "rotate-180" : ""
+                        }`}
+                      />
+                    </span>
+                  </div>
+                  <AnimatePresence initial={false}>
+                    {isExpanded && (
+                      <motion.div
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: "auto", opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        transition={{
+                          height: { duration: 0.22, ease: [0.4, 0, 0.2, 1] },
+                          opacity: { duration: 0.18, ease: [0.4, 0, 0.2, 1] },
+                        }}
+                        style={{ overflow: "hidden" }}
+                      >
+                        <div className="flex flex-col gap-2">
                   <div className="flex items-start gap-2">
                     <Input
                       value={q.question}
@@ -214,14 +302,6 @@ export function DiscardDialog({
                       }
                       className="flex-1 border-b-0"
                     />
-                    <button
-                      type="button"
-                      onClick={() => removeQuestion(index)}
-                      aria-label={t("board:discardDialog.removeQuestionAria")}
-                      className="flex items-center justify-center w-8 h-8 text-muted hover:text-primary shrink-0"
-                    >
-                      <Trash2 size={16} />
-                    </button>
                   </div>
                   <div className="border-b border-border" />
                   <Textarea
@@ -283,9 +363,7 @@ export function DiscardDialog({
                           <SelectItem value={NO_CATEGORY}>
                             <span className="flex items-center gap-2">
                               <span className="w-2 h-2 rounded-full shrink-0 bg-muted" />
-                              <span>
-                                {t("board:discardDialog.noCategory")}
-                              </span>
+                              <span>{t("board:discardDialog.noCategory")}</span>
                             </span>
                           </SelectItem>
                           {INITIAL_CATEGORIES.map((c) => (
@@ -302,8 +380,13 @@ export function DiscardDialog({
                       </Select>
                     }
                   />
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </div>
-              ))}
+                );
+              })}
             </div>
             {questions.length < 8 && (
               <button
