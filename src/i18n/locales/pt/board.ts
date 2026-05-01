@@ -57,5 +57,7 @@ export default {
     addQuestion: "Adicionar pergunta",
     removeQuestionAria: "Remover pergunta",
     fillAllFields: "Preencha todos os campos antes de confirmar",
+    categoryAriaLabel: "Categoria",
+    noCategory: "Sem categoria",
   },
 } as const;

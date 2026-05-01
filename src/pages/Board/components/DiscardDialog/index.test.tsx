@@ -13,6 +13,15 @@ beforeAll(async () => {
       i18n.on("initialized", () => resolve());
     });
   }
+  if (!Element.prototype.scrollIntoView) {
+    Element.prototype.scrollIntoView = vi.fn();
+  }
+  if (!Element.prototype.hasPointerCapture) {
+    Element.prototype.hasPointerCapture = vi.fn(() => false);
+  }
+  if (!Element.prototype.releasePointerCapture) {
+    Element.prototype.releasePointerCapture = vi.fn();
+  }
 });
 
 beforeEach(async () => {
@@ -346,6 +355,83 @@ describe("DiscardDialog", () => {
       expect(
         screen.getByPlaceholderText(/what should the answer have been/i),
       ).not.toHaveAttribute("aria-invalid", "true");
+    });
+  });
+
+  describe("category selector", () => {
+    it("renders the selector with No category by default", async () => {
+      const user = userEvent.setup();
+      render(<Harness />);
+
+      await stepThroughToDebrief(user);
+      await user.click(screen.getByRole("button", { name: /add question/i }));
+
+      const trigger = screen.getByRole("combobox", { name: /category/i });
+      expect(trigger).toHaveTextContent(/no category/i);
+    });
+
+    it("selecting a category updates the trigger and pre-fills new pairs", async () => {
+      const user = userEvent.setup();
+      render(<Harness />);
+
+      await stepThroughToDebrief(user);
+      await user.click(screen.getByRole("button", { name: /add question/i }));
+
+      const trigger = screen.getByRole("combobox", { name: /category/i });
+      fireEvent.click(trigger);
+
+      const algorithmsOption = await screen.findByRole("option", {
+        name: /algorithms/i,
+      });
+      fireEvent.click(algorithmsOption);
+
+      const triggerAfter = screen.getByRole("combobox", { name: /category/i });
+      expect(triggerAfter).toHaveTextContent(/algorithms/i);
+
+      await user.click(screen.getByRole("button", { name: /add question/i }));
+      const triggers = screen.getAllByRole("combobox", { name: /category/i });
+      expect(triggers).toHaveLength(2);
+      expect(triggers[1]).toHaveTextContent(/algorithms/i);
+    });
+
+    it("category is included in the confirmed payload", async () => {
+      const user = userEvent.setup();
+      const onConfirm = vi.fn();
+      render(<Harness onConfirm={onConfirm} />);
+
+      await stepThroughToDebrief(user);
+      await user.click(screen.getByRole("button", { name: /add question/i }));
+
+      await user.type(
+        screen.getByPlaceholderText("Question they asked"),
+        "Reverse a linked list?",
+      );
+      await user.type(
+        screen.getByPlaceholderText(/what should the answer have been/i),
+        "Iterate with prev/next pointers.",
+      );
+
+      const trigger = screen.getByRole("combobox", { name: /category/i });
+      fireEvent.click(trigger);
+      const algorithmsOption = await screen.findByRole("option", {
+        name: /algorithms/i,
+      });
+      fireEvent.click(algorithmsOption);
+
+      await user.click(screen.getByRole("button", { name: /^confirm$/i }));
+
+      expect(onConfirm).toHaveBeenCalledTimes(1);
+      expect(onConfirm).toHaveBeenCalledWith({
+        kind: "rejected",
+        stageId: "phone",
+        questions: [
+          {
+            question: "Reverse a linked list?",
+            answer: "Iterate with prev/next pointers.",
+            categoryId: "algorithms",
+          },
+        ],
+      });
     });
   });
 });

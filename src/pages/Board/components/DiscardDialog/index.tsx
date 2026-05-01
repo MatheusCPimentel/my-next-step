@@ -11,10 +11,25 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import type { Column } from "@/pages/Board/types";
 import { useT } from "@/i18n/hooks";
+import { INITIAL_CATEGORIES } from "@/pages/LevelUp/mockData";
+import { COLOR_DOT } from "@/pages/LevelUp/components/_shared/colorMap";
 
-export type InterviewQuestion = { question: string; answer: string };
+const NO_CATEGORY = "__none__";
+
+export type InterviewQuestion = {
+  question: string;
+  answer: string;
+  categoryId?: string;
+};
 export type DiscardOption =
   | { kind: "discard" }
   | { kind: "rejected"; stageId: string; questions: InterviewQuestion[] };
@@ -39,6 +54,9 @@ export function DiscardDialog({
   const [stageId, setStageId] = useState<string | null>(null);
   const [questions, setQuestions] = useState<InterviewQuestion[]>([]);
   const [showErrors, setShowErrors] = useState(false);
+  const [lastCategoryId, setLastCategoryId] = useState<string | undefined>(
+    undefined,
+  );
   const [prevOpen, setPrevOpen] = useState(open);
   if (prevOpen !== open) {
     setPrevOpen(open);
@@ -47,6 +65,7 @@ export function DiscardDialog({
       setStageId(null);
       setQuestions([]);
       setShowErrors(false);
+      setLastCategoryId(undefined);
     }
   }
 
@@ -58,7 +77,12 @@ export function DiscardDialog({
 
   const addQuestion = () => {
     if (questions.length >= 8) return;
-    setQuestions((prev) => [...prev, { question: "", answer: "" }]);
+    setQuestions((prev) => [
+      ...prev,
+      lastCategoryId
+        ? { question: "", answer: "", categoryId: lastCategoryId }
+        : { question: "", answer: "" },
+    ]);
   };
 
   const updateQuestion = (
@@ -69,6 +93,16 @@ export function DiscardDialog({
     setQuestions((prev) =>
       prev.map((q, i) => (i === index ? { ...q, [field]: value } : q)),
     );
+  };
+
+  const updateQuestionCategory = (
+    index: number,
+    categoryId: string | undefined,
+  ) => {
+    setQuestions((prev) =>
+      prev.map((q, i) => (i === index ? { ...q, categoryId } : q)),
+    );
+    setLastCategoryId(categoryId);
   };
 
   const removeQuestion = (index: number) => {
@@ -202,6 +236,60 @@ export function DiscardDialog({
                       showErrors && !q.answer.trim() ? true : undefined
                     }
                   />
+                  <Select
+                    value={q.categoryId ?? NO_CATEGORY}
+                    onValueChange={(value) =>
+                      updateQuestionCategory(
+                        index,
+                        value === NO_CATEGORY ? undefined : value,
+                      )
+                    }
+                  >
+                    <SelectTrigger
+                      size="sm"
+                      aria-label={t("board:discardDialog.categoryAriaLabel")}
+                    >
+                      {(() => {
+                        const cat = q.categoryId
+                          ? INITIAL_CATEGORIES.find(
+                              (c) => c.id === q.categoryId,
+                            )
+                          : undefined;
+                        if (cat) {
+                          return (
+                            <span className="flex items-center gap-2">
+                              <span
+                                className={`w-2 h-2 rounded-full shrink-0 ${COLOR_DOT[cat.color]}`}
+                              />
+                              <span>{cat.name}</span>
+                            </span>
+                          );
+                        }
+                        return (
+                          <SelectValue
+                            placeholder={t(
+                              "board:discardDialog.noCategory",
+                            )}
+                          />
+                        );
+                      })()}
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={NO_CATEGORY}>
+                        {t("board:discardDialog.noCategory")}
+                      </SelectItem>
+                      {INITIAL_CATEGORIES.map((c) => (
+                        <SelectItem key={c.id} value={c.id}>
+                          <span className="flex items-center gap-2">
+                            <span
+                              className={`w-2 h-2 rounded-full shrink-0 ${COLOR_DOT[c.color]}`}
+                            />
+                            <span>{c.name}</span>
+                          </span>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
               ))}
             </div>
