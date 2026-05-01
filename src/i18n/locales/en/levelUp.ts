@@ -42,7 +42,7 @@ export default {
   deleteCategory: {
     title: 'Delete "{{name}}"?',
     description:
-      "This will permanently delete the category and every question and answer inside it. This cannot be undone.",
+      "This is permanent. The category disappears, every question or answer inside it is lost forever, with no way to recover.",
     confirm: "Delete category",
     cancel: "Keep it",
     deleted: "Category deleted",

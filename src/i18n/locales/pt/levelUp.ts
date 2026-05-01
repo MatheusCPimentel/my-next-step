@@ -43,7 +43,7 @@ export default {
   deleteCategory: {
     title: 'Excluir "{{name}}"?',
     description:
-      "Isto vai excluir permanentemente a categoria e todas as perguntas e respostas dentro dela. Esta ação não pode ser desfeita.",
+      "Esta ação é permanente. A categoria desaparece, toda pergunta ou resposta dentro dela é perdida para sempre, sem como recuperar.",
     confirm: "Excluir categoria",
     cancel: "Manter",
     deleted: "Categoria excluída",

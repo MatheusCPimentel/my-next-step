@@ -69,7 +69,7 @@ export function CategoryCard({
 
   if (isEditMode) {
     return (
-      <div className="bg-surface rounded-lg p-4 flex items-center gap-3">
+      <div className="bg-surface rounded-lg p-3 md:p-4 flex items-center gap-2 md:gap-3 min-w-0">
         {dragHandle}
         <ColorPicker
           value={category.color}
@@ -96,13 +96,13 @@ export function CategoryCard({
             }
           }}
           aria-label={t("editCategory.nameAria")}
-          className="flex-1 bg-transparent outline-none text-sm font-medium text-primary border-b border-border-hover focus:border-purple px-0 py-1"
+          className="flex-1 min-w-0 bg-transparent outline-none text-sm font-medium text-primary border-b border-border-hover focus:border-purple px-0 py-1"
         />
         <button
           type="button"
           aria-label={t("editCategory.deleteAria")}
           onClick={() => onDeleteCategory?.(category)}
-          className="text-muted hover:text-red-500 transition-colors"
+          className="shrink-0 text-muted hover:text-red-500 transition-colors"
         >
           <Trash2 size={16} />
         </button>

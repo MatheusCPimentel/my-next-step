@@ -15,7 +15,7 @@ export function ColorPicker({ value, onChange, ariaLabel }: ColorPickerProps) {
     <div
       role="group"
       aria-label={ariaLabel}
-      className="flex items-center gap-1.5"
+      className="flex items-center gap-1 shrink-0"
     >
       {AVAILABLE_COLORS.map((color) => {
         const isActive = color === value;
@@ -23,6 +23,7 @@ export function ColorPicker({ value, onChange, ariaLabel }: ColorPickerProps) {
           <button
             key={color}
             type="button"
+            onMouseDown={(e) => e.preventDefault()}
             onClick={() => onChange(color)}
             aria-label={color}
             aria-pressed={isActive}

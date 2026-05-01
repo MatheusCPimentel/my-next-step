@@ -287,12 +287,12 @@ describe("LevelUp", () => {
 
       await user.click(screen.getByRole("button", { name: /edit categories/i }));
 
+      expect(await screen.findByDisplayValue("Algorithms")).toBeInTheDocument();
       expect(screen.queryByText(/longest substring/i)).not.toBeInTheDocument();
-      expect(screen.getByDisplayValue("Algorithms")).toBeInTheDocument();
 
       await user.click(screen.getByRole("button", { name: /exit edit mode/i }));
 
-      expect(screen.getByText(/longest substring/i)).toBeInTheDocument();
+      expect(await screen.findByText(/longest substring/i)).toBeInTheDocument();
     });
 
     it("creates a new category when a name is typed and Enter is pressed", async () => {
@@ -363,19 +363,19 @@ describe("LevelUp", () => {
 
       await user.click(screen.getByRole("button", { name: /edit categories/i }));
 
-      const renameInput = screen.getByDisplayValue("Algorithms");
+      const renameInput = await screen.findByDisplayValue("Algorithms");
       await user.clear(renameInput);
       await user.type(renameInput, "Algos{enter}");
 
       await user.click(screen.getByRole("button", { name: /exit edit mode/i }));
 
       expect(
-        screen.getByRole("button", { name: /^algos\d*$/i }),
+        await screen.findByRole("button", { name: /^algos\d*$/i }),
       ).toBeInTheDocument();
 
       await user.click(screen.getByRole("button", { name: /edit categories/i }));
 
-      const renameInput2 = screen.getByDisplayValue("Algos");
+      const renameInput2 = await screen.findByDisplayValue("Algos");
       await user.clear(renameInput2);
       // blur via tabbing away
       await user.tab();
@@ -389,7 +389,7 @@ describe("LevelUp", () => {
 
       await user.click(screen.getByRole("button", { name: /edit categories/i }));
 
-      const renameInput = screen.getByDisplayValue("Algorithms");
+      const renameInput = await screen.findByDisplayValue("Algorithms");
       const card = renameInput.closest("div")!;
       const colorGroup = within(card).getByRole("group", {
         name: /change category color/i,
@@ -409,7 +409,7 @@ describe("LevelUp", () => {
 
       await user.click(screen.getByRole("button", { name: /edit categories/i }));
 
-      const renameInput = screen.getByDisplayValue("Algorithms");
+      const renameInput = await screen.findByDisplayValue("Algorithms");
       const card = renameInput.closest("div")!;
       await user.click(
         within(card).getByRole("button", { name: /delete category/i }),
@@ -434,7 +434,7 @@ describe("LevelUp", () => {
 
       await user.click(screen.getByRole("button", { name: /edit categories/i }));
 
-      const renameInput = screen.getByDisplayValue("Algorithms");
+      const renameInput = await screen.findByDisplayValue("Algorithms");
       const card = renameInput.closest("div")!;
       await user.click(
         within(card).getByRole("button", { name: /delete category/i }),

@@ -4,6 +4,7 @@ import { GripVertical, Plus, Send, TriangleAlert } from "lucide-react";
 import {
   DndContext,
   PointerSensor,
+  TouchSensor,
   useSensor,
   useSensors,
   type DragEndEvent,
@@ -117,6 +118,9 @@ export function LevelUp() {
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(TouchSensor, {
+      activationConstraint: { delay: 250, tolerance: 5 },
+    }),
   );
 
   const masteredCount = weakPoints.filter((wp) => wp.mastered).length;
@@ -168,15 +172,18 @@ export function LevelUp() {
     if (isEditMode) {
       setIsEditMode(false);
       if (expandedSnapshot) {
-        setExpanded(expandedSnapshot);
+        const snap = expandedSnapshot;
         setExpandedSnapshot(null);
+        requestAnimationFrame(() => setExpanded(snap));
       }
+      setAddingCategory(false);
+      setNewCategoryName("");
     } else {
       setExpandedSnapshot(expanded);
       setExpanded(new Set());
-      setIsEditMode(true);
       setAddingCategory(false);
       setNewCategoryName("");
+      setTimeout(() => setIsEditMode(true), 240);
     }
   };
 
@@ -341,7 +348,7 @@ export function LevelUp() {
           )}
 
           {addingCategory && (
-            <div className="bg-surface rounded-lg p-4 flex items-center gap-3">
+            <div className="bg-surface rounded-lg p-3 md:p-4 flex items-center gap-2 md:gap-3 min-w-0">
               <ColorPicker
                 value={newCategoryColor}
                 onChange={setNewCategoryColor}
@@ -367,7 +374,7 @@ export function LevelUp() {
                 }}
                 placeholder={t("addCategory.placeholder")}
                 aria-label={t("editCategory.nameAria")}
-                className="flex-1 bg-transparent outline-none text-sm text-primary border-b border-border-hover focus:border-purple px-0 py-1 placeholder:text-muted"
+                className="flex-1 min-w-0 bg-transparent outline-none text-sm text-primary border-b border-border-hover focus:border-purple px-0 py-1 placeholder:text-muted"
               />
               <button
                 type="button"
