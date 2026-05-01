@@ -7,13 +7,14 @@ import { LevelUp } from "@/pages/LevelUp";
 
 vi.mock("sonner", async () => {
   const actual = await vi.importActual<typeof import("sonner")>("sonner");
+  const toast = Object.assign(vi.fn(() => "toast-id"), {
+    success: vi.fn(),
+    error: vi.fn(),
+    dismiss: vi.fn(),
+  });
   return {
     ...actual,
-    toast: {
-      success: vi.fn(),
-      error: vi.fn(),
-      dismiss: vi.fn(),
-    },
+    toast,
   };
 });
 
@@ -162,8 +163,11 @@ describe("LevelUp", () => {
         }),
       );
 
+      // pre-commit: still counted
+      expect(getStatValue("From rejections")).toBe("6");
+
       await act(async () => {
-        await vi.advanceTimersByTimeAsync(250);
+        await vi.advanceTimersByTimeAsync(5000);
       });
 
       expect(getStatValue("From rejections")).toBe("5");
@@ -180,13 +184,196 @@ describe("LevelUp", () => {
       });
       await user.click(removeButton);
 
+      // pre-commit: still in DOM during pending window
+      expect(screen.getByText(/longest substring/i)).toBeInTheDocument();
+
       await act(async () => {
-        await vi.advanceTimersByTimeAsync(250);
+        await vi.advanceTimersByTimeAsync(5000);
       });
 
       expect(
         screen.queryByText(/longest substring/i),
       ).not.toBeInTheDocument();
+    });
+  });
+
+  describe("undo delete", () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      vi.mocked(toast).mockClear();
+      vi.mocked(toast.dismiss).mockClear();
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it("shows the toast and keeps the item in state immediately after trash click", async () => {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      render(<LevelUp />);
+
+      await user.click(
+        screen.getByRole("button", { name: /^algorithms\d*$/i }),
+      );
+      await user.click(
+        screen.getByRole("button", {
+          name: /remove "how would you find the longest substring without repeating characters\?"/i,
+        }),
+      );
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(100);
+      });
+
+      expect(toast).toHaveBeenCalledTimes(1);
+      expect(toast).toHaveBeenCalledWith(
+        "Question removed",
+        expect.objectContaining({
+          action: expect.objectContaining({ label: "Undo" }),
+        }),
+      );
+      expect(screen.getByText(/longest substring/i)).toBeInTheDocument();
+      expect(getStatValue("From rejections")).toBe("6");
+
+      // commit any pending deletion before teardown so no timers leak
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(5000);
+      });
+    });
+
+    it("commits the deletion after 5s with no undo", async () => {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      render(<LevelUp />);
+
+      await user.click(
+        screen.getByRole("button", { name: /^algorithms\d*$/i }),
+      );
+      await user.click(
+        screen.getByRole("button", {
+          name: /remove "how would you find the longest substring without repeating characters\?"/i,
+        }),
+      );
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(5000);
+      });
+
+      expect(
+        screen.queryByText(/longest substring/i),
+      ).not.toBeInTheDocument();
+      expect(getStatValue("From rejections")).toBe("5");
+    });
+
+    it("restores the item when Undo is invoked", async () => {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      render(<LevelUp />);
+
+      await user.click(
+        screen.getByRole("button", { name: /^algorithms\d*$/i }),
+      );
+      await user.click(
+        screen.getByRole("button", {
+          name: /remove "how would you find the longest substring without repeating characters\?"/i,
+        }),
+      );
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1000);
+      });
+
+      const undoOnClick = vi.mocked(toast).mock.calls[0][1]!.action!.onClick;
+      act(() => {
+        undoOnClick({} as never);
+      });
+
+      // advance well past the 5s window — should NOT remove
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(5000);
+      });
+
+      expect(screen.getByText(/longest substring/i)).toBeInTheDocument();
+      expect(getStatValue("From rejections")).toBe("6");
+      expect(toast.dismiss).toHaveBeenCalled();
+    });
+
+    it("commits a previously-pending deletion when a new one starts", async () => {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      render(<LevelUp />);
+
+      await user.click(
+        screen.getByRole("button", { name: /^algorithms\d*$/i }),
+      );
+
+      // remove A
+      await user.click(
+        screen.getByRole("button", {
+          name: /remove "how would you find the longest substring without repeating characters\?"/i,
+        }),
+      );
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1000);
+      });
+
+      // A still pending, still in DOM
+      expect(screen.getByText(/longest substring/i)).toBeInTheDocument();
+
+      // remove B (a different algorithms question)
+      await user.click(
+        screen.getByRole("button", {
+          name: /remove "explain how a binary search tree's in-order traversal produces a sorted sequence\."/i,
+        }),
+      );
+
+      // A is committed (gone), B is pending (still in DOM)
+      expect(
+        screen.queryByText(/longest substring/i),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.getByText(/binary search tree's in-order traversal/i),
+      ).toBeInTheDocument();
+      expect(getStatValue("From rejections")).toBe("5");
+
+      // finish B's window
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(5000);
+      });
+
+      expect(
+        screen.queryByText(/binary search tree's in-order traversal/i),
+      ).not.toBeInTheDocument();
+      expect(getStatValue("From rejections")).toBe("4");
+    });
+
+    it("localizes the toast message and undo label in pt", async () => {
+      // language change must happen before fake timers are activated
+      vi.useRealTimers();
+      await i18n.changeLanguage("pt");
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      render(<LevelUp />);
+
+      await user.click(
+        await screen.findByRole("button", { name: /^algoritmos\d*$/i }),
+      );
+      await user.click(
+        screen.getByRole("button", {
+          name: /remover "how would you find the longest substring without repeating characters\?"/i,
+        }),
+      );
+
+      expect(toast).toHaveBeenCalledWith(
+        "Pergunta removida",
+        expect.objectContaining({
+          action: expect.objectContaining({ label: "Desfazer" }),
+        }),
+      );
+
+      // commit any pending deletion before teardown so no timers leak
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(5000);
+      });
     });
   });
 

@@ -23,6 +23,8 @@ export default {
     unmasterAria: 'Mark "{{question}}" as not mastered',
     editAria: 'Edit "{{question}}"',
     removeAria: 'Remove "{{question}}"',
+    removedToast: "Question removed",
+    undo: "Undo",
   },
   addQuestion: {
     button: "Add question",

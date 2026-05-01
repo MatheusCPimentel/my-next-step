@@ -23,6 +23,8 @@ export default {
     unmasterAria: 'Marcar "{{question}}" como não dominada',
     editAria: 'Editar "{{question}}"',
     removeAria: 'Remover "{{question}}"',
+    removedToast: "Pergunta removida",
+    undo: "Desfazer",
   },
   addQuestion: {
     button: "Adicionar pergunta",

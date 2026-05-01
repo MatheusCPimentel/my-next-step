@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { GripVertical, Plus, Send, TriangleAlert } from "lucide-react";
 import {
@@ -40,7 +40,7 @@ interface SortableCategoryCardProps {
   expanded: boolean;
   onToggle: (id: string) => void;
   editingId: string | null;
-  removingIds: Set<string>;
+  pendingDeletionId: string | null;
   onToggleMastered: (id: string) => void;
   onStartEdit: (id: string) => void;
   onCancelEdit: () => void;
@@ -113,7 +113,14 @@ export function LevelUp() {
     useState<WeakPoint[]>(INITIAL_WEAK_POINTS);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [removingIds, setRemovingIds] = useState<Set<string>>(new Set());
+  const [pendingDeletionId, setPendingDeletionId] = useState<string | null>(
+    null,
+  );
+  const pendingDeletionRef = useRef<{
+    id: string;
+    timeoutId: ReturnType<typeof setTimeout>;
+    toastId: string | number;
+  } | null>(null);
 
   const [isEditMode, setIsEditMode] = useState(false);
   const [expandedSnapshot, setExpandedSnapshot] = useState<Set<string> | null>(
@@ -186,17 +193,47 @@ export function LevelUp() {
     setEditingId(null);
   };
 
-  const removeItem = (id: string) => {
-    setRemovingIds((prev) => new Set(prev).add(id));
-    setTimeout(() => {
-      setWeakPoints((prev) => prev.filter((wp) => wp.id !== id));
-      setRemovingIds((prev) => {
-        const next = new Set(prev);
-        next.delete(id);
-        return next;
-      });
-    }, 200);
+  const commitPendingDeletion = () => {
+    const pending = pendingDeletionRef.current;
+    if (!pending) return;
+    clearTimeout(pending.timeoutId);
+    toast.dismiss(pending.toastId);
+    setWeakPoints((prev) => prev.filter((wp) => wp.id !== pending.id));
+    pendingDeletionRef.current = null;
+    setPendingDeletionId(null);
   };
+
+  const undoDeletion = (id: string) => {
+    const pending = pendingDeletionRef.current;
+    if (!pending || pending.id !== id) return;
+    clearTimeout(pending.timeoutId);
+    toast.dismiss(pending.toastId);
+    pendingDeletionRef.current = null;
+    setPendingDeletionId(null);
+  };
+
+  const removeItem = (id: string) => {
+    if (pendingDeletionRef.current) {
+      commitPendingDeletion();
+    }
+    setPendingDeletionId(id);
+    const toastId = toast(t("weakPoint.removedToast"), {
+      action: {
+        label: t("weakPoint.undo"),
+        onClick: () => undoDeletion(id),
+      },
+    });
+    const timeoutId = setTimeout(() => commitPendingDeletion(), 5000);
+    pendingDeletionRef.current = { id, timeoutId, toastId };
+  };
+
+  useEffect(() => {
+    return () => {
+      if (pendingDeletionRef.current) {
+        clearTimeout(pendingDeletionRef.current.timeoutId);
+      }
+    };
+  }, []);
 
   const handleStartAddQuestion = (categoryId: string) => {
     setAddingToCategoryId(categoryId);
@@ -326,7 +363,7 @@ export function LevelUp() {
 
   const sharedCardProps = {
     editingId,
-    removingIds,
+    pendingDeletionId,
     onToggleMastered: toggleMastered,
     onStartEdit: startEdit,
     onCancelEdit: cancelEdit,
