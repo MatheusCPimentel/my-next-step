@@ -40,6 +40,7 @@ export function Sidebar({
 
   return (
     <motion.aside
+      initial={{ width: 220 }}
       animate={{ width: effectivelyCollapsed ? 64 : 220 }}
       transition={{ type: "tween", duration: 0.22, ease: "easeInOut" }}
       className="flex flex-col h-full overflow-hidden shrink-0 bg-surface border-r border-border-hover"
