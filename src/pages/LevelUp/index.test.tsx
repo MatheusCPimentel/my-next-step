@@ -18,6 +18,15 @@ vi.mock("sonner", async () => {
   };
 });
 
+vi.mock("framer-motion", async () => {
+  const actual =
+    await vi.importActual<typeof import("framer-motion")>("framer-motion");
+  return {
+    ...actual,
+    AnimatePresence: ({ children }: { children: React.ReactNode }) => children,
+  };
+});
+
 beforeAll(async () => {
   if (!i18n.isInitialized) {
     await new Promise<void>((resolve) => {
@@ -163,8 +172,7 @@ describe("LevelUp", () => {
         }),
       );
 
-      // pre-commit: still counted
-      expect(getStatValue("From rejections")).toBe("6");
+      expect(getStatValue("From rejections")).toBe("5");
 
       await act(async () => {
         await vi.advanceTimersByTimeAsync(5000);
@@ -184,8 +192,9 @@ describe("LevelUp", () => {
       });
       await user.click(removeButton);
 
-      // pre-commit: still in DOM during pending window
-      expect(screen.getByText(/longest substring/i)).toBeInTheDocument();
+      expect(
+        screen.queryByText(/longest substring/i),
+      ).not.toBeInTheDocument();
 
       await act(async () => {
         await vi.advanceTimersByTimeAsync(5000);
@@ -208,7 +217,7 @@ describe("LevelUp", () => {
       vi.useRealTimers();
     });
 
-    it("shows the toast and keeps the item in state immediately after trash click", async () => {
+    it("removes the item from the rendered list immediately and shows the toast", async () => {
       const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
       render(<LevelUp />);
 
@@ -232,10 +241,11 @@ describe("LevelUp", () => {
           action: expect.objectContaining({ label: "Undo" }),
         }),
       );
-      expect(screen.getByText(/longest substring/i)).toBeInTheDocument();
-      expect(getStatValue("From rejections")).toBe("6");
+      expect(
+        screen.queryByText(/longest substring/i),
+      ).not.toBeInTheDocument();
+      expect(getStatValue("From rejections")).toBe("5");
 
-      // commit any pending deletion before teardown so no timers leak
       await act(async () => {
         await vi.advanceTimersByTimeAsync(5000);
       });
@@ -281,7 +291,10 @@ describe("LevelUp", () => {
         await vi.advanceTimersByTimeAsync(1000);
       });
 
-      const undoOnClick = vi.mocked(toast).mock.calls[0][1]!.action!.onClick;
+      const action = vi.mocked(toast).mock.calls[0][1]!.action as {
+        onClick: (e: never) => void;
+      };
+      const undoOnClick = action.onClick;
       act(() => {
         undoOnClick({} as never);
       });
@@ -304,7 +317,6 @@ describe("LevelUp", () => {
         screen.getByRole("button", { name: /^algorithms\d*$/i }),
       );
 
-      // remove A
       await user.click(
         screen.getByRole("button", {
           name: /remove "how would you find the longest substring without repeating characters\?"/i,
@@ -315,30 +327,29 @@ describe("LevelUp", () => {
         await vi.advanceTimersByTimeAsync(1000);
       });
 
-      // A still pending, still in DOM
-      expect(screen.getByText(/longest substring/i)).toBeInTheDocument();
+      expect(
+        screen.queryByText(/longest substring/i),
+      ).not.toBeInTheDocument();
+      expect(getStatValue("From rejections")).toBe("5");
 
-      // remove B (a different algorithms question)
       await user.click(
         screen.getByRole("button", {
           name: /remove "explain how a binary search tree's in-order traversal produces a sorted sequence\."/i,
         }),
       );
 
-      // A is committed (gone), B is pending (still in DOM)
       expect(
-        screen.queryByText(/longest substring/i),
+        screen.queryByText(/binary search tree's in-order traversal/i),
       ).not.toBeInTheDocument();
-      expect(
-        screen.getByText(/binary search tree's in-order traversal/i),
-      ).toBeInTheDocument();
-      expect(getStatValue("From rejections")).toBe("5");
+      expect(getStatValue("From rejections")).toBe("4");
 
-      // finish B's window
       await act(async () => {
         await vi.advanceTimersByTimeAsync(5000);
       });
 
+      expect(
+        screen.queryByText(/longest substring/i),
+      ).not.toBeInTheDocument();
       expect(
         screen.queryByText(/binary search tree's in-order traversal/i),
       ).not.toBeInTheDocument();

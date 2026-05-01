@@ -113,11 +113,10 @@ export function LevelUp() {
     useState<WeakPoint[]>(INITIAL_WEAK_POINTS);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [pendingDeletionId, setPendingDeletionId] = useState<string | null>(
-    null,
-  );
   const pendingDeletionRef = useRef<{
     id: string;
+    weakPoint: WeakPoint;
+    originalIndex: number;
     timeoutId: ReturnType<typeof setTimeout>;
     toastId: string | number;
   } | null>(null);
@@ -198,9 +197,7 @@ export function LevelUp() {
     if (!pending) return;
     clearTimeout(pending.timeoutId);
     toast.dismiss(pending.toastId);
-    setWeakPoints((prev) => prev.filter((wp) => wp.id !== pending.id));
     pendingDeletionRef.current = null;
-    setPendingDeletionId(null);
   };
 
   const undoDeletion = (id: string) => {
@@ -208,15 +205,22 @@ export function LevelUp() {
     if (!pending || pending.id !== id) return;
     clearTimeout(pending.timeoutId);
     toast.dismiss(pending.toastId);
+    setWeakPoints((prev) => {
+      const next = [...prev];
+      next.splice(pending.originalIndex, 0, pending.weakPoint);
+      return next;
+    });
     pendingDeletionRef.current = null;
-    setPendingDeletionId(null);
   };
 
   const removeItem = (id: string) => {
     if (pendingDeletionRef.current) {
       commitPendingDeletion();
     }
-    setPendingDeletionId(id);
+    const originalIndex = weakPoints.findIndex((wp) => wp.id === id);
+    if (originalIndex === -1) return;
+    const weakPoint = weakPoints[originalIndex];
+    setWeakPoints((prev) => prev.filter((wp) => wp.id !== id));
     const toastId = toast(t("weakPoint.removedToast"), {
       action: {
         label: t("weakPoint.undo"),
@@ -224,7 +228,13 @@ export function LevelUp() {
       },
     });
     const timeoutId = setTimeout(() => commitPendingDeletion(), 5000);
-    pendingDeletionRef.current = { id, timeoutId, toastId };
+    pendingDeletionRef.current = {
+      id,
+      weakPoint,
+      originalIndex,
+      timeoutId,
+      toastId,
+    };
   };
 
   useEffect(() => {
@@ -363,7 +373,7 @@ export function LevelUp() {
 
   const sharedCardProps = {
     editingId,
-    pendingDeletionId,
+    pendingDeletionId: null as string | null,
     onToggleMastered: toggleMastered,
     onStartEdit: startEdit,
     onCancelEdit: cancelEdit,
