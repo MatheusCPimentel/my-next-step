@@ -3,6 +3,10 @@ export default {
     title: "Board",
     addJob: "Add Job",
   },
+  hideApplied: {
+    showAria: "Show Applied column",
+    hideAria: "Hide Applied column",
+  },
   status: {
     applied: "Applied",
     interviewing: "Interviewing",

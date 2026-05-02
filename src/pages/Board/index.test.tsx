@@ -25,6 +25,7 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   await i18n.changeLanguage("en");
+  localStorage.clear();
 });
 
 afterEach(async () => {
@@ -124,6 +125,25 @@ describe("Board (page)", () => {
     ).toBeInTheDocument();
 
     vi.doUnmock("@/pages/Board/mockData");
+  });
+
+  it("flips the hide-applied toggle aria-label when clicked", async () => {
+    const user = userEvent.setup();
+    renderBoard();
+
+    const toggle = screen.getByRole("button", {
+      name: /hide applied column/i,
+    });
+    expect(toggle).toBeInTheDocument();
+
+    await user.click(toggle);
+
+    expect(
+      screen.getByRole("button", { name: /show applied column/i }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /hide applied column/i }),
+    ).not.toBeInTheDocument();
   });
 
   it("does not render any add column / rename / delete column UI", () => {
