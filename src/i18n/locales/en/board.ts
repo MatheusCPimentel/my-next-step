@@ -7,6 +7,14 @@ export default {
     showAria: "Show Applied column",
     hideAria: "Hide Applied column",
   },
+  search: {
+    placeholder: "Type the company name",
+    exitAria: "Clear search",
+  },
+  applied: {
+    olderHidden_one: "{{count}} older application hidden",
+    olderHidden_other: "{{count}} older applications hidden",
+  },
   status: {
     applied: "Applied",
     interviewing: "Interviewing",

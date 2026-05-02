@@ -1,5 +1,7 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import type { ReactNode } from "react";
 import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { DndContext } from "@dnd-kit/core";
 import { SortableContext } from "@dnd-kit/sortable";
 import i18n from "@/i18n";
@@ -46,6 +48,10 @@ function renderColumn(props: {
   emptyMessage?: string;
   expand?: boolean;
   onJobClick?: (job: Job) => void;
+  searchEnabled?: boolean;
+  searchValue?: string;
+  onSearchChange?: (next: string) => void;
+  footer?: ReactNode;
 }) {
   const {
     status = "applied",
@@ -54,6 +60,10 @@ function renderColumn(props: {
     emptyMessage = "No applications yet",
     expand,
     onJobClick = vi.fn(),
+    searchEnabled,
+    searchValue,
+    onSearchChange,
+    footer,
   } = props;
   return render(
     <TooltipProvider>
@@ -66,6 +76,10 @@ function renderColumn(props: {
             emptyMessage={emptyMessage}
             expand={expand}
             onJobClick={onJobClick}
+            searchEnabled={searchEnabled}
+            searchValue={searchValue}
+            onSearchChange={onSearchChange}
+            footer={footer}
           />
         </SortableContext>
       </DndContext>
@@ -139,5 +153,142 @@ describe("BoardColumn", () => {
 
     const outer = container.firstChild as HTMLElement;
     expect(outer.className).not.toContain("min-w-(--board-col-width)");
+  });
+
+  it("renders the header as a label (not an input) when searchEnabled is false", () => {
+    renderColumn({ searchEnabled: false });
+
+    expect(screen.getByText("Applied")).toBeInTheDocument();
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+  });
+
+  it("renders a clickable label that reveals the search input when searchEnabled and value is empty", async () => {
+    const user = userEvent.setup();
+    const onSearchChange = vi.fn();
+    renderColumn({
+      searchEnabled: true,
+      searchValue: "",
+      onSearchChange,
+    });
+
+    const labelButton = screen.getByRole("button", { name: /applied/i });
+    expect(labelButton).toBeInTheDocument();
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+
+    await user.click(labelButton);
+
+    expect(screen.getByRole("textbox")).toBeInTheDocument();
+  });
+
+  it("calls onSearchChange when the user types in the search input", async () => {
+    const user = userEvent.setup();
+    const onSearchChange = vi.fn();
+    renderColumn({
+      searchEnabled: true,
+      searchValue: "",
+      onSearchChange,
+    });
+
+    await user.click(screen.getByRole("button", { name: /applied/i }));
+    const input = screen.getByRole("textbox");
+    await user.type(input, "L");
+
+    expect(onSearchChange).toHaveBeenCalledWith("L");
+  });
+
+  it("clears the value and collapses to the label when the clear button is clicked", async () => {
+    const user = userEvent.setup();
+    const onSearchChange = vi.fn();
+    const { rerender } = renderColumn({
+      searchEnabled: true,
+      searchValue: "Linear",
+      onSearchChange,
+    });
+
+    const clearBtn = screen.getByRole("button", { name: /clear search/i });
+    await user.click(clearBtn);
+
+    expect(onSearchChange).toHaveBeenCalledWith("");
+
+    rerender(
+      <TooltipProvider>
+        <DndContext>
+          <SortableContext items={[]}>
+            <BoardColumn
+              status="applied"
+              labelKey="board:status.applied"
+              jobs={[]}
+              emptyMessage="No applications yet"
+              searchEnabled
+              searchValue=""
+              onSearchChange={onSearchChange}
+            />
+          </SortableContext>
+        </DndContext>
+      </TooltipProvider>,
+    );
+
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /applied/i })).toBeInTheDocument();
+  });
+
+  it("collapses back to the label on blur when the input is empty", async () => {
+    const user = userEvent.setup();
+    const onSearchChange = vi.fn();
+    renderColumn({
+      searchEnabled: true,
+      searchValue: "",
+      onSearchChange,
+    });
+
+    await user.click(screen.getByRole("button", { name: /applied/i }));
+    expect(screen.getByRole("textbox")).toBeInTheDocument();
+
+    await user.tab();
+
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /applied/i })).toBeInTheDocument();
+  });
+
+  it("keeps the input visible on blur when the value is non-empty", async () => {
+    const user = userEvent.setup();
+    const onSearchChange = vi.fn();
+    renderColumn({
+      searchEnabled: true,
+      searchValue: "Linear",
+      onSearchChange,
+    });
+
+    const input = screen.getByRole("textbox");
+    await user.click(input);
+    await user.tab();
+
+    expect(screen.getByRole("textbox")).toBeInTheDocument();
+  });
+
+  it("clears the value and exits search mode when Escape is pressed", async () => {
+    const user = userEvent.setup();
+    const onSearchChange = vi.fn();
+    renderColumn({
+      searchEnabled: true,
+      searchValue: "Linear",
+      onSearchChange,
+    });
+
+    const input = screen.getByRole("textbox");
+    await user.click(input);
+    await user.keyboard("{Escape}");
+
+    expect(onSearchChange).toHaveBeenCalledWith("");
+  });
+
+  it("renders the footer below the cards when provided", () => {
+    renderColumn({
+      footer: <span>5 older applications hidden</span>,
+    });
+
+    expect(
+      screen.getByText("5 older applications hidden"),
+    ).toBeInTheDocument();
   });
 });

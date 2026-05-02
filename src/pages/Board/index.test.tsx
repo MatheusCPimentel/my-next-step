@@ -58,14 +58,83 @@ describe("Board (page)", () => {
     ).toBeTruthy();
   });
 
-  it("renders the Applied jobs from the mock data in the document", () => {
+  it("renders the recent (within 14 days) Applied jobs from the mock data in the document", () => {
     renderBoard();
 
-    const appliedJobs = INITIAL_JOBS.filter(
-      (j) => j.status === "applied" && !j.rejection,
+    const recentApplied = INITIAL_JOBS.filter(
+      (j) =>
+        j.status === "applied" &&
+        !j.rejection &&
+        Date.now() - new Date(j.createdAt).getTime() < 14 * 86_400_000,
     );
-    expect(appliedJobs.length).toBeGreaterThan(0);
-    for (const job of appliedJobs) {
+    expect(recentApplied.length).toBeGreaterThan(0);
+    for (const job of recentApplied) {
+      expect(screen.getByText(job.company)).toBeInTheDocument();
+    }
+  });
+
+  it("hides Applied jobs older than 14 days from the column", () => {
+    renderBoard();
+
+    const olderApplied = INITIAL_JOBS.filter(
+      (j) =>
+        j.status === "applied" &&
+        !j.rejection &&
+        Date.now() - new Date(j.createdAt).getTime() >= 14 * 86_400_000,
+    );
+    expect(olderApplied.length).toBeGreaterThan(0);
+    for (const job of olderApplied) {
+      expect(screen.queryByText(job.company)).not.toBeInTheDocument();
+    }
+  });
+
+  it("renders the older-applications-hidden footer when Applied has older jobs", () => {
+    renderBoard();
+
+    const olderCount = INITIAL_JOBS.filter(
+      (j) =>
+        j.status === "applied" &&
+        !j.rejection &&
+        Date.now() - new Date(j.createdAt).getTime() >= 14 * 86_400_000,
+    ).length;
+    expect(olderCount).toBeGreaterThan(0);
+    expect(
+      screen.getByText(
+        new RegExp(`${olderCount} older applications? hidden`, "i"),
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("filters Applied jobs by company when typing in the search input", async () => {
+    const user = userEvent.setup();
+    renderBoard();
+
+    const labelButton = screen.getByRole("button", { name: /^applied$/i });
+    await user.click(labelButton);
+
+    const input = screen.getByPlaceholderText(/type the company name/i);
+    await user.type(input, "Linear");
+
+    expect(screen.getByText("Linear")).toBeInTheDocument();
+  });
+
+  it("does not let Applied search hide jobs in Interviewing or Offer columns", async () => {
+    const user = userEvent.setup();
+    renderBoard();
+
+    const labelButton = screen.getByRole("button", { name: /^applied$/i });
+    await user.click(labelButton);
+
+    const input = screen.getByPlaceholderText(/type the company name/i);
+    await user.type(input, "zzznomatch");
+
+    const interviewingJobs = INITIAL_JOBS.filter(
+      (j) => j.status === "interviewing" && !j.rejection,
+    );
+    const offerJobs = INITIAL_JOBS.filter(
+      (j) => j.status === "offer" && !j.rejection,
+    );
+    for (const job of [...interviewingJobs, ...offerJobs]) {
       expect(screen.getByText(job.company)).toBeInTheDocument();
     }
   });

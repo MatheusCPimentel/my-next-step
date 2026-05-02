@@ -36,6 +36,15 @@ const EMPTY_MESSAGE_KEY: Record<JobStatus, string> = {
   offer: "board:empty.offer",
 };
 
+const APPLIED_RECENT_WINDOW_DAYS = 14;
+const APPLIED_RECENT_WINDOW_MS = APPLIED_RECENT_WINDOW_DAYS * 86_400_000;
+
+function isWithinAppliedWindow(job: Job): boolean {
+  return (
+    Date.now() - new Date(job.createdAt).getTime() < APPLIED_RECENT_WINDOW_MS
+  );
+}
+
 export function Board() {
   const { t } = useT("board");
   const [jobs, setJobs] = useState<Job[]>(INITIAL_JOBS);
@@ -45,6 +54,16 @@ export function Board() {
   const [hideApplied, setHideApplied] = useLocalStorageState<boolean>(
     "myNextStep.hideApplied",
     false,
+  );
+  const [appliedSearch, setAppliedSearch] = useState("");
+
+  const matchesAppliedSearch = useCallback(
+    (job: Job): boolean => {
+      const q = appliedSearch.trim().toLowerCase();
+      if (!q) return true;
+      return job.company.toLowerCase().includes(q);
+    },
+    [appliedSearch],
   );
 
   const visibleColumns = hideApplied
@@ -197,9 +216,20 @@ export function Board() {
         <div className="board-scroll flex-1 min-h-0 overflow-x-auto overflow-y-hidden px-6 pb-2">
           <div className="flex items-stretch gap-3 min-w-full w-fit h-full">
             {visibleColumns.map(({ status, labelKey }) => {
-              const columnJobs = jobs.filter(
+              const baseJobs = jobs.filter(
                 (j) => j.status === status && !j.rejection,
               );
+              const columnJobs =
+                status === "applied"
+                  ? baseJobs.filter(
+                      (j) =>
+                        isWithinAppliedWindow(j) && matchesAppliedSearch(j),
+                    )
+                  : baseJobs;
+              const olderHidden =
+                status === "applied"
+                  ? baseJobs.filter((j) => !isWithinAppliedWindow(j)).length
+                  : 0;
               return (
                 <BoardColumn
                   key={status}
@@ -209,6 +239,20 @@ export function Board() {
                   emptyMessage={t(EMPTY_MESSAGE_KEY[status] as ParseKeys)}
                   expand={hideApplied}
                   onJobClick={handleJobClick}
+                  searchEnabled={status === "applied"}
+                  searchValue={
+                    status === "applied" ? appliedSearch : undefined
+                  }
+                  onSearchChange={
+                    status === "applied" ? setAppliedSearch : undefined
+                  }
+                  footer={
+                    status === "applied" && olderHidden > 0 ? (
+                      <span className="text-xs text-muted">
+                        {t("applied.olderHidden", { count: olderHidden })}
+                      </span>
+                    ) : undefined
+                  }
                 />
               );
             })}
