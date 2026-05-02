@@ -16,6 +16,7 @@ interface UseBoardDndArgs {
   jobs: Job[];
   setJobs: Dispatch<SetStateAction<Job[]>>;
   onDiscard: (job: Job) => void;
+  onPipelineSetupNeeded?: (job: Job) => void;
 }
 
 const STATUS_VALUES = new Set<JobStatus>(BOARD_COLUMNS.map((c) => c.status));
@@ -35,7 +36,12 @@ function resolveOverStatus(over: Over | null, jobs: Job[]): JobStatus | null {
   return job ? job.status : null;
 }
 
-export function useBoardDnd({ jobs, setJobs, onDiscard }: UseBoardDndArgs) {
+export function useBoardDnd({
+  jobs,
+  setJobs,
+  onDiscard,
+  onPipelineSetupNeeded,
+}: UseBoardDndArgs) {
   const [activeJobId, setActiveJobId] = useState<string | null>(null);
   const [overColumnStatus, setOverColumnStatus] = useState<JobStatus | null>(
     null,
@@ -127,16 +133,36 @@ export function useBoardDnd({ jobs, setJobs, onDiscard }: UseBoardDndArgs) {
         return;
       }
 
+      if (
+        targetStatus === "interviewing" &&
+        activeJob.status === "applied" &&
+        activeJob.pipeline.length === 0
+      ) {
+        onPipelineSetupNeeded?.(activeJob);
+        reset();
+        return;
+      }
+
+      const newCurrentStageId =
+        targetStatus === "interviewing" && activeJob.pipeline.length > 0
+          ? (activeJob.pipeline.find((s) => !s.completedAt)?.id ?? null)
+          : activeJob.currentStageId;
+
       setJobs((prev) =>
         prev.map((j) =>
           j.id === activeId
-            ? { ...j, status: targetStatus, updatedAt: new Date().toISOString() }
+            ? {
+                ...j,
+                status: targetStatus,
+                currentStageId: newCurrentStageId,
+                updatedAt: new Date().toISOString(),
+              }
             : j,
         ),
       );
       reset();
     },
-    [jobs, discardOver, onDiscard, setJobs],
+    [jobs, discardOver, onDiscard, onPipelineSetupNeeded, setJobs],
   );
 
   const handleDragCancel = useCallback(() => {

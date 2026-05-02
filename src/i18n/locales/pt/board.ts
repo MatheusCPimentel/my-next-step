@@ -67,6 +67,12 @@ export default {
     categoryAriaLabel: "Categoria",
     noCategory: "Sem categoria",
   },
+  pipelineSetup: {
+    title: "Configure o pipeline para {{company}}",
+    description:
+      "Adicione as etapas que esta empresa promove. A primeira etapa será sua etapa atual.",
+    confirm: "Iniciar entrevistas",
+  },
   jobView: {
     myFit: "Meu encaixe",
     job: "Vaga",

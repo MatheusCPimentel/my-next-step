@@ -58,12 +58,14 @@ function dragEndEvent(
 interface UseHarnessArgs {
   initialJobs: Job[];
   onDiscard?: (job: Job) => void;
+  onPipelineSetupNeeded?: (job: Job) => void;
   setJobsSpy?: Mock<(updater: SetStateAction<Job[]>) => void>;
 }
 
 function useHarness({
   initialJobs,
   onDiscard = vi.fn(),
+  onPipelineSetupNeeded,
   setJobsSpy,
 }: UseHarnessArgs) {
   const [jobs, setJobs] = useState<Job[]>(initialJobs);
@@ -75,6 +77,7 @@ function useHarness({
     jobs,
     setJobs: wrappedSetJobs,
     onDiscard,
+    onPipelineSetupNeeded,
   });
   return { jobs, ...dnd };
 }
@@ -105,7 +108,12 @@ describe("useBoardDnd", () => {
   describe("handleDragEnd — cross-column move", () => {
     it("updates job.status and updatedAt when dropped on a different status column", () => {
       const initialJobs = [
-        makeJob({ id: "j1", status: "applied" }),
+        makeJob({
+          id: "j1",
+          status: "applied",
+          pipeline: [{ id: "s1", name: "Recruiter call" }],
+          currentStageId: "s1",
+        }),
         makeJob({ id: "j2", status: "interviewing" }),
       ];
       const { result } = renderHook(() => useHarness({ initialJobs }));
@@ -129,7 +137,13 @@ describe("useBoardDnd", () => {
     it("updates updatedAt to a newer ISO timestamp on cross-column move", () => {
       const oldStamp = "2026-04-01T00:00:00.000Z";
       const initialJobs = [
-        makeJob({ id: "j1", status: "applied", updatedAt: oldStamp }),
+        makeJob({
+          id: "j1",
+          status: "applied",
+          pipeline: [{ id: "s1", name: "Recruiter call" }],
+          currentStageId: "s1",
+          updatedAt: oldStamp,
+        }),
       ];
       const { result } = renderHook(() => useHarness({ initialJobs }));
 
@@ -152,7 +166,14 @@ describe("useBoardDnd", () => {
     });
 
     it("resolves over status from over.id when over.data.current is missing (empty column drop)", () => {
-      const initialJobs = [makeJob({ id: "j1", status: "applied" })];
+      const initialJobs = [
+        makeJob({
+          id: "j1",
+          status: "applied",
+          pipeline: [{ id: "s1", name: "Recruiter call" }],
+          currentStageId: "s1",
+        }),
+      ];
       const { result } = renderHook(() => useHarness({ initialJobs }));
 
       act(() => {
@@ -167,6 +188,135 @@ describe("useBoardDnd", () => {
       expect(result.current.jobs.find((j) => j.id === "j1")!.status).toBe(
         "interviewing",
       );
+    });
+  });
+
+  describe("handleDragEnd — applied to interviewing pipeline routing", () => {
+    it("calls onPipelineSetupNeeded and skips setJobs when pipeline is empty", () => {
+      const onPipelineSetupNeeded = vi.fn();
+      const setJobsSpy = vi.fn();
+      const initialJobs = [
+        makeJob({ id: "j1", status: "applied", pipeline: [] }),
+      ];
+      const { result } = renderHook(() =>
+        useHarness({ initialJobs, onPipelineSetupNeeded, setJobsSpy }),
+      );
+
+      act(() => {
+        result.current.handleDragStart(dragStartEvent("j1", "applied"));
+      });
+      act(() => {
+        result.current.handleDragEnd(
+          dragEndEvent("j1", "applied", "interviewing", {
+            type: "column",
+            status: "interviewing",
+          }),
+        );
+      });
+
+      expect(onPipelineSetupNeeded).toHaveBeenCalledTimes(1);
+      expect((onPipelineSetupNeeded.mock.calls[0][0] as Job).id).toBe("j1");
+      expect(setJobsSpy).not.toHaveBeenCalled();
+    });
+
+    it("sets currentStageId to the first incomplete stage when pipeline is non-empty", () => {
+      const initialJobs = [
+        makeJob({
+          id: "j1",
+          status: "applied",
+          pipeline: [
+            {
+              id: "s1",
+              name: "Recruiter call",
+              completedAt: "2026-04-15T12:00:00.000Z",
+            },
+            { id: "s2", name: "Technical" },
+            { id: "s3", name: "Behavioral" },
+          ],
+          currentStageId: null,
+        }),
+      ];
+      const { result } = renderHook(() => useHarness({ initialJobs }));
+
+      act(() => {
+        result.current.handleDragStart(dragStartEvent("j1", "applied"));
+      });
+      act(() => {
+        result.current.handleDragEnd(
+          dragEndEvent("j1", "applied", "interviewing", {
+            type: "column",
+            status: "interviewing",
+          }),
+        );
+      });
+
+      const moved = result.current.jobs.find((j) => j.id === "j1")!;
+      expect(moved.status).toBe("interviewing");
+      expect(moved.currentStageId).toBe("s2");
+    });
+  });
+
+  describe("handleDragEnd — currentStageId preservation", () => {
+    it("preserves currentStageId when moving from interviewing to applied", () => {
+      const initialJobs = [
+        makeJob({
+          id: "j1",
+          status: "interviewing",
+          pipeline: [
+            { id: "s1", name: "Recruiter call" },
+            { id: "s2", name: "Technical" },
+          ],
+          currentStageId: "s2",
+        }),
+      ];
+      const { result } = renderHook(() => useHarness({ initialJobs }));
+
+      act(() => {
+        result.current.handleDragStart(dragStartEvent("j1", "interviewing"));
+      });
+      act(() => {
+        result.current.handleDragEnd(
+          dragEndEvent("j1", "interviewing", "applied", {
+            type: "column",
+            status: "applied",
+          }),
+        );
+      });
+
+      const moved = result.current.jobs.find((j) => j.id === "j1")!;
+      expect(moved.status).toBe("applied");
+      expect(moved.currentStageId).toBe("s2");
+    });
+
+    it("preserves currentStageId when moving from interviewing to offer", () => {
+      const initialJobs = [
+        makeJob({
+          id: "j1",
+          status: "interviewing",
+          pipeline: [
+            { id: "s1", name: "Recruiter call" },
+            { id: "s2", name: "Technical" },
+          ],
+          currentStageId: "s2",
+        }),
+      ];
+      const { result } = renderHook(() => useHarness({ initialJobs }));
+
+      act(() => {
+        result.current.handleDragStart(dragStartEvent("j1", "interviewing"));
+      });
+      act(() => {
+        result.current.handleDragEnd(
+          dragEndEvent("j1", "interviewing", "offer", {
+            type: "column",
+            status: "offer",
+          }),
+        );
+      });
+
+      const moved = result.current.jobs.find((j) => j.id === "j1")!;
+      expect(moved.status).toBe("offer");
+      expect(moved.currentStageId).toBe("s2");
     });
   });
 

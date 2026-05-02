@@ -66,6 +66,12 @@ export default {
     categoryAriaLabel: "Category",
     noCategory: "No category",
   },
+  pipelineSetup: {
+    title: "Set up the interview pipeline for {{company}}",
+    description:
+      "Add the stages this company runs you through. The first stage becomes your current stage.",
+    confirm: "Start interviewing",
+  },
   jobView: {
     myFit: "My fit",
     job: "Job",

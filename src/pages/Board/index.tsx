@@ -6,9 +6,10 @@ import { BoardColumn } from "@/pages/Board/components/BoardColumn";
 import { JobCard } from "@/pages/Board/components/JobCard";
 import { DiscardZone } from "@/pages/Board/components/DiscardZone";
 import { DiscardDialog } from "@/pages/Board/components/DiscardDialog";
+import { PipelineSetupModal } from "@/pages/Board/components/PipelineSetupModal";
 import { JobDialog } from "@/components/JobDialog";
 import { INITIAL_JOBS } from "@/pages/Board/mockData";
-import { BOARD_COLUMNS, type Job } from "@/pages/Board/types";
+import { BOARD_COLUMNS, type Job, type PipelineStage } from "@/pages/Board/types";
 import { useBoardDnd } from "@/pages/Board/useBoardDnd";
 import { useT } from "@/i18n/hooks";
 
@@ -21,6 +22,7 @@ export function Board() {
   const { t } = useT("board");
   const [jobs, setJobs] = useState<Job[]>(INITIAL_JOBS);
   const [pendingDiscardJob, setPendingDiscardJob] = useState<Job | null>(null);
+  const [pipelineSetupJob, setPipelineSetupJob] = useState<Job | null>(null);
   const [dialog, setDialog] = useState<DialogState>({ kind: "closed" });
 
   const {
@@ -35,7 +37,30 @@ export function Board() {
     jobs,
     setJobs,
     onDiscard: (job) => setPendingDiscardJob(job),
+    onPipelineSetupNeeded: (job) => setPipelineSetupJob(job),
   });
+
+  const handlePipelineSetupConfirm = useCallback(
+    (pipeline: PipelineStage[], currentStageId: string | null) => {
+      const target = pipelineSetupJob;
+      if (!target) return;
+      setJobs((prev) =>
+        prev.map((j) =>
+          j.id === target.id
+            ? {
+                ...j,
+                status: "interviewing",
+                pipeline,
+                currentStageId,
+                updatedAt: new Date().toISOString(),
+              }
+            : j,
+        ),
+      );
+      setPipelineSetupJob(null);
+    },
+    [pipelineSetupJob],
+  );
 
   const handleConfirmDiscard = useCallback(() => {
     if (pendingDiscardJob) {
@@ -147,6 +172,11 @@ export function Board() {
         jobCompany={pendingDiscardJob?.title ?? ""}
         stages={discardStages}
         onConfirm={handleConfirmDiscard}
+      />
+      <PipelineSetupModal
+        job={pipelineSetupJob}
+        onConfirm={handlePipelineSetupConfirm}
+        onCancel={() => setPipelineSetupJob(null)}
       />
       <JobDialog
         mode={dialog.kind === "create" ? "create" : "view"}
