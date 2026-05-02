@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { format } from "date-fns";
+import { format, isAfter } from "date-fns";
 import { Pencil } from "lucide-react";
 import {
   Popover,
@@ -13,6 +13,7 @@ type HistoryDateEditorProps = {
   date: string;
   onChange: (iso: string) => void;
   triggerLabel?: string;
+  disableFutureDates?: boolean;
 };
 
 function toIsoNoonUTCFromDate(d: Date): string {
@@ -36,13 +37,19 @@ function toYMD(iso: string): string {
 
 function useIsDesktop(): boolean {
   const [isDesktop, setIsDesktop] = useState(() => {
-    if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+    if (
+      typeof window === "undefined" ||
+      typeof window.matchMedia !== "function"
+    ) {
       return true;
     }
     return window.matchMedia("(min-width: 768px)").matches;
   });
   useEffect(() => {
-    if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+    if (
+      typeof window === "undefined" ||
+      typeof window.matchMedia !== "function"
+    ) {
       return;
     }
     const mq = window.matchMedia("(min-width: 768px)");
@@ -57,6 +64,7 @@ export function HistoryDateEditor({
   date,
   onChange,
   triggerLabel,
+  disableFutureDates = false,
 }: HistoryDateEditorProps) {
   const { t } = useT();
   const [editing, setEditing] = useState(false);
@@ -143,6 +151,9 @@ export function HistoryDateEditor({
               mode="single"
               selected={new Date(date)}
               onSelect={handlePick}
+              disabled={(date) =>
+                disableFutureDates && isAfter(date, new Date())
+              }
             />
           </PopoverContent>
         </Popover>

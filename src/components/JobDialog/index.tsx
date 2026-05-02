@@ -184,9 +184,7 @@ function SkillBar({ skill }: { skill: SkillBreakdown }) {
           style={{ width: `${skill.score}%` }}
         />
       </div>
-      <span
-        className={`w-10 text-right text-sm tabular-nums ${tone.text}`}
-      >
+      <span className={`w-10 text-right text-sm tabular-nums ${tone.text}`}>
         {skill.score}%
       </span>
     </div>
@@ -311,7 +309,10 @@ function ViewToggle({
                   {seg.label}
                 </span>
               </TooltipTrigger>
-              <TooltipContent sideOffset={8} className="max-w-[220px] text-center">
+              <TooltipContent
+                sideOffset={8}
+                className="max-w-[220px] text-center"
+              >
                 <p>{seg.disabledReason}</p>
               </TooltipContent>
             </Tooltip>
@@ -354,12 +355,12 @@ function HistoryTimeline({
     );
 
   return (
-    <div className="flex flex-col min-h-[540px] mt-2">
+    <div className="flex flex-col min-h-[540px] mt-5">
       <SectionLabel as="label">{t("jobDialog.fields.history")}</SectionLabel>
-      <ol className="relative pl-7">
+      <ol className="relative">
         <span
           aria-hidden
-          className="absolute left-[11px] top-2 bottom-2 w-px bg-border"
+          className="absolute left-[11px] top-4 bottom-3 w-px bg-border"
         />
         {sorted.map(({ entry, storedIndex }, i) => {
           const upper =
@@ -373,11 +374,11 @@ function HistoryTimeline({
           return (
             <li
               key={`${entry.stage}-${entry.date}`}
-              className="relative flex items-start gap-3 py-3"
+              className="relative flex items-start gap-3 py-3 pl-8"
             >
               <span
                 aria-hidden
-                className={`absolute left-[5px] top-3 w-3 h-3 rounded-full ring-4 ring-surface ${i === 0 ? "bg-purple" : "bg-muted/40"}`}
+                className={`absolute left-[5px] top-4 w-3 h-3 rounded-full ring-4 ring-surface ${i === 0 ? "bg-purple" : "bg-muted/90"}`}
               />
               <div className="flex flex-1 justify-between items-start gap-3">
                 <div className="flex flex-col">
@@ -394,6 +395,7 @@ function HistoryTimeline({
                     date={entry.date}
                     onChange={(iso) => onDateChange(storedIndex, iso)}
                     triggerLabel={t("board:jobView.editDate")}
+                    disableFutureDates
                   />
                 </div>
               </div>
@@ -648,10 +650,7 @@ export function JobDialog(props: JobDialogProps) {
           )}
 
           {effectiveView === "history" && hasHistory && (
-            <HistoryTimeline
-              job={job}
-              onDateChange={handleHistoryDateChange}
-            />
+            <HistoryTimeline job={job} onDateChange={handleHistoryDateChange} />
           )}
 
           {effectiveView === "job" && (
