@@ -2,7 +2,14 @@ import { useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { ChevronDown, ExternalLink } from "lucide-react";
+import {
+  CheckCircle2,
+  ChevronDown,
+  ExternalLink,
+  MoreVertical,
+  X,
+} from "lucide-react";
+import { format } from "date-fns";
 import {
   Dialog,
   DialogContent,
@@ -11,6 +18,17 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
@@ -21,7 +39,6 @@ import { AIVerdictCard } from "@/components/AIVerdictCard";
 import { HistoryDateEditor } from "@/components/JobDialog/components/HistoryDateEditor";
 import { useT } from "@/i18n/hooks";
 import { genId } from "@/lib/utils";
-import { fitScoreClasses } from "@/lib/fitScore";
 import type {
   Job,
   JobMatch,
@@ -90,15 +107,14 @@ function defaultsFromJob(job?: Job): FormValues {
 function fitTone(score: number): {
   text: string;
   bar: string;
-  pillBg: string;
 } {
   if (score >= 70) {
-    return { text: "text-teal", bar: "bg-teal", pillBg: "bg-teal/15" };
+    return { text: "text-teal", bar: "bg-teal" };
   }
   if (score >= 40) {
-    return { text: "text-amber", bar: "bg-amber", pillBg: "bg-amber/15" };
+    return { text: "text-amber", bar: "bg-amber" };
   }
-  return { text: "text-coral", bar: "bg-coral", pillBg: "bg-coral/15" };
+  return { text: "text-coral", bar: "bg-coral" };
 }
 
 const SIGNAL_DOT_CLASS: Record<SignalType, string> = {
@@ -177,15 +193,25 @@ function SkillBar({ skill }: { skill: SkillBreakdown }) {
   );
 }
 
+const SKILL_PREVIEW_LIMIT = 5;
+
 function SkillSection({
   label,
   skills,
+  showMoreLabel,
+  showLessLabel,
 }: {
   label: string;
   skills: SkillBreakdown[];
+  showMoreLabel: (hidden: number) => string;
+  showLessLabel: string;
 }) {
   const [open, setOpen] = useState(true);
+  const [showAll, setShowAll] = useState(false);
   if (skills.length === 0) return null;
+  const sorted = [...skills].sort((a, b) => b.score - a.score);
+  const visible = showAll ? sorted : sorted.slice(0, SKILL_PREVIEW_LIMIT);
+  const hidden = sorted.length - SKILL_PREVIEW_LIMIT;
   return (
     <div className="flex flex-col gap-2">
       <button
@@ -202,9 +228,18 @@ function SkillSection({
       </button>
       {open && (
         <div className="flex flex-col gap-2 pt-1">
-          {skills.map((s) => (
+          {visible.map((s) => (
             <SkillBar key={s.name} skill={s} />
           ))}
+          {hidden > 0 && (
+            <button
+              type="button"
+              onClick={() => setShowAll((v) => !v)}
+              className="self-start text-xs text-purple-soft hover:text-purple-mid transition-colors"
+            >
+              {showAll ? showLessLabel : showMoreLabel(hidden)}
+            </button>
+          )}
         </div>
       )}
     </div>
@@ -230,63 +265,148 @@ function MetricCard({
   );
 }
 
-function JobFitToggle({
+type ViewState = "job" | "myFit" | "history";
+
+interface ViewSegment {
+  value: ViewState;
+  label: string;
+  disabled?: boolean;
+  disabledReason?: string;
+}
+
+function ViewToggle({
   active,
   onChange,
-  jobLabel,
-  myFitLabel,
+  segments,
 }: {
-  active: boolean;
-  onChange: (next: boolean) => void;
-  jobLabel: string;
-  myFitLabel: string;
+  active: ViewState;
+  onChange: (next: ViewState) => void;
+  segments: ViewSegment[];
 }) {
   return (
     <div
-      role="switch"
-      aria-checked={active}
+      role="tablist"
       className="inline-flex items-center bg-overlay border border-border rounded-full p-0.5 text-xs font-medium"
     >
-      <button
-        type="button"
-        onClick={() => onChange(false)}
-        aria-pressed={!active}
-        className={`px-3 py-1 rounded-full transition-colors ${
-          !active ? "bg-purple text-primary" : "text-muted hover:text-secondary"
-        }`}
-      >
-        {jobLabel}
-      </button>
-      <button
-        type="button"
-        onClick={() => onChange(true)}
-        aria-pressed={active}
-        className={`px-3 py-1 rounded-full transition-colors ${
-          active ? "bg-purple text-primary" : "text-muted hover:text-secondary"
-        }`}
-      >
-        {myFitLabel}
-      </button>
+      {segments.map((seg) => {
+        const isActive = active === seg.value;
+        const baseClass = `px-3 py-1 rounded-full transition-colors ${
+          isActive
+            ? "bg-purple text-primary"
+            : seg.disabled
+              ? "text-muted/60 cursor-not-allowed"
+              : "text-muted hover:text-secondary"
+        }`;
+        if (seg.disabled && seg.disabledReason) {
+          return (
+            <Tooltip key={seg.value}>
+              <TooltipTrigger asChild>
+                <span
+                  role="tab"
+                  aria-selected={isActive}
+                  aria-disabled
+                  tabIndex={0}
+                  className={`${baseClass} inline-flex items-center`}
+                >
+                  {seg.label}
+                </span>
+              </TooltipTrigger>
+              <TooltipContent sideOffset={8} className="max-w-[220px] text-center">
+                <p>{seg.disabledReason}</p>
+              </TooltipContent>
+            </Tooltip>
+          );
+        }
+        return (
+          <button
+            key={seg.value}
+            type="button"
+            role="tab"
+            aria-selected={isActive}
+            onClick={() => onChange(seg.value)}
+            className={baseClass}
+          >
+            {seg.label}
+          </button>
+        );
+      })}
     </div>
-  );
-}
-
-function FitPill({ score }: { score: number }) {
-  const fit = fitScoreClasses(score);
-  const { t } = useT("board");
-  return (
-    <span
-      className={`inline-flex items-center gap-1 border text-[10px] font-medium px-1.5 py-0.5 rounded-full ${fit.pillTint}`}
-    >
-      <span className={`w-1.5 h-1.5 rounded-full animate-pulse ${fit.dot}`} />
-      {score}
-      {t("jobCard.fitSuffix")}
-    </span>
   );
 }
 
 function EmptyValue({ label }: { label: string }) {
   return <p className="text-sm text-muted italic">{label}</p>;
+}
+
+function HistoryTimeline({
+  job,
+  onDateChange,
+}: {
+  job: Job;
+  onDateChange: (storedIndex: number, iso: string) => void;
+}) {
+  const { t } = useT(["common", "board"]);
+  const sorted = job.stageHistory
+    .map((entry, storedIndex) => ({ entry, storedIndex }))
+    .sort(
+      (a, b) =>
+        new Date(b.entry.date).getTime() - new Date(a.entry.date).getTime(),
+    );
+
+  return (
+    <div className="flex flex-col min-h-[540px] mt-2">
+      <SectionLabel as="label">{t("jobDialog.fields.history")}</SectionLabel>
+      <ol className="relative pl-7">
+        <span
+          aria-hidden
+          className="absolute left-[11px] top-2 bottom-2 w-px bg-border"
+        />
+        {sorted.map(({ entry, storedIndex }, i) => {
+          const upper =
+            i === 0 ? Date.now() : new Date(sorted[i - 1].entry.date).getTime();
+          const lower = new Date(entry.date).getTime();
+          const days = Math.max(0, Math.floor((upper - lower) / 86400000));
+          const timeLabel =
+            days === 0
+              ? t("board:jobView.lessThanADayInStage")
+              : t("board:jobView.daysInStage", { count: days });
+          return (
+            <li
+              key={`${entry.stage}-${entry.date}`}
+              className="relative flex items-start gap-3 py-3"
+            >
+              <span
+                aria-hidden
+                className={`absolute left-[5px] top-3 w-3 h-3 rounded-full ring-4 ring-surface ${i === 0 ? "bg-purple" : "bg-muted/40"}`}
+              />
+              <div className="flex flex-1 justify-between items-start gap-3">
+                <div className="flex flex-col">
+                  <span className="text-sm text-primary font-medium">
+                    {entry.stage}
+                  </span>
+                  <span className="text-xs text-muted">{timeLabel}</span>
+                </div>
+                <div className="flex flex-col items-end">
+                  <span className="text-sm text-muted">
+                    {format(new Date(entry.date), "MMM d, yyyy")}
+                  </span>
+                  <HistoryDateEditor
+                    date={entry.date}
+                    onChange={(iso) => onDateChange(storedIndex, iso)}
+                    triggerLabel={t("board:jobView.editDate")}
+                  />
+                </div>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+      <div className="mt-auto pt-6 pb-2 flex flex-col items-center gap-2 text-muted">
+        <CheckCircle2 size={18} />
+        <p className="text-xs">{t("board:jobView.noMoreHistory")}</p>
+      </div>
+    </div>
+  );
 }
 
 export function JobDialog(props: JobDialogProps) {
@@ -296,7 +416,7 @@ export function JobDialog(props: JobDialogProps) {
   const [internalMode, setInternalMode] = useState<Mode>(mode);
   const [prevOpen, setPrevOpen] = useState(open);
   const [prevInternalMode, setPrevInternalMode] = useState<Mode>(mode);
-  const [showMyFit, setShowMyFit] = useState(false);
+  const [view, setView] = useState<ViewState>("job");
 
   const schema = useMemo(() => makeJobSchema(t), [t]);
 
@@ -317,7 +437,7 @@ export function JobDialog(props: JobDialogProps) {
       setInternalMode(mode);
       setPrevInternalMode(mode);
       reset(defaultsFromJob(job));
-      setShowMyFit(false);
+      setView("job");
     }
   }
 
@@ -381,57 +501,95 @@ export function JobDialog(props: JobDialogProps) {
   const errorText = "text-red-500 text-xs";
 
   if (internalMode === "view" && job) {
-    const fitScore = jobMatch?.fitScore;
     const requiredBreakdown =
       jobMatch?.skillBreakdown.filter((s) => s.required) ?? [];
     const niceBreakdown =
       jobMatch?.skillBreakdown.filter((s) => !s.required) ?? [];
     const verdictTitle = t("board:jobView.aiVerdict");
     const noInfo = t("board:jobView.noInformation");
-    const detailsVerdict = job.matchVerdict?.trim() ? job.matchVerdict : noInfo;
-    const myFitVerdict = jobMatch?.verdict?.trim() ? jobMatch.verdict : noInfo;
+    const hasJobVerdict = !!job.matchVerdict?.trim();
+    const hasMyFitVerdict = !!jobMatch?.verdict?.trim();
+    const hasHistory = job.stageHistory.length > 0;
+    const segments: ViewSegment[] = [
+      { value: "job", label: t("board:jobView.job") },
+      {
+        value: "myFit",
+        label: t("board:jobView.myFit"),
+        disabled: !jobMatch,
+        disabledReason: !jobMatch
+          ? t("board:jobView.myFitDisabledTooltip")
+          : undefined,
+      },
+    ];
+    if (hasHistory) {
+      segments.push({ value: "history", label: t("board:jobView.history") });
+    }
+    const effectiveView: ViewState =
+      view === "myFit" && !jobMatch
+        ? "job"
+        : view === "history" && !hasHistory
+          ? "job"
+          : view;
+    const showMoreLabel = (count: number) =>
+      t("board:jobView.showMore", { count });
+    const showLessLabel = t("board:jobView.showLess");
 
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="max-w-3xl sm:max-w-3xl max-h-[90dvh] overflow-y-auto pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <DialogContent
+          showCloseButton={false}
+          className="max-w-3xl sm:max-w-3xl min-h-[640px] max-h-[90dvh] overflow-y-auto pb-[max(1rem,env(safe-area-inset-bottom))]"
+        >
           <DialogHeader className="sr-only">
             <DialogTitle>{titleForMode("view")}</DialogTitle>
             <DialogDescription>{descriptionForMode("view")}</DialogDescription>
           </DialogHeader>
 
-          <div className="flex flex-col gap-4 pr-10">
+          <div className="flex items-center justify-between gap-4">
             <div className="flex flex-col min-w-0">
-              <h2 className="text-2xl font-medium text-primary">
+              <h2 className="text-2xl font-medium text-primary truncate">
                 {job.company}
               </h2>
-              <p className="text-sm text-muted">{job.title}</p>
+              <p className="text-sm text-muted truncate">{job.title}</p>
             </div>
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              {jobMatch ? (
-                <JobFitToggle
-                  active={showMyFit}
-                  onChange={setShowMyFit}
-                  jobLabel={t("board:jobView.job")}
-                  myFitLabel={t("board:jobView.myFit")}
+            <div className="flex items-center gap-2 shrink-0">
+              {segments.length > 1 && (
+                <ViewToggle
+                  active={effectiveView}
+                  onChange={setView}
+                  segments={segments}
                 />
-              ) : (
-                <span />
               )}
-              <div className="flex items-center gap-2 shrink-0">
-                {typeof fitScore === "number" && <FitPill score={fitScore} />}
-                {!showMyFit && (
-                  <Button
-                    size="sm"
-                    onClick={() => setInternalMode("edit")}
-                  >
-                    {t("buttons.edit")}
-                  </Button>
-                )}
-              </div>
+              {effectiveView === "job" && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button
+                      type="button"
+                      aria-label={t("board:jobView.moreOptionsAria")}
+                      className="w-8 h-8 inline-flex items-center justify-center rounded text-muted hover:text-primary hover:bg-overlay transition-colors bg-transparent border-0 cursor-pointer"
+                    >
+                      <MoreVertical size={16} />
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem onSelect={() => setInternalMode("edit")}>
+                      {t("buttons.edit")}
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
+              <button
+                type="button"
+                aria-label={t("board:jobView.closeAria")}
+                onClick={() => onOpenChange(false)}
+                className="w-8 h-8 inline-flex items-center justify-center rounded text-muted hover:text-primary hover:bg-overlay transition-colors bg-transparent border-0 cursor-pointer"
+              >
+                <X size={16} />
+              </button>
             </div>
           </div>
 
-          {showMyFit && jobMatch ? (
+          {effectiveView === "myFit" && jobMatch && (
             <div className="flex flex-col gap-4 mt-2">
               <div className="grid grid-cols-3 gap-3">
                 <MetricCard
@@ -451,7 +609,12 @@ export function JobDialog(props: JobDialogProps) {
                 />
               </div>
 
-              <AIVerdictCard title={verdictTitle} verdict={myFitVerdict} />
+              {hasMyFitVerdict && (
+                <AIVerdictCard
+                  title={verdictTitle}
+                  verdict={jobMatch.verdict}
+                />
+              )}
 
               {jobMatch.environmentBullets.length > 0 && (
                 <ViewCard label={t("board:jobView.environmentAssessment")}>
@@ -465,6 +628,8 @@ export function JobDialog(props: JobDialogProps) {
                     <SkillSection
                       label={t("board:jobView.requiredSkills")}
                       skills={requiredBreakdown}
+                      showMoreLabel={showMoreLabel}
+                      showLessLabel={showLessLabel}
                     />
                     {requiredBreakdown.length > 0 &&
                       niceBreakdown.length > 0 && (
@@ -473,14 +638,30 @@ export function JobDialog(props: JobDialogProps) {
                     <SkillSection
                       label={t("board:jobView.niceToHave")}
                       skills={niceBreakdown}
+                      showMoreLabel={showMoreLabel}
+                      showLessLabel={showLessLabel}
                     />
                   </div>
                 </ViewCard>
               )}
             </div>
-          ) : (
+          )}
+
+          {effectiveView === "history" && hasHistory && (
+            <HistoryTimeline
+              job={job}
+              onDateChange={handleHistoryDateChange}
+            />
+          )}
+
+          {effectiveView === "job" && (
             <div className="flex flex-col gap-4 mt-2">
-              <AIVerdictCard title={verdictTitle} verdict={detailsVerdict} />
+              {hasJobVerdict && (
+                <AIVerdictCard
+                  title={verdictTitle}
+                  verdict={job.matchVerdict!}
+                />
+              )}
 
               <ViewCard label={t("board:jobView.description")}>
                 {job.description?.trim() ? (
@@ -556,40 +737,6 @@ export function JobDialog(props: JobDialogProps) {
                   <EmptyValue label={noInfo} />
                 )}
               </ViewCard>
-            </div>
-          )}
-
-          {!showMyFit && job.stageHistory.length > 0 && (
-            <div className="border-t border-border mt-4 pt-4 flex flex-col gap-2">
-              <SectionLabel as="label">
-                {t("jobDialog.fields.history")}
-              </SectionLabel>
-              <ol className="flex flex-col divide-y divide-border">
-                {[...job.stageHistory]
-                  .sort(
-                    (a, b) =>
-                      new Date(a.date).getTime() - new Date(b.date).getTime(),
-                  )
-                  .map((entry) => {
-                    const storedIndex = job.stageHistory.indexOf(entry);
-                    return (
-                      <li
-                        key={`${entry.stage}-${entry.date}`}
-                        className="flex items-baseline justify-between gap-3 py-2"
-                      >
-                        <span className="text-sm text-primary">
-                          {entry.stage}
-                        </span>
-                        <HistoryDateEditor
-                          date={entry.date}
-                          onChange={(iso) =>
-                            handleHistoryDateChange(storedIndex, iso)
-                          }
-                        />
-                      </li>
-                    );
-                  })}
-              </ol>
             </div>
           )}
         </DialogContent>

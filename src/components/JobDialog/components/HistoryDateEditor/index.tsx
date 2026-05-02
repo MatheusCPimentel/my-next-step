@@ -12,6 +12,7 @@ import { useT } from "@/i18n/hooks";
 type HistoryDateEditorProps = {
   date: string;
   onChange: (iso: string) => void;
+  triggerLabel?: string;
 };
 
 function toIsoNoonUTCFromDate(d: Date): string {
@@ -52,11 +53,17 @@ function useIsDesktop(): boolean {
   return isDesktop;
 }
 
-export function HistoryDateEditor({ date, onChange }: HistoryDateEditorProps) {
+export function HistoryDateEditor({
+  date,
+  onChange,
+  triggerLabel,
+}: HistoryDateEditorProps) {
   const { t } = useT();
   const [editing, setEditing] = useState(false);
   const isDesktop = useIsDesktop();
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const textTriggerClass =
+    "text-xs text-purple-soft hover:text-purple-mid transition-colors bg-transparent border-0 p-0 cursor-pointer";
 
   useEffect(() => {
     if (editing && !isDesktop && inputRef.current) {
@@ -103,7 +110,7 @@ export function HistoryDateEditor({ date, onChange }: HistoryDateEditorProps) {
   if (isDesktop) {
     return (
       <span className="inline-flex items-center gap-2 text-sm text-muted">
-        <span>{formatted}</span>
+        {!triggerLabel && <span>{formatted}</span>}
         <Popover
           open={editing}
           onOpenChange={(o) => {
@@ -111,14 +118,25 @@ export function HistoryDateEditor({ date, onChange }: HistoryDateEditorProps) {
           }}
         >
           <PopoverTrigger asChild>
-            <button
-              type="button"
-              aria-label={t("jobDialog.historyDate.editAria")}
-              onClick={() => setEditing(true)}
-              className="text-muted hover:text-primary transition-colors inline-flex items-center"
-            >
-              <Pencil size={12} />
-            </button>
+            {triggerLabel ? (
+              <button
+                type="button"
+                aria-label={t("jobDialog.historyDate.editAria")}
+                onClick={() => setEditing(true)}
+                className={textTriggerClass}
+              >
+                {triggerLabel}
+              </button>
+            ) : (
+              <button
+                type="button"
+                aria-label={t("jobDialog.historyDate.editAria")}
+                onClick={() => setEditing(true)}
+                className="text-muted hover:text-primary transition-colors inline-flex items-center"
+              >
+                <Pencil size={12} />
+              </button>
+            )}
           </PopoverTrigger>
           <PopoverContent className="w-auto p-0" align="end">
             <Calendar
@@ -134,15 +152,26 @@ export function HistoryDateEditor({ date, onChange }: HistoryDateEditorProps) {
 
   return (
     <span className="inline-flex items-center gap-2 text-sm text-muted">
-      <span>{formatted}</span>
-      <button
-        type="button"
-        aria-label={t("jobDialog.historyDate.editAria")}
-        onClick={() => setEditing(true)}
-        className="text-muted hover:text-primary transition-colors inline-flex items-center"
-      >
-        <Pencil size={12} />
-      </button>
+      {!triggerLabel && <span>{formatted}</span>}
+      {triggerLabel ? (
+        <button
+          type="button"
+          aria-label={t("jobDialog.historyDate.editAria")}
+          onClick={() => setEditing(true)}
+          className={textTriggerClass}
+        >
+          {triggerLabel}
+        </button>
+      ) : (
+        <button
+          type="button"
+          aria-label={t("jobDialog.historyDate.editAria")}
+          onClick={() => setEditing(true)}
+          className="text-muted hover:text-primary transition-colors inline-flex items-center"
+        >
+          <Pencil size={12} />
+        </button>
+      )}
     </span>
   );
 }

@@ -65,6 +65,14 @@ export default {
   jobView: {
     myFit: "Meu encaixe",
     job: "Vaga",
+    history: "Histórico",
+    showMore_one: "Ver mais {{count}}",
+    showMore_other: "Ver mais {{count}}",
+    showLess: "Ver menos",
+    closeAria: "Fechar",
+    moreOptionsAria: "Mais opções",
+    myFitDisabledTooltip:
+      "Esta vaga não foi analisada pelo Job Match, então não há análise de encaixe disponível.",
     noInformation: "Nenhuma informação fornecida",
     aiVerdict: "Veredito da IA",
     description: "Descrição",
@@ -80,5 +88,10 @@ export default {
     environment: "Ambiente",
     environmentAssessment: "Avaliação do ambiente",
     skills: "Habilidades",
+    editDate: "Editar data",
+    daysInStage_one: "{{count}} dia nesta etapa",
+    daysInStage_other: "{{count}} dias nesta etapa",
+    lessThanADayInStage: "Menos de um dia nesta etapa",
+    noMoreHistory: "Sem mais histórico para mostrar",
   },
 } as const;

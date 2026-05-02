@@ -1,10 +1,21 @@
 import { describe, expect, it, vi, beforeAll, beforeEach, afterEach } from "vitest";
-import { useState } from "react";
-import { act, render, screen, within } from "@testing-library/react";
+import { useState, type ReactElement } from "react";
+import {
+  act,
+  render as rtlRender,
+  screen,
+  within,
+  type RenderResult,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import i18n from "@/i18n";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { JobDialog } from "@/components/JobDialog";
 import type { Job, JobMatch } from "@/pages/Board/types";
+
+function render(ui: ReactElement): RenderResult {
+  return rtlRender(<TooltipProvider>{ui}</TooltipProvider>);
+}
 
 beforeAll(async () => {
   if (!i18n.isInitialized) {
@@ -99,6 +110,11 @@ interface HarnessProps {
   jobMatch?: JobMatch;
   columnId?: string;
   onSubmit?: (job: Job) => void;
+}
+
+async function openEdit(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole("button", { name: /more options/i }));
+  await user.click(await screen.findByRole("menuitem", { name: /^edit$/i }));
 }
 
 function Harness({
@@ -280,10 +296,12 @@ describe("JobDialog", () => {
       expect(screen.getByText("Lead the platform team.")).toBeInTheDocument();
     });
 
-    it("shows an Edit button and no Save/Cancel buttons in the footer", () => {
+    it("shows a more-options trigger and no Save/Cancel buttons in the footer", () => {
       render(<Harness mode="view" job={makeJob()} />);
 
-      expect(screen.getByRole("button", { name: /^edit$/i })).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: /more options/i }),
+      ).toBeInTheDocument();
       expect(
         screen.queryByRole("button", { name: /^save$/i }),
       ).not.toBeInTheDocument();
@@ -304,7 +322,7 @@ describe("JobDialog", () => {
       });
       render(<Harness mode="view" job={job} />);
 
-      expect(screen.getByText(/^ai verdict$/i)).toBeInTheDocument();
+      expect(screen.queryByText(/^ai verdict$/i)).not.toBeInTheDocument();
       expect(screen.getByText(/^contract$/i)).toBeInTheDocument();
       expect(screen.getByText(/^salary$/i)).toBeInTheDocument();
       expect(screen.getByText(/^benefits$/i)).toBeInTheDocument();
@@ -317,7 +335,8 @@ describe("JobDialog", () => {
   });
 
   describe("stage history in view mode", () => {
-    it("renders each stage history entry with its label", () => {
+    it("renders each stage history entry with its label after switching to the History tab", async () => {
+      const user = userEvent.setup();
       const job = makeJob({
         stageHistory: [
           { stage: "Applied", date: "2026-04-01T10:00:00.000Z" },
@@ -327,20 +346,14 @@ describe("JobDialog", () => {
       });
       render(<Harness mode="view" job={job} />);
 
-      expect(screen.getByText(/^history$/i)).toBeInTheDocument();
+      await user.click(screen.getByRole("tab", { name: /^history$/i }));
+
       expect(screen.getByText("Applied")).toBeInTheDocument();
       expect(screen.getByText("HR Interview")).toBeInTheDocument();
       expect(screen.getByText("Tech Interview")).toBeInTheDocument();
     });
 
-    it("does not render the History section when stageHistory is empty", () => {
-      const job = makeJob({ stageHistory: [] });
-      render(<Harness mode="view" job={job} />);
-
-      expect(screen.queryByText(/^history$/i)).not.toBeInTheDocument();
-    });
-
-    it("does not render the History section in edit mode", async () => {
+    it("renders the 'No more history to show' empty-state copy when the History tab is active", async () => {
       const user = userEvent.setup();
       const job = makeJob({
         stageHistory: [
@@ -349,21 +362,46 @@ describe("JobDialog", () => {
       });
       render(<Harness mode="view" job={job} />);
 
-      await user.click(screen.getByRole("button", { name: /^edit$/i }));
+      await user.click(screen.getByRole("tab", { name: /^history$/i }));
 
-      expect(screen.queryByText(/^history$/i)).not.toBeInTheDocument();
+      expect(screen.getByText(/no more history to show/i)).toBeInTheDocument();
+    });
+
+    it("does not render the History tab when stageHistory is empty", () => {
+      const job = makeJob({ stageHistory: [] });
+      render(<Harness mode="view" job={job} />);
+
+      expect(
+        screen.queryByRole("tab", { name: /^history$/i }),
+      ).not.toBeInTheDocument();
+    });
+
+    it("does not render the History tab in edit mode", async () => {
+      const user = userEvent.setup();
+      const job = makeJob({
+        stageHistory: [
+          { stage: "Applied", date: "2026-04-01T10:00:00.000Z" },
+        ],
+      });
+      render(<Harness mode="view" job={job} />);
+
+      await openEdit(user);
+
+      expect(
+        screen.queryByRole("tab", { name: /^history$/i }),
+      ).not.toBeInTheDocument();
     });
   });
 
   describe("edit mode display via Edit button", () => {
-    it("reveals the editable form fields after clicking Edit", async () => {
+    it("reveals the editable form fields after picking Edit from the more-options menu", async () => {
       const user = userEvent.setup();
       render(<Harness mode="view" job={makeJob()} />);
 
       expect(screen.queryByPlaceholderText("Company name")).not.toBeInTheDocument();
       expect(screen.queryByPlaceholderText("Job title")).not.toBeInTheDocument();
 
-      await user.click(screen.getByRole("button", { name: /^edit$/i }));
+      await openEdit(user);
 
       expect(screen.getByPlaceholderText("Company name")).toBeInTheDocument();
       expect(screen.getByPlaceholderText("Job title")).toBeInTheDocument();
@@ -372,11 +410,11 @@ describe("JobDialog", () => {
       ).toBeInTheDocument();
     });
 
-    it("shows Cancel and Save in the footer (no Edit) after clicking Edit", async () => {
+    it("shows Cancel and Save in the footer (no more-options trigger) after entering edit mode", async () => {
       const user = userEvent.setup();
       render(<Harness mode="view" job={makeJob()} />);
 
-      await user.click(screen.getByRole("button", { name: /^edit$/i }));
+      await openEdit(user);
 
       expect(
         screen.getByRole("button", { name: /^cancel$/i }),
@@ -385,7 +423,7 @@ describe("JobDialog", () => {
         screen.getByRole("button", { name: /^save$/i }),
       ).toBeInTheDocument();
       expect(
-        screen.queryByRole("button", { name: /^edit$/i }),
+        screen.queryByRole("button", { name: /more options/i }),
       ).not.toBeInTheDocument();
     });
   });
@@ -419,7 +457,7 @@ describe("JobDialog", () => {
 
       render(<Wrapper />);
 
-      await user.click(screen.getByRole("button", { name: /^edit$/i }));
+      await openEdit(user);
 
       const titleInput = screen.getByPlaceholderText(
         "Job title",
@@ -432,7 +470,7 @@ describe("JobDialog", () => {
 
       expect(onOpenChange).not.toHaveBeenCalled();
       expect(
-        screen.getByRole("button", { name: /^edit$/i }),
+        screen.getByRole("button", { name: /more options/i }),
       ).toBeInTheDocument();
       expect(screen.getByText("Original Title")).toBeInTheDocument();
       expect(screen.queryByText("Edited Title")).not.toBeInTheDocument();
@@ -500,8 +538,8 @@ describe("JobDialog", () => {
 
       render(<Wrapper />);
 
-      // Open as view mode for job A — click Edit, modify title, save.
-      await user.click(screen.getByRole("button", { name: /^edit$/i }));
+      // Open as view mode for job A — pick Edit from the menu, modify title, save.
+      await openEdit(user);
       const titleInput = screen.getByPlaceholderText(
         "Job title",
       ) as HTMLInputElement;
@@ -522,8 +560,8 @@ describe("JobDialog", () => {
       expect(screen.queryByText("Job A Edited")).not.toBeInTheDocument();
       expect(screen.queryByText("Job A Title")).not.toBeInTheDocument();
 
-      // After clicking Edit, the input shows B's title.
-      await user.click(screen.getByRole("button", { name: /^edit$/i }));
+      // After picking Edit, the input shows B's title.
+      await openEdit(user);
       const reopenedInput = screen.getByPlaceholderText(
         "Job title",
       ) as HTMLInputElement;
@@ -552,7 +590,7 @@ describe("JobDialog", () => {
         />,
       );
 
-      await user.click(screen.getByRole("button", { name: /^edit$/i }));
+      await openEdit(user);
 
       const titleInput = screen.getByPlaceholderText(
         "Job title",
@@ -650,6 +688,7 @@ describe("JobDialog", () => {
         />,
       );
 
+      await user.click(screen.getByRole("tab", { name: /^history$/i }));
       await user.click(screen.getByRole("button", { name: /edit date/i }));
       const grid = await screen.findByRole("grid");
       await user.click(
@@ -666,10 +705,10 @@ describe("JobDialog", () => {
       );
     });
 
-    it("renders history entries sorted ascending by date and updates the original stored index when the first row is edited", async () => {
+    it("renders history entries sorted descending by date and updates the original stored index when the first row is edited", async () => {
       const user = userEvent.setup();
       const onJobUpdate = vi.fn();
-      // Stored order is reversed: later date first, earlier date second.
+      // Stored order: newer date first, older date second.
       const job = makeJob({
         stageHistory: [
           { stage: "HR Interview", date: "2026-04-25T12:00:00.000Z" },
@@ -688,12 +727,15 @@ describe("JobDialog", () => {
         />,
       );
 
-      // The History list should render the earlier date first.
-      const stageLabels = screen.getAllByText(/^(Applied|HR Interview)$/);
-      expect(stageLabels[0]).toHaveTextContent("Applied");
-      expect(stageLabels[1]).toHaveTextContent("HR Interview");
+      await user.click(screen.getByRole("tab", { name: /^history$/i }));
 
-      // Clicking the first row's pencil targets "Applied" (stored index 1).
+      // The History list should render the newest date first.
+      const stageLabels = screen.getAllByText(/^(Applied|HR Interview)$/);
+      expect(stageLabels[0]).toHaveTextContent("HR Interview");
+      expect(stageLabels[1]).toHaveTextContent("Applied");
+
+      // Clicking the first row's edit-date button targets the newest entry,
+      // which lives at stored index 0 (HR Interview).
       const editButtons = screen.getAllByRole("button", {
         name: /edit date/i,
       });
@@ -701,37 +743,39 @@ describe("JobDialog", () => {
 
       const grid = await screen.findByRole("grid");
       await user.click(
-        within(grid).getByRole("button", { name: /April 12th, 2026/ }),
+        within(grid).getByRole("button", { name: /April 22nd, 2026/ }),
       );
 
       expect(onJobUpdate).toHaveBeenCalledTimes(1);
       const updated = onJobUpdate.mock.calls[0][0] as Job;
-      // Stored index 1 (Applied) should be the one updated.
-      expect(updated.stageHistory[1].stage).toBe("Applied");
-      expect(updated.stageHistory[1].date).toBe("2026-04-12T12:00:00.000Z");
-      // Stored index 0 (HR Interview) is unchanged.
+      // Stored index 0 (HR Interview) should be the one updated.
       expect(updated.stageHistory[0].stage).toBe("HR Interview");
-      expect(updated.stageHistory[0].date).toBe("2026-04-25T12:00:00.000Z");
+      expect(updated.stageHistory[0].date).toBe("2026-04-22T12:00:00.000Z");
+      // Stored index 1 (Applied) is unchanged.
+      expect(updated.stageHistory[1].stage).toBe("Applied");
+      expect(updated.stageHistory[1].date).toBe("2026-04-10T12:00:00.000Z");
     });
   });
 
   describe("my-fit toggle in view mode", () => {
-    it("does not render the my-fit toggle or fit score pill when jobMatch is undefined", () => {
+    it("renders the My fit tab as disabled when jobMatch is undefined", () => {
       render(<Harness mode="view" job={makeJob()} />);
 
-      expect(screen.queryByRole("switch")).not.toBeInTheDocument();
-      expect(screen.queryByText("82")).not.toBeInTheDocument();
+      const myFitTab = screen.getByRole("tab", { name: /^my fit$/i });
+      expect(myFitTab).toBeInTheDocument();
+      expect(myFitTab).toHaveAttribute("aria-disabled");
     });
 
-    it("renders the my-fit toggle and fit score pill when jobMatch is provided", () => {
+    it("renders the My fit tab as enabled when jobMatch is provided", () => {
       const jobMatch = makeJobMatch({ fitScore: 73 });
       render(<Harness mode="view" job={makeJob()} jobMatch={jobMatch} />);
 
-      expect(screen.getByRole("switch")).toBeInTheDocument();
-      expect(screen.getByText(/73% fit/i)).toBeInTheDocument();
+      const myFitTab = screen.getByRole("tab", { name: /^my fit$/i });
+      expect(myFitTab).toBeInTheDocument();
+      expect(myFitTab).not.toHaveAttribute("aria-disabled");
     });
 
-    it("shows the job-details cards by default (toggle off) when jobMatch is provided", () => {
+    it("shows the job-details cards by default when jobMatch is provided", () => {
       const jobMatch = makeJobMatch();
       render(<Harness mode="view" job={makeJob()} jobMatch={jobMatch} />);
 
@@ -746,12 +790,12 @@ describe("JobDialog", () => {
       expect(screen.getByText(/^notes$/i)).toBeInTheDocument();
     });
 
-    it("swaps to the my-fit view and hides job-details cards when the toggle is clicked on", async () => {
+    it("swaps to the my-fit view and hides job-details cards when the My fit tab is selected", async () => {
       const user = userEvent.setup();
       const jobMatch = makeJobMatch();
       render(<Harness mode="view" job={makeJob()} jobMatch={jobMatch} />);
 
-      await user.click(screen.getByRole("button", { name: /^my fit$/i }));
+      await user.click(screen.getByRole("tab", { name: /^my fit$/i }));
 
       expect(screen.getByText(/^fit$/i)).toBeInTheDocument();
       expect(screen.getByText(/^opportunity$/i)).toBeInTheDocument();
@@ -759,46 +803,42 @@ describe("JobDialog", () => {
       expect(screen.queryByText(/^description$/i)).not.toBeInTheDocument();
     });
 
-    it("renders the verdict string from jobMatch in the AI verdict card when toggled to my-fit", async () => {
+    it("renders the verdict string from jobMatch in the AI verdict card when in the My fit tab", async () => {
       const user = userEvent.setup();
       const jobMatch = makeJobMatch({
         verdict: "My-fit-specific verdict text",
       });
       render(<Harness mode="view" job={makeJob()} jobMatch={jobMatch} />);
 
-      await user.click(
-        screen.getByRole("button", { name: /^my fit$/i }),
-      );
+      await user.click(screen.getByRole("tab", { name: /^my fit$/i }));
 
       expect(
         screen.getByText("My-fit-specific verdict text"),
       ).toBeInTheDocument();
     });
 
-    it("hides the History section when the my-fit view is active", async () => {
-      const user = userEvent.setup();
-      const job = makeJob({
-        stageHistory: [
-          { stage: "Applied", date: "2026-04-01T10:00:00.000Z" },
-          { stage: "HR Interview", date: "2026-04-15T10:00:00.000Z" },
-        ],
-      });
-      const jobMatch = makeJobMatch();
-      render(<Harness mode="view" job={job} jobMatch={jobMatch} />);
-
-      expect(screen.getByText(/^history$/i)).toBeInTheDocument();
-
-      await user.click(screen.getByRole("button", { name: /^my fit$/i }));
-
-      expect(screen.queryByText(/^history$/i)).not.toBeInTheDocument();
-    });
-
-    it("resets the toggle back to off when the dialog is closed and reopened", async () => {
+    it("hides the more-options trigger when the My fit tab is active", async () => {
       const user = userEvent.setup();
       const jobMatch = makeJobMatch();
       render(<Harness mode="view" job={makeJob()} jobMatch={jobMatch} />);
 
-      await user.click(screen.getByRole("button", { name: /^my fit$/i }));
+      expect(
+        screen.getByRole("button", { name: /more options/i }),
+      ).toBeInTheDocument();
+
+      await user.click(screen.getByRole("tab", { name: /^my fit$/i }));
+
+      expect(
+        screen.queryByRole("button", { name: /more options/i }),
+      ).not.toBeInTheDocument();
+    });
+
+    it("resets the active tab back to Job when the dialog is closed and reopened", async () => {
+      const user = userEvent.setup();
+      const jobMatch = makeJobMatch();
+      render(<Harness mode="view" job={makeJob()} jobMatch={jobMatch} />);
+
+      await user.click(screen.getByRole("tab", { name: /^my fit$/i }));
       expect(screen.getByText(/^fit$/i)).toBeInTheDocument();
 
       await act(async () => {
@@ -813,19 +853,19 @@ describe("JobDialog", () => {
       expect(screen.queryByText(/^environment$/i)).not.toBeInTheDocument();
     });
 
-    it("renders the editable form fields (and no toggle) after clicking Edit while jobMatch is provided", async () => {
+    it("renders the editable form fields (and no tablist) after picking Edit while jobMatch is provided", async () => {
       const user = userEvent.setup();
       const jobMatch = makeJobMatch();
       render(<Harness mode="view" job={makeJob()} jobMatch={jobMatch} />);
 
-      await user.click(screen.getByRole("button", { name: /^edit$/i }));
+      await openEdit(user);
 
       expect(screen.getByPlaceholderText("Company name")).toBeInTheDocument();
       expect(screen.getByPlaceholderText("Job title")).toBeInTheDocument();
       expect(
         screen.getByPlaceholderText("What is the role about?"),
       ).toBeInTheDocument();
-      expect(screen.queryByRole("switch")).not.toBeInTheDocument();
+      expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
     });
   });
 });

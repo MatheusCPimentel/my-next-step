@@ -64,6 +64,14 @@ export default {
   jobView: {
     myFit: "My fit",
     job: "Job",
+    history: "History",
+    showMore_one: "Show {{count}} more",
+    showMore_other: "Show {{count}} more",
+    showLess: "Show less",
+    closeAria: "Close",
+    moreOptionsAria: "More options",
+    myFitDisabledTooltip:
+      "This job wasn't analyzed through Job Match, so no AI fit analysis is available.",
     noInformation: "No information provided",
     aiVerdict: "AI verdict",
     description: "Description",
@@ -79,5 +87,10 @@ export default {
     environment: "Environment",
     environmentAssessment: "Environment assessment",
     skills: "Skills",
+    editDate: "Edit date",
+    daysInStage_one: "{{count}} day in this stage",
+    daysInStage_other: "{{count}} days in this stage",
+    lessThanADayInStage: "Less than a day in this stage",
+    noMoreHistory: "No more history to show",
   },
 } as const;
