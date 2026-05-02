@@ -8,6 +8,11 @@ export default {
     interviewing: "Interviewing",
     offer: "Offer",
   },
+  empty: {
+    applied: "No applications yet",
+    interviewing: "No interviews in progress",
+    offer: "No offers yet, keep going",
+  },
   column: {
     deleteAria: "Delete column",
     renameLabel: "Rename",
@@ -18,8 +23,6 @@ export default {
     addColumnAria: "Add column",
     addColumnLabel: "Add column",
     columnNamePlaceholder: "Column name",
-    emptyTitle: "No applications yet",
-    emptyAppliedHint: "Analyze a job in Job Match to get started",
     blockDelete: {
       title: "Cannot delete column",
       description: "Move or discard the jobs in this column first.",

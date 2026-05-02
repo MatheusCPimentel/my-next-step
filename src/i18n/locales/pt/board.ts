@@ -8,6 +8,11 @@ export default {
     interviewing: "Entrevistando",
     offer: "Oferta",
   },
+  empty: {
+    applied: "Nenhuma candidatura ainda",
+    interviewing: "Nenhuma entrevista em andamento",
+    offer: "Sem ofertas ainda, continue tentando",
+  },
   column: {
     deleteAria: "Excluir coluna",
     renameLabel: "Renomear",
@@ -18,8 +23,6 @@ export default {
     addColumnAria: "Adicionar coluna",
     addColumnLabel: "Adicionar coluna",
     columnNamePlaceholder: "Nome da coluna",
-    emptyTitle: "Nenhuma candidatura ainda",
-    emptyAppliedHint: "Analise uma vaga em Job Match para começar",
     blockDelete: {
       title: "Não é possível excluir a coluna",
       description: "Mova ou descarte as vagas desta coluna primeiro.",

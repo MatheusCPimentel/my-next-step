@@ -43,14 +43,16 @@ function renderColumn(props: {
   status?: Job["status"];
   labelKey?: string;
   jobs?: Job[];
-  emptyHint?: string;
+  emptyMessage?: string;
+  expand?: boolean;
   onJobClick?: (job: Job) => void;
 }) {
   const {
     status = "applied",
     labelKey = "board:status.applied",
     jobs = [],
-    emptyHint,
+    emptyMessage = "No applications yet",
+    expand,
     onJobClick = vi.fn(),
   } = props;
   return render(
@@ -61,7 +63,8 @@ function renderColumn(props: {
             status={status}
             labelKey={labelKey}
             jobs={jobs}
-            emptyHint={emptyHint}
+            emptyMessage={emptyMessage}
+            expand={expand}
             onJobClick={onJobClick}
           />
         </SortableContext>
@@ -89,10 +92,10 @@ describe("BoardColumn", () => {
     expect(screen.getByText("3")).toBeInTheDocument();
   });
 
-  it("shows the emptyHint text when there are no jobs and emptyHint is provided", () => {
-    renderColumn({ jobs: [], emptyHint: "Try analyzing a job first" });
+  it("shows the emptyMessage text when there are no jobs", () => {
+    renderColumn({ jobs: [], emptyMessage: "No interviews in progress" });
 
-    expect(screen.getByText("Try analyzing a job first")).toBeInTheDocument();
+    expect(screen.getByText("No interviews in progress")).toBeInTheDocument();
   });
 
   it("renders one JobCard per job (asserted by company name)", () => {
@@ -108,14 +111,33 @@ describe("BoardColumn", () => {
     expect(scope.getByText("Globex")).toBeInTheDocument();
   });
 
-  it("does not render the emptyHint when jobs are present", () => {
+  it("does not render the emptyMessage when jobs are present", () => {
     renderColumn({
       jobs: [makeJob({ company: "Acme" })],
-      emptyHint: "Try analyzing a job first",
+      emptyMessage: "No applications yet",
     });
 
-    expect(
-      screen.queryByText("Try analyzing a job first"),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText("No applications yet")).not.toBeInTheDocument();
+  });
+
+  it("includes the min-width class by default (expand omitted)", () => {
+    const { container } = renderColumn({});
+
+    const outer = container.firstChild as HTMLElement;
+    expect(outer.className).toContain("min-w-(--board-col-width)");
+  });
+
+  it("includes the min-width class when expand is false", () => {
+    const { container } = renderColumn({ expand: false });
+
+    const outer = container.firstChild as HTMLElement;
+    expect(outer.className).toContain("min-w-(--board-col-width)");
+  });
+
+  it("drops the min-width class when expand is true so the column fills available space", () => {
+    const { container } = renderColumn({ expand: true });
+
+    const outer = container.firstChild as HTMLElement;
+    expect(outer.className).not.toContain("min-w-(--board-col-width)");
   });
 });

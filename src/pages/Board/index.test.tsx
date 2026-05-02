@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import i18n from "@/i18n";
@@ -104,6 +104,26 @@ describe("Board (page)", () => {
 
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText(/create job/i)).toBeInTheDocument();
+  });
+
+  it("renders the Interviewing empty-state message when no Interviewing jobs exist", async () => {
+    vi.resetModules();
+    vi.doMock("@/pages/Board/mockData", () => ({
+      INITIAL_JOBS: INITIAL_JOBS.filter((j) => j.status !== "interviewing"),
+    }));
+    const { Board: BoardWithEmptyInterviewing } = await import("@/pages/Board");
+
+    render(
+      <TooltipProvider>
+        <BoardWithEmptyInterviewing />
+      </TooltipProvider>,
+    );
+
+    expect(
+      screen.getByText("No interviews in progress"),
+    ).toBeInTheDocument();
+
+    vi.doUnmock("@/pages/Board/mockData");
   });
 
   it("does not render any add column / rename / delete column UI", () => {

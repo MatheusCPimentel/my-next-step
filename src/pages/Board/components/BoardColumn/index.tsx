@@ -14,7 +14,8 @@ interface BoardColumnProps {
   status: JobStatus;
   labelKey: string;
   jobs: Job[];
-  emptyHint?: string;
+  emptyMessage: string;
+  expand?: boolean;
   onJobClick?: (job: Job) => void;
 }
 
@@ -22,7 +23,8 @@ function BoardColumnComponent({
   status,
   labelKey,
   jobs,
-  emptyHint,
+  emptyMessage,
+  expand = false,
   onJobClick,
 }: BoardColumnProps) {
   const { t } = useT(["board", "common"]);
@@ -34,8 +36,12 @@ function BoardColumnComponent({
 
   const jobIds = useMemo(() => jobs.map((j) => j.id), [jobs]);
 
+  const outerClass = expand
+    ? "relative flex-1 h-full min-h-0 bg-surface rounded-xl p-3 flex flex-col gap-3"
+    : "relative flex-1 min-w-(--board-col-width) h-full min-h-0 bg-surface rounded-xl p-3 flex flex-col gap-3";
+
   return (
-    <div className="relative flex-1 min-w-(--board-col-width) h-full min-h-0 bg-surface rounded-xl p-3 flex flex-col gap-3">
+    <div className={outerClass}>
       <div className="flex items-center gap-2 px-1 py-1">
         <span className="text-xs font-medium uppercase tracking-wide text-muted select-none">
           {t(labelKey as ParseKeys)}
@@ -60,14 +66,9 @@ function BoardColumnComponent({
             />
           ))}
           {jobs.length === 0 && (
-            <div className="flex-1 flex flex-col items-center justify-center gap-2 py-10 text-center">
-              <Inbox size={28} className="text-muted" />
-              <span className="text-sm text-secondary">
-                {t("board:column.emptyTitle")}
-              </span>
-              {emptyHint && (
-                <span className="text-xs text-muted">{emptyHint}</span>
-              )}
+            <div className="flex-1 flex flex-col items-center justify-center gap-2 py-8 text-center">
+              <Inbox size={20} className="text-muted" />
+              <span className="text-xs text-muted">{emptyMessage}</span>
             </div>
           )}
         </div>

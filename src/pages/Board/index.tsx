@@ -9,14 +9,26 @@ import { DiscardDialog } from "@/pages/Board/components/DiscardDialog";
 import { PipelineSetupModal } from "@/pages/Board/components/PipelineSetupModal";
 import { JobDialog } from "@/components/JobDialog";
 import { INITIAL_JOBS } from "@/pages/Board/mockData";
-import { BOARD_COLUMNS, type Job, type PipelineStage } from "@/pages/Board/types";
+import {
+  BOARD_COLUMNS,
+  type Job,
+  type JobStatus,
+  type PipelineStage,
+} from "@/pages/Board/types";
 import { useBoardDnd } from "@/pages/Board/useBoardDnd";
 import { useT } from "@/i18n/hooks";
+import type { ParseKeys } from "i18next";
 
 type DialogState =
   | { kind: "closed" }
   | { kind: "create" }
   | { kind: "view-or-edit"; jobId: string };
+
+const EMPTY_MESSAGE_KEY: Record<JobStatus, string> = {
+  applied: "board:empty.applied",
+  interviewing: "board:empty.interviewing",
+  offer: "board:empty.offer",
+};
 
 export function Board() {
   const { t } = useT("board");
@@ -24,6 +36,11 @@ export function Board() {
   const [pendingDiscardJob, setPendingDiscardJob] = useState<Job | null>(null);
   const [pipelineSetupJob, setPipelineSetupJob] = useState<Job | null>(null);
   const [dialog, setDialog] = useState<DialogState>({ kind: "closed" });
+  const [hideApplied] = useState(false);
+
+  const visibleColumns = hideApplied
+    ? BOARD_COLUMNS.filter((c) => c.status !== "applied")
+    : BOARD_COLUMNS;
 
   const {
     sensors,
@@ -144,7 +161,7 @@ export function Board() {
       >
         <div className="board-scroll flex-1 min-h-0 overflow-x-auto overflow-y-hidden px-6 pb-2">
           <div className="flex items-stretch gap-3 min-w-full w-fit h-full">
-            {BOARD_COLUMNS.map(({ status, labelKey }) => {
+            {visibleColumns.map(({ status, labelKey }) => {
               const columnJobs = jobs.filter(
                 (j) => j.status === status && !j.rejection,
               );
@@ -154,11 +171,8 @@ export function Board() {
                   status={status}
                   labelKey={labelKey}
                   jobs={columnJobs}
-                  emptyHint={
-                    status === "applied"
-                      ? t("column.emptyAppliedHint")
-                      : undefined
-                  }
+                  emptyMessage={t(EMPTY_MESSAGE_KEY[status] as ParseKeys)}
+                  expand={hideApplied}
                   onJobClick={handleJobClick}
                 />
               );
