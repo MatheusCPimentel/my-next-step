@@ -11,6 +11,28 @@ export interface Skill {
   variant: SkillVariant;
 }
 
+export type SignalType = "positive" | "warning" | "negative";
+
+export interface Signal {
+  text: string;
+  type: SignalType;
+}
+
+export interface SkillBreakdown {
+  name: string;
+  score: number;
+  required: boolean;
+}
+
+export interface JobMatch {
+  fitScore: number;
+  opportunityScore: number;
+  environmentScore: number;
+  verdictBullets: Signal[];
+  environmentBullets: Signal[];
+  skillBreakdown: SkillBreakdown[];
+}
+
 export interface Job {
   id: string;
   company: string;
@@ -26,6 +48,7 @@ export interface Job {
   notes?: string;
   fromJobMatch?: boolean;
   fitScore?: number;
+  jobMatch?: JobMatch;
   columnId: string;
   createdAt: string;
   updatedAt: string;

@@ -4,7 +4,7 @@ import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import i18n from "@/i18n";
 import { JobDialog } from "@/components/JobDialog";
-import type { Job } from "@/pages/Board/types";
+import type { Job, JobMatch } from "@/pages/Board/types";
 
 beforeAll(async () => {
   if (!i18n.isInitialized) {
@@ -75,10 +75,32 @@ const makeJob = (overrides: Partial<Job> = {}): Job => ({
   ...overrides,
 });
 
+const makeJobMatch = (overrides: Partial<JobMatch> = {}): JobMatch => ({
+  fitScore: 82,
+  opportunityScore: 65,
+  environmentScore: 50,
+  verdictBullets: [
+    { text: "Strong overlap with required stack", type: "positive" },
+    { text: "Mid-level seniority gap", type: "warning" },
+    { text: "No mention of remote", type: "negative" },
+  ],
+  environmentBullets: [
+    { text: "Hybrid schedule", type: "warning" },
+    { text: "Strong engineering culture", type: "positive" },
+  ],
+  skillBreakdown: [
+    { name: "React", score: 90, required: true },
+    { name: "TypeScript", score: 55, required: true },
+    { name: "GraphQL", score: 30, required: false },
+  ],
+  ...overrides,
+});
+
 interface HarnessProps {
   initialOpen?: boolean;
   mode: "create" | "view" | "edit";
   job?: Job;
+  jobMatch?: JobMatch;
   columnId?: string;
   onSubmit?: (job: Job) => void;
 }
@@ -87,6 +109,7 @@ function Harness({
   initialOpen = true,
   mode,
   job,
+  jobMatch,
   columnId,
   onSubmit = vi.fn(),
 }: HarnessProps) {
@@ -102,6 +125,7 @@ function Harness({
       <JobDialog
         mode={mode}
         job={job}
+        jobMatch={jobMatch}
         columnId={columnId}
         open={open}
         onOpenChange={setOpen}
@@ -272,7 +296,7 @@ describe("JobDialog", () => {
       ).not.toBeInTheDocument();
     });
 
-    it("renders an em-dash placeholder for missing optional fields in view mode", () => {
+    it("hides cards for missing optional fields in view mode", () => {
       const job = makeJob({
         matchVerdict: undefined,
         contractType: undefined,
@@ -284,7 +308,14 @@ describe("JobDialog", () => {
       });
       render(<Harness mode="view" job={job} />);
 
-      expect(screen.getAllByText("—").length).toBeGreaterThanOrEqual(4);
+      expect(screen.queryByText(/^ai verdict$/i)).not.toBeInTheDocument();
+      expect(screen.queryByText(/^contract$/i)).not.toBeInTheDocument();
+      expect(screen.queryByText(/^salary$/i)).not.toBeInTheDocument();
+      expect(screen.queryByText(/^benefits$/i)).not.toBeInTheDocument();
+      expect(screen.queryByText(/^job url$/i)).not.toBeInTheDocument();
+      expect(screen.queryByText(/^notes$/i)).not.toBeInTheDocument();
+      expect(screen.getByText(/^nice to have$/i)).toBeInTheDocument();
+      expect(screen.getByText("—")).toBeInTheDocument();
     });
   });
 
@@ -684,6 +715,123 @@ describe("JobDialog", () => {
       // Stored index 0 (HR Interview) is unchanged.
       expect(updated.stageHistory[0].stage).toBe("HR Interview");
       expect(updated.stageHistory[0].date).toBe("2026-04-25T12:00:00.000Z");
+    });
+  });
+
+  describe("my-fit toggle in view mode", () => {
+    it("does not render the my-fit toggle or fit score pill when jobMatch is undefined", () => {
+      render(<Harness mode="view" job={makeJob()} />);
+
+      expect(screen.queryByRole("switch")).not.toBeInTheDocument();
+      expect(screen.queryByText("82")).not.toBeInTheDocument();
+    });
+
+    it("renders the my-fit toggle and fit score pill when jobMatch is provided", () => {
+      const jobMatch = makeJobMatch({ fitScore: 73 });
+      render(<Harness mode="view" job={makeJob()} jobMatch={jobMatch} />);
+
+      expect(screen.getByRole("switch")).toBeInTheDocument();
+      expect(screen.getByText("73")).toBeInTheDocument();
+    });
+
+    it("shows the job-details cards by default (toggle off) when jobMatch is provided", () => {
+      const jobMatch = makeJobMatch();
+      render(<Harness mode="view" job={makeJob()} jobMatch={jobMatch} />);
+
+      expect(screen.getByText(/^ai verdict$/i)).toBeInTheDocument();
+      expect(screen.getByText(/^description$/i)).toBeInTheDocument();
+      expect(screen.getByText(/^required skills$/i)).toBeInTheDocument();
+      expect(screen.getByText(/^nice to have$/i)).toBeInTheDocument();
+      expect(screen.getByText(/^contract$/i)).toBeInTheDocument();
+      expect(screen.getByText(/^salary$/i)).toBeInTheDocument();
+      expect(screen.getByText(/^benefits$/i)).toBeInTheDocument();
+      expect(screen.getByText(/^job url$/i)).toBeInTheDocument();
+      expect(screen.getByText(/^notes$/i)).toBeInTheDocument();
+    });
+
+    it("swaps to the my-fit view and hides job-details cards when the toggle is clicked on", async () => {
+      const user = userEvent.setup();
+      const jobMatch = makeJobMatch();
+      render(<Harness mode="view" job={makeJob()} jobMatch={jobMatch} />);
+
+      await user.click(screen.getByRole("switch"));
+
+      expect(screen.getByText(/^fit$/i)).toBeInTheDocument();
+      expect(screen.getByText(/^opportunity$/i)).toBeInTheDocument();
+      expect(screen.getByText(/^environment$/i)).toBeInTheDocument();
+      expect(screen.queryByText(/^description$/i)).not.toBeInTheDocument();
+    });
+
+    it("renders exactly the verdict bullets provided by jobMatch in the AI verdict card", async () => {
+      const user = userEvent.setup();
+      const jobMatch = makeJobMatch({
+        verdictBullets: [
+          { text: "Bullet one", type: "positive" },
+          { text: "Bullet two", type: "warning" },
+          { text: "Bullet three", type: "negative" },
+        ],
+      });
+      render(<Harness mode="view" job={makeJob()} jobMatch={jobMatch} />);
+
+      await user.click(screen.getByRole("switch"));
+
+      const verdictLabel = screen.getByText(/^ai verdict$/i);
+      const verdictCard = verdictLabel.parentElement as HTMLElement;
+      const bullets = within(verdictCard).getAllByRole("listitem");
+      expect(bullets).toHaveLength(3);
+    });
+
+    it("hides the History section when the my-fit view is active", async () => {
+      const user = userEvent.setup();
+      const job = makeJob({
+        stageHistory: [
+          { stage: "Applied", date: "2026-04-01T10:00:00.000Z" },
+          { stage: "HR Interview", date: "2026-04-15T10:00:00.000Z" },
+        ],
+      });
+      const jobMatch = makeJobMatch();
+      render(<Harness mode="view" job={job} jobMatch={jobMatch} />);
+
+      expect(screen.getByText(/^history$/i)).toBeInTheDocument();
+
+      await user.click(screen.getByRole("switch"));
+
+      expect(screen.queryByText(/^history$/i)).not.toBeInTheDocument();
+    });
+
+    it("resets the toggle back to off when the dialog is closed and reopened", async () => {
+      const user = userEvent.setup();
+      const jobMatch = makeJobMatch();
+      render(<Harness mode="view" job={makeJob()} jobMatch={jobMatch} />);
+
+      await user.click(screen.getByRole("switch"));
+      expect(screen.getByText(/^fit$/i)).toBeInTheDocument();
+
+      await act(async () => {
+        screen.getByText("external-close").click();
+      });
+      await act(async () => {
+        screen.getByText("external-open").click();
+      });
+
+      expect(screen.queryByText(/^fit$/i)).not.toBeInTheDocument();
+      expect(screen.queryByText(/^opportunity$/i)).not.toBeInTheDocument();
+      expect(screen.queryByText(/^environment$/i)).not.toBeInTheDocument();
+    });
+
+    it("renders the editable form fields (and no toggle) after clicking Edit while jobMatch is provided", async () => {
+      const user = userEvent.setup();
+      const jobMatch = makeJobMatch();
+      render(<Harness mode="view" job={makeJob()} jobMatch={jobMatch} />);
+
+      await user.click(screen.getByRole("button", { name: /^edit$/i }));
+
+      expect(screen.getByPlaceholderText("Company name")).toBeInTheDocument();
+      expect(screen.getByPlaceholderText("Job title")).toBeInTheDocument();
+      expect(
+        screen.getByPlaceholderText("What is the role about?"),
+      ).toBeInTheDocument();
+      expect(screen.queryByRole("switch")).not.toBeInTheDocument();
     });
   });
 });

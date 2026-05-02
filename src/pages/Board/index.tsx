@@ -209,6 +209,7 @@ export function Board() {
       <JobDialog
         mode={dialog.kind === "create" ? "create" : "view"}
         job={dialogJob}
+        jobMatch={dialogJob?.jobMatch}
         columnId={dialog.kind === "create" ? dialog.columnId : undefined}
         open={dialog.kind !== "closed"}
         onOpenChange={(open) => {
