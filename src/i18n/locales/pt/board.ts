@@ -54,7 +54,16 @@ export default {
   discardZone: {
     label: "Solte aqui para arquivar esta vaga",
   },
+  discardApplied: {
+    title: "Descartar candidatura para {{company}}?",
+    body: "Esta candidatura será removida do seu board. Esta ação não pode ser desfeita.",
+  },
   discardDialog: {
+    intentTitle: "O que aconteceu?",
+    intentDescription:
+      "Escolha como registrar isso para que possamos te ajudar do jeito certo.",
+    intentDiscarded: "Eu descartei esta oportunidade",
+    intentRejected: "Eu fui rejeitado",
     chooseTitle: "Remover {{company}}?",
     chooseDescription:
       "Escolha como arquivar esta vaga. Marcar como Rejeitada vai capturar a etapa para o LevelUp.",

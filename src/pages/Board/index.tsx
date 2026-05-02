@@ -7,10 +7,11 @@ import { JobCard } from "@/pages/Board/components/JobCard";
 import { DiscardZone } from "@/pages/Board/components/DiscardZone";
 import {
   DiscardDialog,
-  type DiscardPayload,
+  type DiscardOutcome,
 } from "@/pages/Board/components/DiscardDialog";
 import { PipelineSetupModal } from "@/pages/Board/components/PipelineSetupModal";
 import { JobDialog } from "@/components/JobDialog";
+import { ConfirmationModal } from "@/components/ConfirmationModal";
 import { INITIAL_JOBS } from "@/pages/Board/mockData";
 import {
   BOARD_COLUMNS,
@@ -43,7 +44,7 @@ function isWithinAppliedWindow(job: Job): boolean {
 }
 
 export function Board() {
-  const { t } = useT("board");
+  const { t } = useT(["board", "common"]);
   const [jobs, setJobs] = useState<Job[]>(INITIAL_JOBS);
   const [pendingDiscardJob, setPendingDiscardJob] = useState<Job | null>(null);
   const [pipelineSetupJob, setPipelineSetupJob] = useState<Job | null>(null);
@@ -109,31 +110,35 @@ export function Board() {
   }, [pipelineSetupJob]);
 
   const handleConfirmDiscard = useCallback(
-    (payload: DiscardPayload) => {
+    (outcome: DiscardOutcome) => {
       if (!pendingDiscardJob) return;
-      const now = new Date().toISOString();
-      setJobs((prev) =>
-        prev.map((j) =>
-          j.id === pendingDiscardJob.id
-            ? {
-                ...j,
-                rejection: {
-                  stageId: payload.stageId,
-                  rejectedAt: now,
-                  sentToLevelUp: payload.sentToLevelUp,
-                },
-                updatedAt: now,
-              }
-            : j,
-        ),
-      );
-      if (payload.sentToLevelUp && payload.questions.length > 0) {
-        // Real cross-page persistence requires backend / shared store. For V1 (mocked),
-        // log the intended LevelUp entries so the wiring is visible in dev tools.
-        console.info(
-          "[LevelUp] would create entries from rejection:",
-          payload.questions,
+      if (outcome.kind === "removed") {
+        setJobs((prev) => prev.filter((j) => j.id !== pendingDiscardJob.id));
+      } else {
+        const now = new Date().toISOString();
+        setJobs((prev) =>
+          prev.map((j) =>
+            j.id === pendingDiscardJob.id
+              ? {
+                  ...j,
+                  rejection: {
+                    stageId: outcome.stageId,
+                    rejectedAt: now,
+                    sentToLevelUp: outcome.sentToLevelUp,
+                  },
+                  updatedAt: now,
+                }
+              : j,
+          ),
         );
+        if (outcome.sentToLevelUp && outcome.questions.length > 0) {
+          // Real cross-page persistence requires backend / shared store. For V1 (mocked),
+          // log the intended LevelUp entries so the wiring is visible in dev tools.
+          console.info(
+            "[LevelUp] would create entries from rejection:",
+            outcome.questions,
+          );
+        }
       }
       setPendingDiscardJob(null);
     },
@@ -253,13 +258,32 @@ export function Board() {
         </DragOverlay>
       </DndContext>
       <DiscardDialog
-        open={pendingDiscardJob !== null}
+        open={
+          pendingDiscardJob !== null && pendingDiscardJob.status !== "applied"
+        }
         onOpenChange={(open) => {
           if (!open) setPendingDiscardJob(null);
         }}
-        job={pendingDiscardJob}
+        job={
+          pendingDiscardJob && pendingDiscardJob.status !== "applied"
+            ? pendingDiscardJob
+            : null
+        }
         onConfirm={handleConfirmDiscard}
       />
+      {pendingDiscardJob?.status === "applied" && (
+        <ConfirmationModal
+          title={t("board:discardApplied.title", {
+            company: pendingDiscardJob.company,
+          })}
+          description={t("board:discardApplied.body")}
+          primaryButtonText={t("common:buttons.discard")}
+          primaryButtonVariant="destructive"
+          secondaryButtonText={t("common:buttons.cancel")}
+          onConfirm={() => handleConfirmDiscard({ kind: "removed" })}
+          onCancel={() => setPendingDiscardJob(null)}
+        />
+      )}
       <PipelineSetupModal
         job={pipelineSetupJob}
         onConfirm={handlePipelineSetupConfirm}

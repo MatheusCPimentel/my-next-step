@@ -28,6 +28,7 @@ export default {
     delete: "Delete",
     close: "Close",
     remove: "Remove",
+    discard: "Discard",
   },
   dialog: {
     closeSrOnly: "Close",

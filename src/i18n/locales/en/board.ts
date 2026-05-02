@@ -54,7 +54,16 @@ export default {
   discardZone: {
     label: "Drop here to archive this job",
   },
+  discardApplied: {
+    title: "Discard application to {{company}}?",
+    body: "This application will be removed from your board. This can't be undone.",
+  },
   discardDialog: {
+    intentTitle: "What happened?",
+    intentDescription:
+      "Choose how to record this so we can support you appropriately.",
+    intentDiscarded: "I discarded this opportunity",
+    intentRejected: "I was rejected",
     chooseTitle: "Remove {{company}}?",
     chooseDescription:
       "Choose how to archive this job. Rejected will capture the stage for LevelUp.",

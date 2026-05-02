@@ -28,6 +28,7 @@ export default {
     delete: "Excluir",
     close: "Fechar",
     remove: "Remover",
+    discard: "Descartar",
   },
   dialog: {
     closeSrOnly: "Fechar",

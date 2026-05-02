@@ -32,28 +32,33 @@ export type InterviewQuestion = {
   categoryId?: string;
 };
 
-export type DiscardPayload = {
-  stageId: string | null;
-  sentToLevelUp: boolean;
-  questions: {
-    categoryId: string | null;
-    stageId: string | null;
-    stageName: string | null;
-    question: string;
-    answer: string;
-  }[];
-};
+export type DiscardOutcome =
+  | { kind: "removed" }
+  | {
+      kind: "rejected";
+      stageId: string | null;
+      sentToLevelUp: boolean;
+      questions: {
+        categoryId: string | null;
+        stageId: string | null;
+        stageName: string | null;
+        question: string;
+        answer: string;
+      }[];
+    };
 
-type Step = "stage" | "choose" | "debrief";
+type Step = "intent" | "stage" | "choose" | "debrief";
 
 interface DiscardDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   job: Job | null;
-  onConfirm: (payload: DiscardPayload) => void;
+  onConfirm: (outcome: DiscardOutcome) => void;
 }
 
-const initialStep = (job: Job | null): Step => {
+const initialStep = (): Step => "intent";
+
+const stepAfterIntent = (job: Job | null): Step => {
   if (!job) return "choose";
   if (job.status !== "applied") return "stage";
   return "choose";
@@ -71,7 +76,7 @@ export function DiscardDialog({
   onConfirm,
 }: DiscardDialogProps) {
   const { t } = useT(["board", "common"]);
-  const [step, setStep] = useState<Step>(() => initialStep(job));
+  const [step, setStep] = useState<Step>(() => initialStep());
   const [stageId, setStageId] = useState<string | null>(() =>
     initialStageId(job),
   );
@@ -85,7 +90,7 @@ export function DiscardDialog({
   );
 
   useEffect(() => {
-    setStep(initialStep(job));
+    setStep(initialStep());
     setStageId(initialStageId(job));
     setQuestions([]);
     setShowErrors(false);
@@ -156,8 +161,17 @@ export function DiscardDialog({
       ? (job.pipeline.find((s) => s.id === stageId)?.name ?? null)
       : null;
 
+  const handleIntentDiscarded = () => {
+    onConfirm({ kind: "removed" });
+  };
+
+  const handleIntentRejected = () => {
+    setStep(stepAfterIntent(job));
+  };
+
   const handleDiscardOption = () => {
     onConfirm({
+      kind: "rejected",
       stageId,
       sentToLevelUp: false,
       questions: [],
@@ -176,6 +190,7 @@ export function DiscardDialog({
       return;
     }
     onConfirm({
+      kind: "rejected",
       stageId,
       sentToLevelUp: true,
       questions: questions.map((q) => ({
@@ -191,18 +206,22 @@ export function DiscardDialog({
   const company = job?.company ?? "";
 
   const title =
-    step === "choose"
-      ? t("board:discardDialog.chooseTitle", { company })
-      : step === "stage"
-        ? t("board:discardDialog.stageTitle")
-        : t("board:discardDialog.debriefTitle");
+    step === "intent"
+      ? t("board:discardDialog.intentTitle")
+      : step === "choose"
+        ? t("board:discardDialog.chooseTitle", { company })
+        : step === "stage"
+          ? t("board:discardDialog.stageTitle")
+          : t("board:discardDialog.debriefTitle");
 
   const description =
-    step === "choose"
-      ? t("board:discardDialog.chooseDescription")
-      : step === "stage"
-        ? t("board:discardDialog.stageDescription")
-        : t("board:discardDialog.debriefDescription");
+    step === "intent"
+      ? t("board:discardDialog.intentDescription")
+      : step === "choose"
+        ? t("board:discardDialog.chooseDescription")
+        : step === "stage"
+          ? t("board:discardDialog.stageDescription")
+          : t("board:discardDialog.debriefDescription");
 
   const pipelineStages = job?.pipeline ?? [];
 
@@ -216,7 +235,28 @@ export function DiscardDialog({
               <DialogDescription>{description}</DialogDescription>
             </DialogHeader>
 
-            {step === "stage" ? (
+            {step === "intent" ? (
+              <div className="flex flex-col gap-3 mt-2">
+                <button
+                  type="button"
+                  onClick={handleIntentDiscarded}
+                  className="flex flex-col items-start gap-1 rounded-lg border border-border bg-overlay hover:bg-overlay/80 p-4 text-left transition-colors"
+                >
+                  <span className="text-sm font-medium text-primary">
+                    {t("board:discardDialog.intentDiscarded")}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleIntentRejected}
+                  className="flex flex-col items-start gap-1 rounded-lg border border-purple bg-purple hover:bg-purple/90 p-4 text-left transition-colors"
+                >
+                  <span className="text-sm font-medium text-primary">
+                    {t("board:discardDialog.intentRejected")}
+                  </span>
+                </button>
+              </div>
+            ) : step === "stage" ? (
               <div className="flex flex-col gap-2 mt-2">
                 {pipelineStages.length === 0 ? (
                   <>
