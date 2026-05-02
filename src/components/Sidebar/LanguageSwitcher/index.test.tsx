@@ -37,15 +37,13 @@ describe("LanguageSwitcher", () => {
     ).toBeInTheDocument();
   });
 
-  it("shows the chevron in expanded mode", () => {
+  it("does not show a chevron in expanded mode", () => {
     render(<LanguageSwitcher collapsed={false} />);
 
-    expect(
-      screen.getByTestId("language-trigger-chevron"),
-    ).toBeInTheDocument();
+    expect(screen.queryByTestId("language-trigger-chevron")).toBeNull();
   });
 
-  it("does not show the chevron in collapsed mode", () => {
+  it("does not show a chevron in collapsed mode", () => {
     render(<LanguageSwitcher collapsed={true} />);
 
     expect(screen.queryByTestId("language-trigger-chevron")).toBeNull();

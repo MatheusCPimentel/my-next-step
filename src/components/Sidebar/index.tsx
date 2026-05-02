@@ -114,33 +114,23 @@ export function Sidebar({
           </CollapsibleLabel>
         </div>
 
-        {effectivelyCollapsed ? (
-          <>
-            <LanguageSwitcher collapsed />
-            <button
-              type="button"
-              aria-label={t("action.logout")}
-              className="w-full bg-transparent border-0 cursor-pointer p-0"
-            >
-              <div className="flex items-center h-10 rounded transition-colors hover:bg-overlay text-[13px] font-medium text-muted">
-                <div className="w-10 h-10 flex items-center justify-center shrink-0 mx-auto">
-                  <LogOut size={16} />
-                </div>
-              </div>
-            </button>
-          </>
-        ) : (
-          <div className="flex items-center gap-2 pt-2 mt-1 border-t border-border">
-            <LanguageSwitcher collapsed={false} />
-            <button
-              type="button"
-              className="flex-1 flex items-center justify-end h-10 rounded px-2 transition-colors hover:bg-overlay text-[13px] font-medium text-muted bg-transparent border-0 cursor-pointer"
-            >
-              <span className="mr-2">{t("action.logout")}</span>
-              <LogOut size={16} />
-            </button>
+        <LanguageSwitcher collapsed={effectivelyCollapsed} />
+
+        <button
+          type="button"
+          aria-label={t("action.logout")}
+          className="flex items-center h-10 rounded text-[13px] font-medium text-muted hover:bg-overlay w-full bg-transparent border-0 cursor-pointer transition-colors"
+        >
+          <div className="w-10 h-10 flex items-center justify-center shrink-0 mx-auto">
+            <LogOut size={16} />
           </div>
-        )}
+          <CollapsibleLabel
+            collapsed={effectivelyCollapsed}
+            className="whitespace-nowrap overflow-hidden flex-1 text-left"
+          >
+            {t("action.logout")}
+          </CollapsibleLabel>
+        </button>
       </footer>
     </motion.aside>
   );

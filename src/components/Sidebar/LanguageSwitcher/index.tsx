@@ -1,5 +1,5 @@
 import { type ComponentType } from "react";
-import { ChevronDown } from "lucide-react";
+import { Globe } from "lucide-react";
 import { US, BR, ES } from "country-flag-icons/react/3x2";
 import {
   DropdownMenu,
@@ -12,6 +12,7 @@ import {
   SUPPORTED_LANGUAGES,
   type SupportedLanguage,
 } from "@/i18n/config";
+import { CollapsibleLabel } from "../CollapsibleLabel";
 
 const FLAG_COMPONENTS: Record<
   SupportedLanguage,
@@ -50,15 +51,26 @@ export function LanguageSwitcher({ collapsed }: LanguageSwitcherProps) {
           className={
             collapsed
               ? "w-10 h-10 flex items-center justify-center rounded hover:bg-overlay text-muted bg-transparent border-0 cursor-pointer mx-auto"
-              : "flex items-center gap-1.5 h-10 px-2 rounded hover:bg-overlay text-muted bg-transparent border-0 cursor-pointer"
+              : "flex items-center h-10 rounded text-[13px] font-medium text-muted hover:bg-overlay w-full bg-transparent border-0 cursor-pointer"
           }
         >
-          <CurrentFlag
-            className="w-5 h-auto rounded-[2px]"
-            title={NATIVE_NAMES[current]}
-          />
-          {!collapsed && (
-            <ChevronDown size={14} data-testid="language-trigger-chevron" />
+          {collapsed ? (
+            <CurrentFlag
+              className="w-5 h-auto rounded-[2px]"
+              title={NATIVE_NAMES[current]}
+            />
+          ) : (
+            <>
+              <div className="w-10 h-10 flex items-center justify-center shrink-0 mx-auto">
+                <Globe size={18} />
+              </div>
+              <CollapsibleLabel
+                collapsed={false}
+                className="whitespace-nowrap overflow-hidden flex-1 text-left"
+              >
+                {t("action.language")}
+              </CollapsibleLabel>
+            </>
           )}
         </button>
       </DropdownMenuTrigger>

@@ -13,6 +13,7 @@ export default {
   action: {
     logout: "Logout",
     switchLanguage: "Switch language",
+    language: "Language",
   },
   language: {
     english: "English",
