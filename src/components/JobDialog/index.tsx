@@ -63,6 +63,12 @@ const skillSchema = z.object({
   variant: z.enum(["neutral", "success", "warning", "danger"]),
 });
 
+const pipelineStageSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  completedAt: z.string().optional(),
+});
+
 type Translate = ReturnType<typeof useT>["t"];
 
 function makeJobSchema(t: Translate) {
@@ -80,6 +86,8 @@ function makeJobSchema(t: Translate) {
     benefits: z.string().optional(),
     jobUrl: z.string().optional(),
     notes: z.string().optional(),
+    pipeline: z.array(pipelineStageSchema),
+    currentStageId: z.string().nullable(),
   });
 }
 
@@ -98,6 +106,8 @@ function defaultsFromJob(job?: Job): FormValues {
     benefits: job?.benefits ?? "",
     jobUrl: job?.jobUrl ?? "",
     notes: job?.notes ?? "",
+    pipeline: job?.pipeline ?? [],
+    currentStageId: job?.currentStageId ?? null,
   };
 }
 
@@ -353,6 +363,8 @@ export function JobDialog(props: JobDialogProps) {
     control,
     handleSubmit,
     reset,
+    setValue,
+    watch,
     formState: { errors },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -396,8 +408,6 @@ export function JobDialog(props: JobDialogProps) {
         ...(props.job ?? {}),
         id: genId(),
         status: "applied",
-        pipeline: [],
-        currentStageId: null,
         createdAt: now,
         updatedAt: now,
         ...values,
@@ -787,6 +797,29 @@ export function JobDialog(props: JobDialogProps) {
                     defaultVariant="neutral"
                   />
                 )}
+              />
+            </div>
+
+            <div className="flex flex-col gap-1">
+              <label className={fieldLabel}>
+                {t("jobDialog.fields.pipeline")}
+              </label>
+              <Controller
+                name="pipeline"
+                control={control}
+                render={({ field }) => {
+                  const csid = watch("currentStageId");
+                  return (
+                    <PipelineEditor
+                      pipeline={field.value}
+                      currentStageId={csid}
+                      onChange={({ pipeline, currentStageId }) => {
+                        field.onChange(pipeline);
+                        setValue("currentStageId", currentStageId);
+                      }}
+                    />
+                  );
+                }}
               />
             </div>
 

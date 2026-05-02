@@ -70,6 +70,7 @@ export default {
       jobUrl: "Job URL",
       benefits: "Benefits",
       history: "History",
+      pipeline: "Pipeline",
     },
     placeholders: {
       company: "Company name",

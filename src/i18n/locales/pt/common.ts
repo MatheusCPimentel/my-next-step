@@ -70,6 +70,7 @@ export default {
       jobUrl: "URL da vaga",
       benefits: "Benefícios",
       history: "Histórico",
+      pipeline: "Pipeline",
     },
     placeholders: {
       company: "Nome da empresa",

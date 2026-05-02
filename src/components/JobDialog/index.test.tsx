@@ -239,6 +239,39 @@ describe("JobDialog", () => {
     });
   });
 
+  describe("create mode pipeline", () => {
+    it("includes the typed pipeline stage and sets currentStageId to it on the submitted Job", async () => {
+      const user = userEvent.setup();
+      const onSubmit = vi.fn();
+      render(<Harness mode="create" columnId="applied" onSubmit={onSubmit} />);
+
+      await user.type(screen.getByPlaceholderText("Company name"), "Acme");
+      await user.type(
+        screen.getByPlaceholderText("Job title"),
+        "Senior Engineer",
+      );
+      await user.type(
+        screen.getByPlaceholderText("What is the role about?"),
+        "Build great products",
+      );
+      const skillInputs = screen.getAllByPlaceholderText("Add a skill");
+      await user.type(skillInputs[0], "React{Enter}");
+
+      await user.type(
+        screen.getByPlaceholderText("New stage name"),
+        "Phone screen{Enter}",
+      );
+
+      await user.click(screen.getByRole("button", { name: /^save$/i }));
+
+      expect(onSubmit).toHaveBeenCalledTimes(1);
+      const submitted = onSubmit.mock.calls[0][0] as Job;
+      expect(submitted.pipeline).toHaveLength(1);
+      expect(submitted.pipeline[0].name).toBe("Phone screen");
+      expect(submitted.currentStageId).toBe(submitted.pipeline[0].id);
+    });
+  });
+
   describe("view mode display", () => {
     it("does not render the editable form fields when mode is view", () => {
       const job = makeJob();
