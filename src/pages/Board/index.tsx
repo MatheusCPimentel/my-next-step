@@ -62,6 +62,18 @@ export function Board() {
     [pipelineSetupJob],
   );
 
+  const handlePipelineSetupCancel = useCallback(() => {
+    const target = pipelineSetupJob;
+    if (target) {
+      setJobs((prev) =>
+        prev.map((j) =>
+          j.id === target.id ? { ...j, status: "applied" } : j,
+        ),
+      );
+    }
+    setPipelineSetupJob(null);
+  }, [pipelineSetupJob]);
+
   const handleConfirmDiscard = useCallback(() => {
     if (pendingDiscardJob) {
       setJobs((prev) => prev.filter((j) => j.id !== pendingDiscardJob.id));
@@ -160,7 +172,7 @@ export function Board() {
         >
           <DiscardZone />
         </div>
-        <DragOverlay>
+        <DragOverlay style={{ zIndex: 40 }}>
           {activeJob ? <JobCard job={activeJob} dragging /> : null}
         </DragOverlay>
       </DndContext>
@@ -176,7 +188,7 @@ export function Board() {
       <PipelineSetupModal
         job={pipelineSetupJob}
         onConfirm={handlePipelineSetupConfirm}
-        onCancel={() => setPipelineSetupJob(null)}
+        onCancel={handlePipelineSetupCancel}
       />
       <JobDialog
         mode={dialog.kind === "create" ? "create" : "view"}

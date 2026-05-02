@@ -36,6 +36,36 @@ function resolveOverStatus(over: Over | null, jobs: Job[]): JobStatus | null {
   return job ? job.status : null;
 }
 
+function moveJobAcrossColumns(
+  prev: Job[],
+  activeId: string,
+  targetStatus: JobStatus,
+  overId: string,
+): Job[] {
+  const fromIdx = prev.findIndex((j) => j.id === activeId);
+  if (fromIdx === -1) return prev;
+  const moved = { ...prev[fromIdx], status: targetStatus };
+  const without = prev.filter((_, i) => i !== fromIdx);
+
+  if (isJobStatus(overId)) {
+    let lastTargetIdx = -1;
+    for (let i = 0; i < without.length; i++) {
+      if (without[i].status === targetStatus) lastTargetIdx = i;
+    }
+    const insertAt =
+      lastTargetIdx >= 0 ? lastTargetIdx + 1 : without.length;
+    return [...without.slice(0, insertAt), moved, ...without.slice(insertAt)];
+  }
+
+  const overIdxInWithout = without.findIndex((j) => j.id === overId);
+  if (overIdxInWithout === -1) return prev;
+  return [
+    ...without.slice(0, overIdxInWithout),
+    moved,
+    ...without.slice(overIdxInWithout),
+  ];
+}
+
 export function useBoardDnd({
   jobs,
   setJobs,
@@ -43,6 +73,7 @@ export function useBoardDnd({
   onPipelineSetupNeeded,
 }: UseBoardDndArgs) {
   const [activeJobId, setActiveJobId] = useState<string | null>(null);
+  const [originalStatus, setOriginalStatus] = useState<JobStatus | null>(null);
   const [overColumnStatus, setOverColumnStatus] = useState<JobStatus | null>(
     null,
   );
@@ -55,17 +86,22 @@ export function useBoardDnd({
     }),
   );
 
-  const handleDragStart = useCallback((event: DragStartEvent) => {
-    const { active } = event;
-    const type = (active.data.current as DragData | undefined)?.type;
-    if (type === "card") {
-      setActiveJobId(String(active.id));
-    }
-  }, []);
+  const handleDragStart = useCallback(
+    (event: DragStartEvent) => {
+      const { active } = event;
+      const type = (active.data.current as DragData | undefined)?.type;
+      if (type !== "card") return;
+      const id = String(active.id);
+      setActiveJobId(id);
+      const job = jobs.find((j) => j.id === id);
+      setOriginalStatus(job?.status ?? null);
+    },
+    [jobs],
+  );
 
   const handleDragOver = useCallback(
     (event: DragOverEvent) => {
-      const { over } = event;
+      const { active, over } = event;
       if (!over) {
         setOverColumnStatus(null);
         setDiscardOver(false);
@@ -77,9 +113,20 @@ export function useBoardDnd({
         return;
       }
       setDiscardOver(false);
-      setOverColumnStatus(resolveOverStatus(over, jobs));
+      const targetStatus = resolveOverStatus(over, jobs);
+      setOverColumnStatus(targetStatus);
+
+      const activeType = (active.data.current as DragData | undefined)?.type;
+      if (activeType !== "card" || !targetStatus) return;
+      const activeId = String(active.id);
+      const activeJob = jobs.find((j) => j.id === activeId);
+      if (!activeJob || activeJob.status === targetStatus) return;
+
+      setJobs((prev) =>
+        moveJobAcrossColumns(prev, activeId, targetStatus, String(over.id)),
+      );
     },
-    [jobs],
+    [jobs, setJobs],
   );
 
   const handleDragEnd = useCallback(
@@ -89,8 +136,20 @@ export function useBoardDnd({
 
       const reset = () => {
         setActiveJobId(null);
+        setOriginalStatus(null);
         setOverColumnStatus(null);
         setDiscardOver(false);
+      };
+
+      const revertOptimisticMove = (id: string) => {
+        if (originalStatus === null) return;
+        const current = jobs.find((j) => j.id === id);
+        if (!current || current.status === originalStatus) return;
+        setJobs((prev) =>
+          prev.map((j) =>
+            j.id === id ? { ...j, status: originalStatus } : j,
+          ),
+        );
       };
 
       if (activeType !== "card") {
@@ -101,14 +160,20 @@ export function useBoardDnd({
       const activeId = String(active.id);
 
       if (discardOver || over?.id === "discard") {
+        revertOptimisticMove(activeId);
         const job = jobs.find((j) => j.id === activeId);
-        if (job) onDiscard(job);
+        if (job) {
+          onDiscard(
+            originalStatus !== null ? { ...job, status: originalStatus } : job,
+          );
+        }
         reset();
         return;
       }
 
       const targetStatus = resolveOverStatus(over, jobs);
       if (!targetStatus) {
+        revertOptimisticMove(activeId);
         reset();
         return;
       }
@@ -119,7 +184,9 @@ export function useBoardDnd({
         return;
       }
 
-      if (activeJob.status === targetStatus) {
+      const sourceStatus = originalStatus ?? activeJob.status;
+
+      if (sourceStatus === targetStatus) {
         const overId = over ? String(over.id) : null;
         if (overId && overId !== activeId && !isJobStatus(overId)) {
           setJobs((prev) => {
@@ -135,7 +202,7 @@ export function useBoardDnd({
 
       if (
         targetStatus === "interviewing" &&
-        activeJob.status === "applied" &&
+        sourceStatus === "applied" &&
         activeJob.pipeline.length === 0
       ) {
         onPipelineSetupNeeded?.(activeJob);
@@ -162,14 +229,32 @@ export function useBoardDnd({
       );
       reset();
     },
-    [jobs, discardOver, onDiscard, onPipelineSetupNeeded, setJobs],
+    [
+      jobs,
+      discardOver,
+      onDiscard,
+      onPipelineSetupNeeded,
+      setJobs,
+      originalStatus,
+    ],
   );
 
   const handleDragCancel = useCallback(() => {
+    if (activeJobId !== null && originalStatus !== null) {
+      const id = activeJobId;
+      const status = originalStatus;
+      const current = jobs.find((j) => j.id === id);
+      if (current && current.status !== status) {
+        setJobs((prev) =>
+          prev.map((j) => (j.id === id ? { ...j, status } : j)),
+        );
+      }
+    }
     setActiveJobId(null);
+    setOriginalStatus(null);
     setOverColumnStatus(null);
     setDiscardOver(false);
-  }, []);
+  }, [activeJobId, originalStatus, jobs, setJobs]);
 
   const activeJob = activeJobId
     ? (jobs.find((j) => j.id === activeJobId) ?? null)
