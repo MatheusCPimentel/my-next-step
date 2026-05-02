@@ -284,7 +284,7 @@ function ViewToggle({
   return (
     <div
       role="tablist"
-      className="inline-flex items-center bg-overlay border border-border rounded-full p-0.5 text-xs font-medium"
+      className="inline-flex items-center bg-overlay border border-border rounded-full p-0.5 text-xs font-medium w-fit"
     >
       {segments.map((seg) => {
         const isActive = active === seg.value;
@@ -380,14 +380,14 @@ function HistoryTimeline({
                 aria-hidden
                 className={`absolute left-[5px] top-4 w-3 h-3 rounded-full ring-4 ring-surface ${i === 0 ? "bg-purple" : "bg-muted/90"}`}
               />
-              <div className="flex flex-1 justify-between items-start gap-3">
+              <div className="flex flex-1 flex-col gap-1 md:flex-row md:justify-between md:items-start md:gap-3">
                 <div className="flex flex-col">
                   <span className="text-sm text-primary font-medium">
                     {entry.stage}
                   </span>
                   <span className="text-xs text-muted">{timeLabel}</span>
                 </div>
-                <div className="flex flex-col items-end">
+                <div className="flex flex-col items-start md:items-end">
                   <span className="text-sm text-muted">
                     {format(new Date(entry.date), "MMM d, yyyy")}
                   </span>
@@ -540,28 +540,28 @@ export function JobDialog(props: JobDialogProps) {
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent
           showCloseButton={false}
-          className="max-w-3xl sm:max-w-3xl min-h-[640px] max-h-[90dvh] overflow-y-auto pb-[max(1rem,env(safe-area-inset-bottom))]"
+          className="w-full md:max-w-2xl lg:max-w-3xl min-h-[640px] max-h-[90dvh] overflow-y-auto overflow-x-hidden pb-[max(1rem,env(safe-area-inset-bottom))]"
         >
           <DialogHeader className="sr-only">
             <DialogTitle>{titleForMode("view")}</DialogTitle>
             <DialogDescription>{descriptionForMode("view")}</DialogDescription>
           </DialogHeader>
 
-          <div className="flex items-center justify-between gap-4">
-            <div className="flex flex-col min-w-0">
+          <div className="relative flex flex-col gap-3 pr-20 sm:flex-row sm:items-center sm:gap-4 sm:pr-0">
+            <div className="flex flex-col min-w-0 sm:flex-1">
               <h2 className="text-2xl font-medium text-primary truncate">
                 {job.company}
               </h2>
               <p className="text-sm text-muted truncate">{job.title}</p>
             </div>
-            <div className="flex items-center gap-2 shrink-0">
-              {segments.length > 1 && (
-                <ViewToggle
-                  active={effectiveView}
-                  onChange={setView}
-                  segments={segments}
-                />
-              )}
+            {segments.length > 1 && (
+              <ViewToggle
+                active={effectiveView}
+                onChange={setView}
+                segments={segments}
+              />
+            )}
+            <div className="absolute top-0 right-0 flex items-center gap-1 sm:static sm:gap-2 sm:shrink-0">
               {effectiveView === "job" && (
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
@@ -745,7 +745,7 @@ export function JobDialog(props: JobDialogProps) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl sm:max-w-3xl max-h-[90dvh] overflow-y-auto pb-[max(1rem,env(safe-area-inset-bottom))]">
+      <DialogContent className="max-w-[calc(100vw-2rem)] sm:max-w-3xl max-h-[90dvh] overflow-y-auto overflow-x-hidden pb-[max(1rem,env(safe-area-inset-bottom))]">
         <DialogHeader>
           <DialogTitle>{titleForMode(internalMode)}</DialogTitle>
           <DialogDescription>
