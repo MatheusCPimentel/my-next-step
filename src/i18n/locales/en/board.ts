@@ -63,6 +63,8 @@ export default {
   },
   jobView: {
     myFit: "My fit",
+    job: "Job",
+    noInformation: "No information provided",
     aiVerdict: "AI verdict",
     description: "Description",
     requiredSkills: "Required skills",

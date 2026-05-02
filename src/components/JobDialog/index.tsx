@@ -17,9 +17,11 @@ import { Button } from "@/components/ui/button";
 import { TagInput } from "@/components/TagInput";
 import { ExpandableValue } from "@/components/ExpandableValue";
 import { SectionLabel } from "@/components/SectionLabel";
+import { AIVerdictCard } from "@/components/AIVerdictCard";
 import { HistoryDateEditor } from "@/components/JobDialog/components/HistoryDateEditor";
 import { useT } from "@/i18n/hooks";
 import { genId } from "@/lib/utils";
+import { fitScoreClasses } from "@/lib/fitScore";
 import type {
   Job,
   JobMatch,
@@ -228,38 +230,63 @@ function MetricCard({
   );
 }
 
-function MyFitToggle({
+function JobFitToggle({
   active,
   onChange,
-  label,
+  jobLabel,
+  myFitLabel,
 }: {
   active: boolean;
   onChange: (next: boolean) => void;
-  label: string;
+  jobLabel: string;
+  myFitLabel: string;
 }) {
   return (
-    <button
-      type="button"
+    <div
       role="switch"
       aria-checked={active}
-      aria-label={label}
-      onClick={() => onChange(!active)}
-      className="flex items-center gap-2 cursor-pointer bg-transparent border-0 p-0"
+      className="inline-flex items-center bg-overlay border border-border rounded-full p-0.5 text-xs font-medium"
     >
-      <span className="text-sm text-secondary">{label}</span>
-      <span
-        className={`inline-flex items-center w-9 h-5 rounded-full transition-colors ${
-          active ? "bg-purple" : "bg-overlay border border-border"
+      <button
+        type="button"
+        onClick={() => onChange(false)}
+        aria-pressed={!active}
+        className={`px-3 py-1 rounded-full transition-colors ${
+          !active ? "bg-purple text-primary" : "text-muted hover:text-secondary"
         }`}
       >
-        <span
-          className={`inline-block w-4 h-4 rounded-full bg-primary transition-transform ${
-            active ? "translate-x-4" : "translate-x-0.5"
-          }`}
-        />
-      </span>
-    </button>
+        {jobLabel}
+      </button>
+      <button
+        type="button"
+        onClick={() => onChange(true)}
+        aria-pressed={active}
+        className={`px-3 py-1 rounded-full transition-colors ${
+          active ? "bg-purple text-primary" : "text-muted hover:text-secondary"
+        }`}
+      >
+        {myFitLabel}
+      </button>
+    </div>
   );
+}
+
+function FitPill({ score }: { score: number }) {
+  const fit = fitScoreClasses(score);
+  const { t } = useT("board");
+  return (
+    <span
+      className={`inline-flex items-center gap-1 border text-[10px] font-medium px-1.5 py-0.5 rounded-full ${fit.pillTint}`}
+    >
+      <span className={`w-1.5 h-1.5 rounded-full animate-pulse ${fit.dot}`} />
+      {score}
+      {t("jobCard.fitSuffix")}
+    </span>
+  );
+}
+
+function EmptyValue({ label }: { label: string }) {
+  return <p className="text-sm text-muted italic">{label}</p>;
 }
 
 export function JobDialog(props: JobDialogProps) {
@@ -355,12 +382,14 @@ export function JobDialog(props: JobDialogProps) {
 
   if (internalMode === "view" && job) {
     const fitScore = jobMatch?.fitScore;
-    const fitToneInfo =
-      typeof fitScore === "number" ? fitTone(fitScore) : null;
     const requiredBreakdown =
       jobMatch?.skillBreakdown.filter((s) => s.required) ?? [];
     const niceBreakdown =
       jobMatch?.skillBreakdown.filter((s) => !s.required) ?? [];
+    const verdictTitle = t("board:jobView.aiVerdict");
+    const noInfo = t("board:jobView.noInformation");
+    const detailsVerdict = job.matchVerdict?.trim() ? job.matchVerdict : noInfo;
+    const myFitVerdict = jobMatch?.verdict?.trim() ? jobMatch.verdict : noInfo;
 
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
@@ -370,29 +399,36 @@ export function JobDialog(props: JobDialogProps) {
             <DialogDescription>{descriptionForMode("view")}</DialogDescription>
           </DialogHeader>
 
-          <div className="flex items-start justify-between gap-4">
+          <div className="flex flex-col gap-4 pr-10">
             <div className="flex flex-col min-w-0">
               <h2 className="text-2xl font-medium text-primary">
                 {job.company}
               </h2>
               <p className="text-sm text-muted">{job.title}</p>
             </div>
-            {jobMatch && (
-              <div className="flex items-center gap-3 shrink-0">
-                <MyFitToggle
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              {jobMatch ? (
+                <JobFitToggle
                   active={showMyFit}
                   onChange={setShowMyFit}
-                  label={t("board:jobView.myFit")}
+                  jobLabel={t("board:jobView.job")}
+                  myFitLabel={t("board:jobView.myFit")}
                 />
-                {fitToneInfo && typeof fitScore === "number" && (
-                  <span
-                    className={`inline-flex items-center px-2 py-0.5 rounded text-xs tabular-nums ${fitToneInfo.pillBg} ${fitToneInfo.text}`}
+              ) : (
+                <span />
+              )}
+              <div className="flex items-center gap-2 shrink-0">
+                {typeof fitScore === "number" && <FitPill score={fitScore} />}
+                {!showMyFit && (
+                  <Button
+                    size="sm"
+                    onClick={() => setInternalMode("edit")}
                   >
-                    {fitScore}
-                  </span>
+                    {t("buttons.edit")}
+                  </Button>
                 )}
               </div>
-            )}
+            </div>
           </div>
 
           {showMyFit && jobMatch ? (
@@ -415,11 +451,7 @@ export function JobDialog(props: JobDialogProps) {
                 />
               </div>
 
-              {jobMatch.verdictBullets.length > 0 && (
-                <ViewCard label={t("board:jobView.aiVerdict")}>
-                  <SignalBullets signals={jobMatch.verdictBullets} />
-                </ViewCard>
-              )}
+              <AIVerdictCard title={verdictTitle} verdict={myFitVerdict} />
 
               {jobMatch.environmentBullets.length > 0 && (
                 <ViewCard label={t("board:jobView.environmentAssessment")}>
@@ -429,11 +461,15 @@ export function JobDialog(props: JobDialogProps) {
 
               {jobMatch.skillBreakdown.length > 0 && (
                 <ViewCard label={t("board:jobView.skills")}>
-                  <div className="flex flex-col gap-3">
+                  <div className="flex flex-col">
                     <SkillSection
                       label={t("board:jobView.requiredSkills")}
                       skills={requiredBreakdown}
                     />
+                    {requiredBreakdown.length > 0 &&
+                      niceBreakdown.length > 0 && (
+                        <div className="border-t border-border my-3" />
+                      )}
                     <SkillSection
                       label={t("board:jobView.niceToHave")}
                       skills={niceBreakdown}
@@ -444,19 +480,17 @@ export function JobDialog(props: JobDialogProps) {
             </div>
           ) : (
             <div className="flex flex-col gap-4 mt-2">
-              {job.matchVerdict && (
-                <ViewCard label={t("board:jobView.aiVerdict")}>
-                  <p className="text-sm text-primary leading-relaxed whitespace-pre-wrap">
-                    {job.matchVerdict}
-                  </p>
-                </ViewCard>
-              )}
+              <AIVerdictCard title={verdictTitle} verdict={detailsVerdict} />
 
               <ViewCard label={t("board:jobView.description")}>
-                <ExpandableValue
-                  value={job.description}
-                  className="text-sm text-primary leading-relaxed whitespace-pre-wrap"
-                />
+                {job.description?.trim() ? (
+                  <ExpandableValue
+                    value={job.description}
+                    className="text-sm text-primary leading-relaxed whitespace-pre-wrap"
+                  />
+                ) : (
+                  <EmptyValue label={noInfo} />
+                )}
               </ViewCard>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -468,38 +502,36 @@ export function JobDialog(props: JobDialogProps) {
                 </ViewCard>
               </div>
 
-              {(job.contractType || job.salary) && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {job.contractType ? (
-                    <ViewCard label={t("board:jobView.contract")}>
-                      <p className="text-sm text-primary">
-                        {job.contractType}
-                      </p>
-                    </ViewCard>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <ViewCard label={t("board:jobView.contract")}>
+                  {job.contractType?.trim() ? (
+                    <p className="text-sm text-primary">{job.contractType}</p>
                   ) : (
-                    <div />
+                    <EmptyValue label={noInfo} />
                   )}
-                  {job.salary ? (
-                    <ViewCard label={t("board:jobView.salary")}>
-                      <p className="text-sm text-primary">{job.salary}</p>
-                    </ViewCard>
+                </ViewCard>
+                <ViewCard label={t("board:jobView.salary")}>
+                  {job.salary?.trim() ? (
+                    <p className="text-sm text-primary">{job.salary}</p>
                   ) : (
-                    <div />
+                    <EmptyValue label={noInfo} />
                   )}
-                </div>
-              )}
+                </ViewCard>
+              </div>
 
-              {job.benefits && (
-                <ViewCard label={t("board:jobView.benefits")}>
+              <ViewCard label={t("board:jobView.benefits")}>
+                {job.benefits?.trim() ? (
                   <ExpandableValue
                     value={job.benefits}
                     className="text-sm text-primary leading-relaxed whitespace-pre-wrap"
                   />
-                </ViewCard>
-              )}
+                ) : (
+                  <EmptyValue label={noInfo} />
+                )}
+              </ViewCard>
 
-              {job.jobUrl && (
-                <ViewCard label={t("board:jobView.jobUrl")}>
+              <ViewCard label={t("board:jobView.jobUrl")}>
+                {job.jobUrl?.trim() ? (
                   <a
                     href={job.jobUrl}
                     target="_blank"
@@ -509,17 +541,21 @@ export function JobDialog(props: JobDialogProps) {
                     <span className="break-all">{job.jobUrl}</span>
                     <ExternalLink size={12} className="shrink-0" />
                   </a>
-                </ViewCard>
-              )}
+                ) : (
+                  <EmptyValue label={noInfo} />
+                )}
+              </ViewCard>
 
-              {job.notes && (
-                <ViewCard label={t("board:jobView.notes")}>
+              <ViewCard label={t("board:jobView.notes")}>
+                {job.notes?.trim() ? (
                   <ExpandableValue
                     value={job.notes}
                     className="text-sm text-primary leading-relaxed whitespace-pre-wrap"
                   />
-                </ViewCard>
-              )}
+                ) : (
+                  <EmptyValue label={noInfo} />
+                )}
+              </ViewCard>
             </div>
           )}
 
@@ -556,12 +592,6 @@ export function JobDialog(props: JobDialogProps) {
               </ol>
             </div>
           )}
-
-          <DialogFooter className="border-t-0 bg-transparent mx-0 mb-0 p-0 sm:items-center">
-            <Button onClick={() => setInternalMode("edit")}>
-              {t("buttons.edit")}
-            </Button>
-          </DialogFooter>
         </DialogContent>
       </Dialog>
     );

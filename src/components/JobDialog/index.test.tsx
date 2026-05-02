@@ -79,11 +79,7 @@ const makeJobMatch = (overrides: Partial<JobMatch> = {}): JobMatch => ({
   fitScore: 82,
   opportunityScore: 65,
   environmentScore: 50,
-  verdictBullets: [
-    { text: "Strong overlap with required stack", type: "positive" },
-    { text: "Mid-level seniority gap", type: "warning" },
-    { text: "No mention of remote", type: "negative" },
-  ],
+  verdict: "Strong overlap with required stack, but mid-level seniority gap.",
   environmentBullets: [
     { text: "Hybrid schedule", type: "warning" },
     { text: "Strong engineering culture", type: "positive" },
@@ -296,7 +292,7 @@ describe("JobDialog", () => {
       ).not.toBeInTheDocument();
     });
 
-    it("hides cards for missing optional fields in view mode", () => {
+    it("renders missing optional fields with a 'No information provided' placeholder in view mode", () => {
       const job = makeJob({
         matchVerdict: undefined,
         contractType: undefined,
@@ -308,14 +304,15 @@ describe("JobDialog", () => {
       });
       render(<Harness mode="view" job={job} />);
 
-      expect(screen.queryByText(/^ai verdict$/i)).not.toBeInTheDocument();
-      expect(screen.queryByText(/^contract$/i)).not.toBeInTheDocument();
-      expect(screen.queryByText(/^salary$/i)).not.toBeInTheDocument();
-      expect(screen.queryByText(/^benefits$/i)).not.toBeInTheDocument();
-      expect(screen.queryByText(/^job url$/i)).not.toBeInTheDocument();
-      expect(screen.queryByText(/^notes$/i)).not.toBeInTheDocument();
-      expect(screen.getByText(/^nice to have$/i)).toBeInTheDocument();
-      expect(screen.getByText("—")).toBeInTheDocument();
+      expect(screen.getByText(/^ai verdict$/i)).toBeInTheDocument();
+      expect(screen.getByText(/^contract$/i)).toBeInTheDocument();
+      expect(screen.getByText(/^salary$/i)).toBeInTheDocument();
+      expect(screen.getByText(/^benefits$/i)).toBeInTheDocument();
+      expect(screen.getByText(/^job url$/i)).toBeInTheDocument();
+      expect(screen.getByText(/^notes$/i)).toBeInTheDocument();
+      expect(
+        screen.getAllByText(/no information provided/i).length,
+      ).toBeGreaterThanOrEqual(5);
     });
   });
 
@@ -731,7 +728,7 @@ describe("JobDialog", () => {
       render(<Harness mode="view" job={makeJob()} jobMatch={jobMatch} />);
 
       expect(screen.getByRole("switch")).toBeInTheDocument();
-      expect(screen.getByText("73")).toBeInTheDocument();
+      expect(screen.getByText(/73% fit/i)).toBeInTheDocument();
     });
 
     it("shows the job-details cards by default (toggle off) when jobMatch is provided", () => {
@@ -754,7 +751,7 @@ describe("JobDialog", () => {
       const jobMatch = makeJobMatch();
       render(<Harness mode="view" job={makeJob()} jobMatch={jobMatch} />);
 
-      await user.click(screen.getByRole("switch"));
+      await user.click(screen.getByRole("button", { name: /^my fit$/i }));
 
       expect(screen.getByText(/^fit$/i)).toBeInTheDocument();
       expect(screen.getByText(/^opportunity$/i)).toBeInTheDocument();
@@ -762,23 +759,20 @@ describe("JobDialog", () => {
       expect(screen.queryByText(/^description$/i)).not.toBeInTheDocument();
     });
 
-    it("renders exactly the verdict bullets provided by jobMatch in the AI verdict card", async () => {
+    it("renders the verdict string from jobMatch in the AI verdict card when toggled to my-fit", async () => {
       const user = userEvent.setup();
       const jobMatch = makeJobMatch({
-        verdictBullets: [
-          { text: "Bullet one", type: "positive" },
-          { text: "Bullet two", type: "warning" },
-          { text: "Bullet three", type: "negative" },
-        ],
+        verdict: "My-fit-specific verdict text",
       });
       render(<Harness mode="view" job={makeJob()} jobMatch={jobMatch} />);
 
-      await user.click(screen.getByRole("switch"));
+      await user.click(
+        screen.getByRole("button", { name: /^my fit$/i }),
+      );
 
-      const verdictLabel = screen.getByText(/^ai verdict$/i);
-      const verdictCard = verdictLabel.parentElement as HTMLElement;
-      const bullets = within(verdictCard).getAllByRole("listitem");
-      expect(bullets).toHaveLength(3);
+      expect(
+        screen.getByText("My-fit-specific verdict text"),
+      ).toBeInTheDocument();
     });
 
     it("hides the History section when the my-fit view is active", async () => {
@@ -794,7 +788,7 @@ describe("JobDialog", () => {
 
       expect(screen.getByText(/^history$/i)).toBeInTheDocument();
 
-      await user.click(screen.getByRole("switch"));
+      await user.click(screen.getByRole("button", { name: /^my fit$/i }));
 
       expect(screen.queryByText(/^history$/i)).not.toBeInTheDocument();
     });
@@ -804,7 +798,7 @@ describe("JobDialog", () => {
       const jobMatch = makeJobMatch();
       render(<Harness mode="view" job={makeJob()} jobMatch={jobMatch} />);
 
-      await user.click(screen.getByRole("switch"));
+      await user.click(screen.getByRole("button", { name: /^my fit$/i }));
       expect(screen.getByText(/^fit$/i)).toBeInTheDocument();
 
       await act(async () => {

@@ -67,20 +67,8 @@ export const INITIAL_JOBS: Job[] = [
       fitScore: 92,
       opportunityScore: 84,
       environmentScore: 78,
-      verdictBullets: [
-        {
-          text: "Strong overlap with your last two roles — React + TypeScript + Node are all daily drivers for you.",
-          type: "positive",
-        },
-        {
-          text: "The team explicitly values async written work, which matches how you describe yourself in your resume.",
-          type: "positive",
-        },
-        {
-          text: "Electron experience is light. Expect a learning curve on packaging, native menus, and IPC.",
-          type: "warning",
-        },
-      ],
+      verdict:
+        "Strong fit overall. React, TypeScript, and Node align tightly with your last two roles, and the team's async-written culture matches how you operate. Main gap is Electron — expect a learning curve on packaging, native menus, and IPC.",
       environmentBullets: [
         {
           text: "Remote-first with a strong written-async culture.",
@@ -279,20 +267,8 @@ export const INITIAL_JOBS: Job[] = [
       fitScore: 88,
       opportunityScore: 91,
       environmentScore: 82,
-      verdictBullets: [
-        {
-          text: "Frontend stack is a near-perfect match — React, TypeScript, Tailwind, Next.js are all daily.",
-          type: "positive",
-        },
-        {
-          text: "Hiring manager flagged your past streaming UI work as a key reason they're moving fast.",
-          type: "positive",
-        },
-        {
-          text: "Python ask is light, mostly internal tooling — comfortable but not deep expertise.",
-          type: "warning",
-        },
-      ],
+      verdict:
+        "Excellent match. Frontend stack (React, TypeScript, Tailwind, Next.js) is daily-driver territory and the hiring manager flagged your streaming UI work as a key reason they're moving fast. Python ask is light — mostly for internal tooling — so the gap is comfortable rather than blocking.",
       environmentBullets: [
         {
           text: "Compensation is well above your target with strong equity grant.",

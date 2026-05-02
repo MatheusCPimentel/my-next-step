@@ -28,7 +28,7 @@ export interface JobMatch {
   fitScore: number;
   opportunityScore: number;
   environmentScore: number;
-  verdictBullets: Signal[];
+  verdict: string;
   environmentBullets: Signal[];
   skillBreakdown: SkillBreakdown[];
 }

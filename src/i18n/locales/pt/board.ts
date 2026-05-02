@@ -64,6 +64,8 @@ export default {
   },
   jobView: {
     myFit: "Meu encaixe",
+    job: "Vaga",
+    noInformation: "Nenhuma informação fornecida",
     aiVerdict: "Veredito da IA",
     description: "Descrição",
     requiredSkills: "Habilidades obrigatórias",
