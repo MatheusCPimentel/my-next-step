@@ -21,7 +21,8 @@ import { COLOR_DOT } from "@/pages/LevelUp/components/_shared/colorMap";
 
 const MOCK_USER = { name: "John" };
 
-const RECENT_ACTIVITY_LIMIT = 5;
+const RECENT_ACTIVITY_LIMIT = 3;
+const LEVEL_UP_CATEGORIES_LIMIT = 4;
 
 const APPLIED_COUNT = INITIAL_JOBS.filter(
   (job) => job.columnId === "applied",
@@ -185,26 +186,28 @@ function LevelUpSummary() {
         {t("sections.levelUp")}
       </SectionLabel>
       <ul className="flex flex-col gap-2">
-        {INITIAL_CATEGORIES.map((category) => {
-          const count = WEAK_POINTS_BY_CATEGORY.get(category.id) ?? 0;
-          const categoryName = tLevel(`categories.${category.id}`, {
-            defaultValue: category.name,
-          });
-          return (
-            <li
-              key={category.id}
-              className="bg-surface border border-border rounded-xl p-4 flex items-center gap-3"
-            >
-              <span
-                className={`w-2 h-2 rounded-full shrink-0 ${COLOR_DOT[category.color]}`}
-              />
-              <span className="text-sm text-primary">{categoryName}</span>
-              <span className="text-xs text-muted bg-overlay px-2 py-0.5 rounded-full ml-auto">
-                {count}
-              </span>
-            </li>
-          );
-        })}
+        {INITIAL_CATEGORIES.slice(0, LEVEL_UP_CATEGORIES_LIMIT).map(
+          (category) => {
+            const count = WEAK_POINTS_BY_CATEGORY.get(category.id) ?? 0;
+            const categoryName = tLevel(`categories.${category.id}`, {
+              defaultValue: category.name,
+            });
+            return (
+              <li
+                key={category.id}
+                className="bg-surface border border-border rounded-xl p-4 flex items-center gap-3"
+              >
+                <span
+                  className={`w-2 h-2 rounded-full shrink-0 ${COLOR_DOT[category.color]}`}
+                />
+                <span className="text-sm text-primary">{categoryName}</span>
+                <span className="text-xs text-muted bg-overlay px-2 py-0.5 rounded-full ml-auto">
+                  {count}
+                </span>
+              </li>
+            );
+          },
+        )}
       </ul>
     </section>
   );
@@ -292,10 +295,7 @@ export function Dashboard() {
             value={OFFERS_COUNT}
             tone="teal"
           />
-          <StatCard
-            label={t("stats.weakPoints")}
-            value={WEAK_POINTS_TOTAL}
-          />
+          <StatCard label={t("stats.weakPoints")} value={WEAK_POINTS_TOTAL} />
         </div>
       </section>
 
@@ -303,7 +303,7 @@ export function Dashboard() {
         <SectionLabel as="h2" tone="muted" className="font-medium">
           {t("sections.quickActions")}
         </SectionLabel>
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {QUICK_ACTIONS.map((action) => (
             <QuickActionCard
               key={action.path}

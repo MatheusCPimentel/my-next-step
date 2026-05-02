@@ -10,7 +10,7 @@ export default {
     pipeline: "Pipeline",
     levelUp: "LevelUp",
     quickActions: "Quick actions",
-    recentActivity: "Recent activity",
+    recentActivity: "Recent board activity",
   },
   stats: {
     applied: "Applied",

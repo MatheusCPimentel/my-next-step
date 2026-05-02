@@ -150,11 +150,5 @@ describe("Dashboard", () => {
 
       expect(screen.getByText(/linear/i)).toBeInTheDocument();
     });
-
-    it("renders a 'discarded' row with the company name from the mock", () => {
-      renderDashboard();
-
-      expect(screen.getByText(/acme corp/i)).toBeInTheDocument();
-    });
   });
 });
