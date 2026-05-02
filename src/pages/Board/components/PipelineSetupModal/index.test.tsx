@@ -106,9 +106,9 @@ describe("PipelineSetupModal", () => {
     const onConfirm = vi.fn();
     render(<Harness initialJob={makeJob()} onConfirm={onConfirm} />);
 
-    const input = screen.getByPlaceholderText(/new stage name/i);
-    await user.type(input, "Recruiter call");
     await user.click(screen.getByRole("button", { name: /^add stage$/i }));
+    const input = await screen.findByPlaceholderText(/new stage name/i);
+    await user.type(input, "Recruiter call{Enter}");
 
     const confirm = screen.getByRole("button", { name: /start interviewing/i });
     expect(confirm).not.toBeDisabled();
@@ -159,11 +159,11 @@ describe("PipelineSetupModal", () => {
       </TooltipProvider>,
     );
 
-    const input = screen.getByPlaceholderText(/new stage name/i);
-    await user.type(input, "Leftover");
     await user.click(screen.getByRole("button", { name: /^add stage$/i }));
+    const input = await screen.findByPlaceholderText(/new stage name/i);
+    await user.type(input, "Leftover{Enter}");
 
-    expect(screen.getByText("Leftover")).toBeInTheDocument();
+    expect(screen.getAllByText("Leftover").length).toBeGreaterThan(0);
 
     rerender(
       <TooltipProvider>
@@ -176,6 +176,6 @@ describe("PipelineSetupModal", () => {
     );
 
     expect(screen.queryByText("Leftover")).toBeNull();
-    expect(screen.getByText("Initial")).toBeInTheDocument();
+    expect(screen.getAllByText("Initial").length).toBeGreaterThan(0);
   });
 });

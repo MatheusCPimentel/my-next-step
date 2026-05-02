@@ -257,10 +257,14 @@ describe("JobDialog", () => {
       const skillInputs = screen.getAllByPlaceholderText("Add a skill");
       await user.type(skillInputs[0], "React{Enter}");
 
-      await user.type(
-        screen.getByPlaceholderText("New stage name"),
-        "Phone screen{Enter}",
+      const addStageButtons = screen.getAllByRole("button", {
+        name: /^add stage$/i,
+      });
+      await user.click(addStageButtons[0]);
+      const stageInputs = await screen.findAllByPlaceholderText(
+        "New stage name",
       );
+      await user.type(stageInputs[0], "Phone screen{Enter}");
 
       await user.click(screen.getByRole("button", { name: /^save$/i }));
 
