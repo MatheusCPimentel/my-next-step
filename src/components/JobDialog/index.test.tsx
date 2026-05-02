@@ -257,6 +257,8 @@ describe("JobDialog", () => {
       const skillInputs = screen.getAllByPlaceholderText("Add a skill");
       await user.type(skillInputs[0], "React{Enter}");
 
+      await user.click(screen.getByRole("tab", { name: /^pipeline$/i }));
+
       const addStageButtons = screen.getAllByRole("button", {
         name: /^add stage$/i,
       });
@@ -273,6 +275,48 @@ describe("JobDialog", () => {
       expect(submitted.pipeline).toHaveLength(1);
       expect(submitted.pipeline[0].name).toBe("Phone screen");
       expect(submitted.currentStageId).toBe(submitted.pipeline[0].id);
+    });
+
+    it("renders the Job/Pipeline toggle in create mode and switches the visible body when the Pipeline tab is clicked", async () => {
+      const user = userEvent.setup();
+      render(<Harness mode="create" columnId="applied" />);
+
+      const jobTab = screen.getByRole("tab", { name: /^job$/i });
+      const pipelineTab = screen.getByRole("tab", { name: /^pipeline$/i });
+      expect(jobTab).toBeInTheDocument();
+      expect(pipelineTab).toBeInTheDocument();
+      expect(jobTab).toHaveAttribute("aria-selected", "true");
+
+      const companyInput = screen.getByPlaceholderText("Company name");
+      const formPanel = companyInput.closest("div.block, div.hidden");
+      expect(formPanel).toHaveClass("block");
+
+      await user.click(pipelineTab);
+
+      expect(pipelineTab).toHaveAttribute("aria-selected", "true");
+      expect(formPanel).toHaveClass("hidden");
+      expect(
+        screen.getAllByRole("button", { name: /^add stage$/i }).length,
+      ).toBeGreaterThan(0);
+    });
+
+    it("preserves form values when switching from Job to Pipeline and back", async () => {
+      const user = userEvent.setup();
+      render(<Harness mode="create" columnId="applied" />);
+
+      const companyInput = screen.getByPlaceholderText(
+        "Company name",
+      ) as HTMLInputElement;
+      await user.type(companyInput, "Stripe");
+      expect(companyInput.value).toBe("Stripe");
+
+      await user.click(screen.getByRole("tab", { name: /^pipeline$/i }));
+      await user.click(screen.getByRole("tab", { name: /^job$/i }));
+
+      const reopened = screen.getByPlaceholderText(
+        "Company name",
+      ) as HTMLInputElement;
+      expect(reopened.value).toBe("Stripe");
     });
   });
 
@@ -355,15 +399,15 @@ describe("JobDialog", () => {
       expect(screen.getByText(/no stages yet/i)).toBeInTheDocument();
     });
 
-    it("does not render the Pipeline tab in edit mode", async () => {
+    it("renders the Pipeline tab in edit mode", async () => {
       const user = userEvent.setup();
       render(<Harness mode="view" job={makeJob()} />);
 
       await openEdit(user);
 
       expect(
-        screen.queryByRole("tab", { name: /^pipeline$/i }),
-      ).not.toBeInTheDocument();
+        screen.getByRole("tab", { name: /^pipeline$/i }),
+      ).toBeInTheDocument();
     });
   });
 
@@ -729,7 +773,7 @@ describe("JobDialog", () => {
       expect(screen.queryByText(/^environment$/i)).not.toBeInTheDocument();
     });
 
-    it("renders the editable form fields (and no tablist) after picking Edit while jobMatch is provided", async () => {
+    it("renders the editable form fields after picking Edit while jobMatch is provided", async () => {
       const user = userEvent.setup();
       const jobMatch = makeJobMatch();
       render(<Harness mode="view" job={makeJob()} jobMatch={jobMatch} />);
@@ -741,7 +785,9 @@ describe("JobDialog", () => {
       expect(
         screen.getByPlaceholderText("What is the role about?"),
       ).toBeInTheDocument();
-      expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("tab", { name: /^my fit$/i }),
+      ).not.toBeInTheDocument();
     });
   });
 });
