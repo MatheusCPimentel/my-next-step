@@ -73,4 +73,6 @@ export interface Job {
   stageHistory?: { stage: string; date: string }[];
 }
 
-export type DragData = { type: "card"; columnId: string };
+export type DragData =
+  | { type: "card"; status: JobStatus }
+  | { type: "column"; status: JobStatus };

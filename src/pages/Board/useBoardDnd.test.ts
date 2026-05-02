@@ -3,286 +3,284 @@ import { useState } from "react";
 import { act, renderHook } from "@testing-library/react";
 import type {
   DragStartEvent,
-  DragOverEvent,
   DragEndEvent,
 } from "@dnd-kit/core";
 import { useBoardDnd } from "@/pages/Board/useBoardDnd";
-import { INITIAL_COLUMNS, INITIAL_JOBS } from "@/pages/Board/mockData";
-import type { Column, Job } from "@/pages/Board/types";
+import type { Job, JobStatus } from "@/pages/Board/types";
 
-function dragStartEvent(
-  id: string,
-  type: "card" | "column",
-): DragStartEvent {
+const makeJob = (overrides: Partial<Job> = {}): Job => ({
+  id: "j1",
+  company: "Acme",
+  title: "Engineer",
+  description: "...",
+  requiredSkills: [],
+  niceToHaveSkills: [],
+  status: "applied",
+  pipeline: [],
+  currentStageId: null,
+  createdAt: "2026-04-01T00:00:00.000Z",
+  updatedAt: "2026-04-01T00:00:00.000Z",
+  stageHistory: [],
+  ...overrides,
+});
+
+function dragStartEvent(id: string, status: JobStatus): DragStartEvent {
   return {
     active: {
       id,
-      data: { current: { type } },
+      data: { current: { type: "card", status } },
     },
   } as unknown as DragStartEvent;
 }
 
-function dragOverEvent(
-  activeId: string,
-  overId: string,
-  type: "card" | "column" = "card",
-): DragOverEvent {
-  return {
-    active: {
-      id: activeId,
-      data: { current: { type } },
-    },
-    over: {
-      id: overId,
-    },
-  } as unknown as DragOverEvent;
-}
+type OverData =
+  | { type: "card"; status: JobStatus }
+  | { type: "column"; status: JobStatus }
+  | undefined;
 
 function dragEndEvent(
   activeId: string,
+  activeStatus: JobStatus,
   overId: string | null,
-  type: "card" | "column" = "card",
+  overData?: OverData,
 ): DragEndEvent {
   return {
     active: {
       id: activeId,
-      data: { current: { type } },
+      data: { current: { type: "card", status: activeStatus } },
     },
-    over: overId ? { id: overId } : null,
+    over:
+      overId === null
+        ? null
+        : { id: overId, data: { current: overData } },
   } as unknown as DragEndEvent;
 }
 
 interface UseHarnessArgs {
-  initialColumns?: Column[];
-  initialJobs?: Job[];
+  initialJobs: Job[];
   onDiscard?: (job: Job) => void;
+  setJobsSpy?: ReturnType<typeof vi.fn>;
 }
 
 function useHarness({
-  initialColumns,
   initialJobs,
   onDiscard = vi.fn(),
-}: UseHarnessArgs = {}) {
-  const [columns, setColumns] = useState<Column[]>(
-    initialColumns ?? INITIAL_COLUMNS,
-  );
-  const [jobs, setJobs] = useState<Job[]>(initialJobs ?? INITIAL_JOBS);
+  setJobsSpy,
+}: UseHarnessArgs) {
+  const [jobs, setJobs] = useState<Job[]>(initialJobs);
+  const wrappedSetJobs: typeof setJobs = (updater) => {
+    setJobsSpy?.(updater);
+    setJobs(updater);
+  };
   const dnd = useBoardDnd({
-    columns,
     jobs,
-    setColumns,
-    setJobs,
+    setJobs: wrappedSetJobs,
     onDiscard,
   });
-  return { columns, jobs, ...dnd };
+  return { jobs, ...dnd };
 }
 
 describe("useBoardDnd", () => {
-  describe("jobsByColumn", () => {
-    it("returns the baseline map when there is no active drag", () => {
-      const { result } = renderHook(() => useHarness());
-
-      const map = result.current.jobsByColumn;
-      expect(map.get("applied")?.map((j) => j.id)).toEqual(["1", "2", "3"]);
-      expect(map.get("hr_interview")?.map((j) => j.id)).toEqual(["4", "5"]);
-      expect(map.get("technical_interview")?.map((j) => j.id)).toEqual(["6"]);
-      expect(map.get("offer")?.map((j) => j.id)).toEqual(["7"]);
-    });
-
-    it("reflects an in-column reorder preview when source and target column match", () => {
-      const { result } = renderHook(() => useHarness());
-
-      act(() => {
-        result.current.handleDragStart(dragStartEvent("1", "card"));
-      });
-      act(() => {
-        result.current.handleDragOver(dragOverEvent("1", "3"));
-      });
-
-      const applied = result.current.jobsByColumn.get("applied");
-      // Job 1 should now sit before job 3 in applied
-      expect(applied?.map((j) => j.id)).toEqual(["2", "1", "3"]);
-    });
-
-    it("reflects a cross-column move preview and removes the job from the source column", () => {
-      const { result } = renderHook(() => useHarness());
-
-      act(() => {
-        result.current.handleDragStart(dragStartEvent("1", "card"));
-      });
-      act(() => {
-        result.current.handleDragOver(dragOverEvent("1", "5"));
-      });
-
-      const applied = result.current.jobsByColumn.get("applied");
-      const hr = result.current.jobsByColumn.get("hr_interview");
-
-      expect(applied?.map((j) => j.id)).toEqual(["2", "3"]);
-      expect(hr?.map((j) => j.id)).toEqual(["4", "1", "5"]);
-    });
-  });
-
   describe("handleDragEnd — discard", () => {
-    it("calls onDiscard with the dragged job when over.id === 'discard'", () => {
+    it("calls onDiscard with the dragged job when dropped on the discard zone", () => {
       const onDiscard = vi.fn();
-      const { result } = renderHook(() => useHarness({ onDiscard }));
+      const initialJobs = [makeJob({ id: "j1", status: "applied" })];
+      const { result } = renderHook(() =>
+        useHarness({ initialJobs, onDiscard }),
+      );
 
       act(() => {
-        result.current.handleDragStart(dragStartEvent("4", "card"));
+        result.current.handleDragStart(dragStartEvent("j1", "applied"));
       });
       act(() => {
-        result.current.handleDragEnd(dragEndEvent("4", "discard"));
+        result.current.handleDragEnd(
+          dragEndEvent("j1", "applied", "discard"),
+        );
       });
 
       expect(onDiscard).toHaveBeenCalledTimes(1);
-      const job = onDiscard.mock.calls[0][0] as Job;
-      expect(job.id).toBe("4");
+      expect((onDiscard.mock.calls[0][0] as Job).id).toBe("j1");
     });
   });
 
-  describe("handleDragEnd — stage history", () => {
-    it("appends a stage history entry for a cross-column move", () => {
-      const { result } = renderHook(() => useHarness());
-
-      const before = result.current.jobs.find((j) => j.id === "1")!;
-      const beforeHistoryLength = before.stageHistory.length;
+  describe("handleDragEnd — cross-column move", () => {
+    it("updates job.status and updatedAt when dropped on a different status column", () => {
+      const initialJobs = [
+        makeJob({ id: "j1", status: "applied" }),
+        makeJob({ id: "j2", status: "interviewing" }),
+      ];
+      const { result } = renderHook(() => useHarness({ initialJobs }));
 
       act(() => {
-        result.current.handleDragStart(dragStartEvent("1", "card"));
+        result.current.handleDragStart(dragStartEvent("j1", "applied"));
       });
       act(() => {
-        result.current.handleDragOver(dragOverEvent("1", "5"));
-      });
-      act(() => {
-        result.current.handleDragEnd(dragEndEvent("1", "5"));
+        result.current.handleDragEnd(
+          dragEndEvent("j1", "applied", "interviewing", {
+            type: "column",
+            status: "interviewing",
+          }),
+        );
       });
 
-      const after = result.current.jobs.find((j) => j.id === "1")!;
-      expect(after.columnId).toBe("hr_interview");
-      expect(after.stageHistory).toHaveLength(beforeHistoryLength + 1);
-      expect(after.stageHistory[after.stageHistory.length - 1].stage).toBe(
-        "HR Interview",
+      const moved = result.current.jobs.find((j) => j.id === "j1")!;
+      expect(moved.status).toBe("interviewing");
+    });
+
+    it("updates updatedAt to a newer ISO timestamp on cross-column move", () => {
+      const oldStamp = "2026-04-01T00:00:00.000Z";
+      const initialJobs = [
+        makeJob({ id: "j1", status: "applied", updatedAt: oldStamp }),
+      ];
+      const { result } = renderHook(() => useHarness({ initialJobs }));
+
+      act(() => {
+        result.current.handleDragStart(dragStartEvent("j1", "applied"));
+      });
+      act(() => {
+        result.current.handleDragEnd(
+          dragEndEvent("j1", "applied", "interviewing", {
+            type: "column",
+            status: "interviewing",
+          }),
+        );
+      });
+
+      const moved = result.current.jobs.find((j) => j.id === "j1")!;
+      expect(new Date(moved.updatedAt).getTime()).toBeGreaterThan(
+        new Date(oldStamp).getTime(),
       );
     });
 
-    it("does not append a stage history entry for a same-column reorder", () => {
-      const { result } = renderHook(() => useHarness());
-
-      const before = result.current.jobs.find((j) => j.id === "1")!;
-      const beforeHistoryLength = before.stageHistory.length;
-      const beforeUpdatedAt = before.updatedAt;
+    it("resolves over status from over.id when over.data.current is missing (empty column drop)", () => {
+      const initialJobs = [makeJob({ id: "j1", status: "applied" })];
+      const { result } = renderHook(() => useHarness({ initialJobs }));
 
       act(() => {
-        result.current.handleDragStart(dragStartEvent("1", "card"));
-      });
-      act(() => {
-        result.current.handleDragOver(dragOverEvent("1", "3"));
-      });
-      act(() => {
-        result.current.handleDragEnd(dragEndEvent("1", "3"));
-      });
-
-      const after = result.current.jobs.find((j) => j.id === "1")!;
-      expect(after.stageHistory).toHaveLength(beforeHistoryLength);
-      expect(after.updatedAt).toBe(beforeUpdatedAt);
-    });
-  });
-
-  describe("handleDragEnd — column reorder", () => {
-    it("swaps two non-locked columns when the user reorders them", () => {
-      const { result } = renderHook(() => useHarness());
-
-      const beforeOrder = result.current.columns.map((c) => c.id);
-      // hr_interview at index 1, technical_interview at index 2 — both unlocked
-      expect(beforeOrder).toEqual([
-        "applied",
-        "hr_interview",
-        "technical_interview",
-        "offer",
-      ]);
-
-      act(() => {
-        result.current.handleDragStart(
-          dragStartEvent("technical_interview", "column"),
-        );
+        result.current.handleDragStart(dragStartEvent("j1", "applied"));
       });
       act(() => {
         result.current.handleDragEnd(
-          dragEndEvent("technical_interview", "hr_interview", "column"),
+          dragEndEvent("j1", "applied", "interviewing", undefined),
         );
       });
 
-      expect(result.current.columns.map((c) => c.id)).toEqual([
-        "applied",
-        "technical_interview",
-        "hr_interview",
-        "offer",
-      ]);
-    });
-
-    it("refuses to swap when either side is locked", () => {
-      const { result } = renderHook(() => useHarness());
-
-      const before = result.current.columns.map((c) => c.id);
-
-      act(() => {
-        result.current.handleDragStart(dragStartEvent("applied", "column"));
-      });
-      act(() => {
-        result.current.handleDragEnd(
-          dragEndEvent("applied", "hr_interview", "column"),
-        );
-      });
-
-      expect(result.current.columns.map((c) => c.id)).toEqual(before);
+      expect(result.current.jobs.find((j) => j.id === "j1")!.status).toBe(
+        "interviewing",
+      );
     });
   });
 
-  describe("addDisabled", () => {
-    it("flips to true at the 20-column cap", () => {
-      const baseColumns: Column[] = Array.from({ length: 20 }, (_, i) => ({
-        id: `c${i}`,
-        label: `C${i}`,
-        locked: i === 0 || i === 19,
-      }));
+  describe("handleDragEnd — same column", () => {
+    it("does not change job contents when dropped on the same status column it came from", () => {
+      const initialJobs = [
+        makeJob({ id: "j1", status: "applied" }),
+        makeJob({ id: "j2", status: "applied" }),
+      ];
+      const before = JSON.stringify(initialJobs);
+      const { result } = renderHook(() => useHarness({ initialJobs }));
 
+      act(() => {
+        result.current.handleDragStart(dragStartEvent("j1", "applied"));
+      });
+      act(() => {
+        result.current.handleDragEnd(
+          dragEndEvent("j1", "applied", "applied", {
+            type: "column",
+            status: "applied",
+          }),
+        );
+      });
+
+      expect(JSON.stringify(result.current.jobs)).toBe(before);
+    });
+
+    it("reorders jobs within the same status via arrayMove when dropped on a sibling card", () => {
+      const initialJobs = [
+        makeJob({ id: "a", status: "applied" }),
+        makeJob({ id: "b", status: "applied" }),
+      ];
+      const { result } = renderHook(() => useHarness({ initialJobs }));
+
+      act(() => {
+        result.current.handleDragStart(dragStartEvent("a", "applied"));
+      });
+      act(() => {
+        result.current.handleDragEnd(
+          dragEndEvent("a", "applied", "b", {
+            type: "card",
+            status: "applied",
+          }),
+        );
+      });
+
+      expect(result.current.jobs.map((j) => j.id)).toEqual(["b", "a"]);
+    });
+  });
+
+  describe("handleDragEnd — null over", () => {
+    it("does not call setJobs or onDiscard when over is null", () => {
+      const onDiscard = vi.fn();
+      const setJobsSpy = vi.fn();
+      const initialJobs = [makeJob({ id: "j1", status: "applied" })];
       const { result } = renderHook(() =>
-        useHarness({ initialColumns: baseColumns, initialJobs: [] }),
+        useHarness({ initialJobs, onDiscard, setJobsSpy }),
       );
 
-      expect(result.current.addDisabled).toBe(true);
+      act(() => {
+        result.current.handleDragStart(dragStartEvent("j1", "applied"));
+      });
+      act(() => {
+        result.current.handleDragEnd(
+          dragEndEvent("j1", "applied", null),
+        );
+      });
+
+      expect(setJobsSpy).not.toHaveBeenCalled();
+      expect(onDiscard).not.toHaveBeenCalled();
     });
 
-    it("is false when below the cap", () => {
-      const { result } = renderHook(() => useHarness());
-      expect(result.current.addDisabled).toBe(false);
+    it("resets per-drag state when over is null", () => {
+      const initialJobs = [makeJob({ id: "j1", status: "applied" })];
+      const { result } = renderHook(() => useHarness({ initialJobs }));
+
+      act(() => {
+        result.current.handleDragStart(dragStartEvent("j1", "applied"));
+      });
+      act(() => {
+        result.current.handleDragEnd(
+          dragEndEvent("j1", "applied", null),
+        );
+      });
+
+      expect(result.current.activeJobId).toBeNull();
+      expect(result.current.overColumnStatus).toBeNull();
+      expect(result.current.discardOver).toBe(false);
     });
   });
 
   describe("handleDragCancel", () => {
-    it("clears activeDrag and dragPreview", () => {
-      const { result } = renderHook(() => useHarness());
+    it("clears active drag state without mutating jobs", () => {
+      const setJobsSpy = vi.fn();
+      const initialJobs = [makeJob({ id: "j1", status: "applied" })];
+      const { result } = renderHook(() =>
+        useHarness({ initialJobs, setJobsSpy }),
+      );
 
       act(() => {
-        result.current.handleDragStart(dragStartEvent("1", "card"));
-      });
-      act(() => {
-        result.current.handleDragOver(dragOverEvent("1", "3"));
+        result.current.handleDragStart(dragStartEvent("j1", "applied"));
       });
 
-      expect(result.current.activeDrag).not.toBeNull();
-      // dragPreview is reflected in jobsByColumn order — confirm it's active
-      expect(result.current.jobsByColumn.get("applied")?.[0].id).toBe("2");
+      expect(result.current.activeJobId).toBe("j1");
 
       act(() => {
         result.current.handleDragCancel();
       });
 
-      expect(result.current.activeDrag).toBeNull();
-      // Without a preview, the baseline order is restored
-      expect(result.current.jobsByColumn.get("applied")?.map((j) => j.id))
-        .toEqual(["1", "2", "3"]);
+      expect(result.current.activeJobId).toBeNull();
+      expect(result.current.overColumnStatus).toBeNull();
+      expect(result.current.discardOver).toBe(false);
+      expect(setJobsSpy).not.toHaveBeenCalled();
     });
   });
-
 });

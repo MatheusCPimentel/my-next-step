@@ -26,7 +26,7 @@ export function Board() {
   const {
     sensors,
     activeJob,
-    activeDrag,
+    activeJobId,
     handleDragStart,
     handleDragOver,
     handleDragEnd,
@@ -77,7 +77,7 @@ export function Board() {
     });
   }, []);
 
-  const isCardDragging = activeDrag?.type === "card";
+  const isCardDragging = activeJobId !== null;
 
   const discardStages = useMemo(() => {
     if (!pendingDiscardJob) return [];
