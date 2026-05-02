@@ -30,7 +30,9 @@ const makeJob = (overrides: Partial<Job> = {}): Job => ({
   description: "",
   requiredSkills: [],
   niceToHaveSkills: [],
-  columnId: "col-1",
+  status: "applied",
+  pipeline: [],
+  currentStageId: null,
   createdAt: "2026-04-01T00:00:00.000Z",
   updatedAt: "2026-04-01T00:00:00.000Z",
   stageHistory: [{ stage: "Applied", date: "2026-04-01T00:00:00.000Z" }],
@@ -187,7 +189,7 @@ describe("JobCard", () => {
       ).toISOString();
       renderCard(
         makeJob({
-          columnId: "phone-screen",
+          status: "interviewing",
           stageHistory: [{ stage: "Applied", date: eightDaysAgo }],
         }),
       );
@@ -203,7 +205,7 @@ describe("JobCard", () => {
       ).toISOString();
       renderCard(
         makeJob({
-          columnId: "phone-screen",
+          status: "interviewing",
           stageHistory: [{ stage: "Applied", date: threeDaysAgo }],
         }),
       );
@@ -219,7 +221,7 @@ describe("JobCard", () => {
       ).toISOString();
       renderCard(
         makeJob({
-          columnId: "offer",
+          status: "offer",
           stageHistory: [{ stage: "Applied", date: thirtyDaysAgo }],
         }),
       );
@@ -235,7 +237,7 @@ describe("JobCard", () => {
       ).toISOString();
       renderCard(
         makeJob({
-          columnId: "phone-screen",
+          status: "interviewing",
           stageHistory: [{ stage: "Applied", date: thirtyDaysAgo }],
         }),
         undefined,

@@ -4,8 +4,10 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import i18n from "@/i18n";
 import { DiscardDialog } from "@/pages/Board/components/DiscardDialog";
-import type { DiscardOption } from "@/pages/Board/components/DiscardDialog";
-import type { Column } from "@/pages/Board/types";
+import type {
+  DiscardOption,
+  DiscardStage,
+} from "@/pages/Board/components/DiscardDialog";
 
 beforeAll(async () => {
   if (!i18n.isInitialized) {
@@ -32,25 +34,23 @@ afterEach(async () => {
   await i18n.changeLanguage("en");
 });
 
-const makeColumns = (): Column[] => [
-  { id: "applied", label: "Applied", locked: true },
-  { id: "phone", label: "Phone Screen", locked: false },
-  { id: "tech", label: "Tech Interview", locked: false },
-  { id: "offer", label: "Offer", locked: true },
+const makeStages = (): DiscardStage[] => [
+  { id: "phone", label: "Phone Screen" },
+  { id: "tech", label: "Tech Interview" },
 ];
 
 interface HarnessProps {
   initialOpen?: boolean;
   onConfirm?: (option: DiscardOption) => void;
   jobCompany?: string;
-  columns?: Column[];
+  stages?: DiscardStage[];
 }
 
 function Harness({
   initialOpen = true,
   onConfirm = vi.fn() as (option: DiscardOption) => void,
   jobCompany = "Acme",
-  columns = makeColumns(),
+  stages = makeStages(),
 }: HarnessProps) {
   const [open, setOpen] = useState(initialOpen);
   return (
@@ -65,7 +65,7 @@ function Harness({
         open={open}
         onOpenChange={setOpen}
         jobCompany={jobCompany}
-        columns={columns}
+        stages={stages}
         onConfirm={onConfirm}
       />
     </>
@@ -293,7 +293,7 @@ describe("DiscardDialog", () => {
             open={open}
             onOpenChange={setOpen}
             jobCompany="Acme"
-            columns={makeColumns()}
+            stages={makeStages()}
             onConfirm={vi.fn()}
           />
         );

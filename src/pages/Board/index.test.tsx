@@ -1,14 +1,25 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import i18n from "@/i18n";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Board } from "@/pages/Board";
+import { INITIAL_JOBS } from "@/pages/Board/mockData";
 
 beforeAll(async () => {
   if (!i18n.isInitialized) {
     await new Promise<void>((resolve) => {
       i18n.on("initialized", () => resolve());
     });
+  }
+  if (!Element.prototype.scrollIntoView) {
+    Element.prototype.scrollIntoView = () => {};
+  }
+  if (!Element.prototype.hasPointerCapture) {
+    Element.prototype.hasPointerCapture = () => false;
+  }
+  if (!Element.prototype.releasePointerCapture) {
+    Element.prototype.releasePointerCapture = () => {};
   }
 });
 
@@ -20,17 +31,95 @@ afterEach(async () => {
   await i18n.changeLanguage("en");
 });
 
-describe("Board (initial render)", () => {
-  it("renders the Add Column placeholder and no column header is in edit mode on mount", () => {
-    render(
-      <TooltipProvider>
-        <Board />
-      </TooltipProvider>,
-    );
+function renderBoard() {
+  return render(
+    <TooltipProvider>
+      <Board />
+    </TooltipProvider>,
+  );
+}
+
+describe("Board (page)", () => {
+  it("renders all three column headers in spec order (Applied, Interviewing, Offer)", () => {
+    renderBoard();
+
+    const applied = screen.getByText(/^applied$/i);
+    const interviewing = screen.getByText(/^interviewing$/i);
+    const offer = screen.getByText(/^offer$/i);
 
     expect(
-      screen.getByRole("button", { name: /add column/i }),
-    ).toBeInTheDocument();
-    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+      applied.compareDocumentPosition(interviewing) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      interviewing.compareDocumentPosition(offer) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("renders the Applied jobs from the mock data in the document", () => {
+    renderBoard();
+
+    const appliedJobs = INITIAL_JOBS.filter(
+      (j) => j.status === "applied" && !j.rejection,
+    );
+    expect(appliedJobs.length).toBeGreaterThan(0);
+    for (const job of appliedJobs) {
+      expect(screen.getByText(job.company)).toBeInTheDocument();
+    }
+  });
+
+  it("renders the Interviewing and Offer jobs from the mock data in the document", () => {
+    renderBoard();
+
+    const interviewingJobs = INITIAL_JOBS.filter(
+      (j) => j.status === "interviewing" && !j.rejection,
+    );
+    const offerJobs = INITIAL_JOBS.filter(
+      (j) => j.status === "offer" && !j.rejection,
+    );
+
+    for (const job of [...interviewingJobs, ...offerJobs]) {
+      expect(screen.getByText(job.company)).toBeInTheDocument();
+    }
+  });
+
+  it("hides jobs that have a rejection populated", () => {
+    renderBoard();
+
+    const rejected = INITIAL_JOBS.filter((j) => j.rejection);
+    expect(rejected.length).toBeGreaterThan(0);
+    for (const job of rejected) {
+      expect(screen.queryByText(job.company)).not.toBeInTheDocument();
+    }
+  });
+
+  it("opens the JobDialog in create mode when the Add Job button is clicked", async () => {
+    const user = userEvent.setup();
+    renderBoard();
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /add job/i }));
+
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText(/create job/i)).toBeInTheDocument();
+  });
+
+  it("does not render any add column / rename / delete column UI", () => {
+    renderBoard();
+
+    expect(
+      screen.queryByRole("button", { name: /add column/i }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /rename column/i }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /delete column/i }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /more options/i }),
+    ).not.toBeInTheDocument();
   });
 });

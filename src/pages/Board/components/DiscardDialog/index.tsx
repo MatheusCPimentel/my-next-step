@@ -18,8 +18,9 @@ import {
   SelectItem,
   SelectTrigger,
 } from "@/components/ui/select";
-import type { Column } from "@/pages/Board/types";
 import { useT } from "@/i18n/hooks";
+
+export type DiscardStage = { id: string; label: string };
 import { QA_MAX_LENGTH } from "@/lib/utils";
 import { INITIAL_CATEGORIES } from "@/pages/LevelUp/mockData";
 import { COLOR_DOT } from "@/pages/LevelUp/components/_shared/colorMap";
@@ -39,7 +40,7 @@ interface DiscardDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   jobCompany: string;
-  columns: Column[];
+  stages: DiscardStage[];
   onConfirm: (option: DiscardOption) => void;
 }
 
@@ -47,7 +48,7 @@ export function DiscardDialog({
   open,
   onOpenChange,
   jobCompany,
-  columns,
+  stages,
   onConfirm,
 }: DiscardDialogProps) {
   const { t } = useT(["board", "common"]);
@@ -74,7 +75,7 @@ export function DiscardDialog({
     }
   }
 
-  const visibleStages = columns.filter((c) => !c.locked);
+  const visibleStages = stages;
 
   const handleOpenChange = (next: boolean) => {
     onOpenChange(next);
@@ -204,17 +205,17 @@ export function DiscardDialog({
                 {t("board:discardDialog.noStages")}
               </p>
             ) : (
-              visibleStages.map((column) => (
+              visibleStages.map((stage) => (
                 <button
-                  key={column.id}
+                  key={stage.id}
                   type="button"
                   onClick={() => {
-                    setStageId(column.id);
+                    setStageId(stage.id);
                     setStep("debrief");
                   }}
                   className="flex items-center justify-between rounded-lg border border-border bg-overlay hover:bg-overlay/80 px-4 py-3 text-left transition-colors"
                 >
-                  <span className="text-sm text-primary">{column.label}</span>
+                  <span className="text-sm text-primary">{stage.label}</span>
                   <span className="text-xs text-muted">
                     {t("board:discardDialog.selectStage")}
                   </span>

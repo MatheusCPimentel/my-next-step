@@ -32,7 +32,7 @@ function JobCardComponent({ job, dragging, onClick }: JobCardProps) {
     isDragging,
   } = useSortable({
     id: job.id,
-    data: { type: "card", columnId: job.columnId },
+    data: { type: "card", status: job.status },
   });
 
   const style = {
@@ -56,7 +56,7 @@ function JobCardComponent({ job, dragging, onClick }: JobCardProps) {
     typeof job.fitScore === "number" ? fitScoreClasses(job.fitScore) : null;
   const isGhosting =
     !dragging &&
-    job.columnId !== "offer" &&
+    job.status !== "offer" &&
     displayed != null &&
     (now - new Date(displayed).getTime()) / 86_400_000 >=
       GHOSTING_THRESHOLD_DAYS;
