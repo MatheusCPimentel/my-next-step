@@ -199,8 +199,7 @@ describe("BoardColumn", () => {
   });
 
   describe("moveable columns - delete", () => {
-    it("opens the confirm dialog on trash click for an empty column and calls onDelete on confirm", { retry: 2 }, async () => {
-      const user = userEvent.setup();
+    it("opens the confirm dialog on trash click for an empty column and calls onDelete on confirm", async () => {
       const onDelete = vi.fn();
       renderColumn({ column: makeColumn(), jobs: [], onDelete });
 
@@ -213,13 +212,15 @@ describe("BoardColumn", () => {
         within(dialog).getByText(/Delete "Phone Screen"\?/i),
       ).toBeInTheDocument();
 
-      await user.click(within(dialog).getByRole("button", { name: /^delete$/i }));
+      fireEvent.click(
+        within(dialog).getByRole("button", { name: /^delete$/i }),
+      );
 
       expect(onDelete).toHaveBeenCalledTimes(1);
       expect(onDelete).toHaveBeenCalledWith("col-1");
     });
 
-    it("opens the block dialog and does not call onDelete when the column has jobs", { retry: 2 }, async () => {
+    it("opens the block dialog and does not call onDelete when the column has jobs", async () => {
       const onDelete = vi.fn();
       renderColumn({
         column: makeColumn(),
@@ -299,7 +300,7 @@ describe("BoardColumn", () => {
       ).not.toBeInTheDocument();
     });
 
-    it("opens the menu with Rename and Delete items when clicked", { retry: 2 }, async () => {
+    it("opens the menu with Rename and Delete items when clicked", async () => {
       const user = userEvent.setup();
       renderColumn({ column: makeColumn() });
 
@@ -313,7 +314,7 @@ describe("BoardColumn", () => {
       ).toBeInTheDocument();
     });
 
-    it("entering rename via the menu shows a focused input", { retry: 2 }, async () => {
+    it("entering rename via the menu shows a focused input", async () => {
       const user = userEvent.setup();
       renderColumn({ column: makeColumn() });
 
@@ -326,7 +327,7 @@ describe("BoardColumn", () => {
       expect(input).toHaveFocus();
     });
 
-    it("clicking Delete via the menu opens the confirm dialog for an empty column", { retry: 2 }, async () => {
+    it("clicking Delete via the menu opens the confirm dialog for an empty column", async () => {
       const user = userEvent.setup();
       renderColumn({ column: makeColumn(), jobs: [] });
 
