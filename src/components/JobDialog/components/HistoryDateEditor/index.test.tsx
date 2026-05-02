@@ -179,8 +179,7 @@ describe("HistoryDateEditor", () => {
       setMatchMedia(false);
     });
 
-    it("renders a native date input after clicking the pencil and hides the pencil while editing", async () => {
-      const user = userEvent.setup();
+    it("always renders the visually hidden native date input alongside the trigger", () => {
       const { container } = render(
         <HistoryDateEditor
           date="2026-04-15T12:00:00.000Z"
@@ -188,20 +187,18 @@ describe("HistoryDateEditor", () => {
         />,
       );
 
-      await user.click(screen.getByRole("button", { name: /edit date/i }));
-
       const input = container.querySelector(
         'input[type="date"]',
       ) as HTMLInputElement | null;
       expect(input).not.toBeNull();
       expect(input!.value).toBe("2026-04-15");
+      expect(input!.className).toContain("sr-only");
       expect(
-        screen.queryByRole("button", { name: /edit date/i }),
-      ).not.toBeInTheDocument();
+        screen.getByRole("button", { name: /edit date/i }),
+      ).toBeInTheDocument();
     });
 
-    it("calls onChange once with the ISO noon-UTC string and exits edit mode on change", async () => {
-      const user = userEvent.setup();
+    it("calls onChange once with the ISO noon-UTC string when the native input value changes", async () => {
       const onChange = vi.fn();
       const { container } = render(
         <HistoryDateEditor
@@ -209,8 +206,6 @@ describe("HistoryDateEditor", () => {
           onChange={onChange}
         />,
       );
-
-      await user.click(screen.getByRole("button", { name: /edit date/i }));
 
       const input = container.querySelector(
         'input[type="date"]',
@@ -219,16 +214,13 @@ describe("HistoryDateEditor", () => {
 
       expect(onChange).toHaveBeenCalledTimes(1);
       expect(onChange).toHaveBeenCalledWith("2026-05-01T12:00:00.000Z");
-      expect(
-        container.querySelector('input[type="date"]'),
-      ).not.toBeInTheDocument();
+      // Trigger button stays in place; the user sees no edit-mode swap.
       expect(
         screen.getByRole("button", { name: /edit date/i }),
       ).toBeInTheDocument();
     });
 
-    it("exits edit mode on blur without calling onChange", async () => {
-      const user = userEvent.setup();
+    it("does not call onChange when the native input is blurred without a change", () => {
       const onChange = vi.fn();
       const { container } = render(
         <HistoryDateEditor
@@ -237,17 +229,12 @@ describe("HistoryDateEditor", () => {
         />,
       );
 
-      await user.click(screen.getByRole("button", { name: /edit date/i }));
-
       const input = container.querySelector(
         'input[type="date"]',
       ) as HTMLInputElement;
       fireEvent.blur(input);
 
       expect(onChange).not.toHaveBeenCalled();
-      expect(
-        container.querySelector('input[type="date"]'),
-      ).not.toBeInTheDocument();
       expect(
         screen.getByRole("button", { name: /edit date/i }),
       ).toBeInTheDocument();

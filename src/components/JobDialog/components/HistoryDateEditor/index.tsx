@@ -35,6 +35,10 @@ function toYMD(iso: string): string {
   return `${y}-${m}-${day}`;
 }
 
+function todayYMD(): string {
+  return toYMD(new Date().toISOString());
+}
+
 function useIsDesktop(): boolean {
   const [isDesktop, setIsDesktop] = useState(() => {
     if (
@@ -67,27 +71,17 @@ export function HistoryDateEditor({
   disableFutureDates = false,
 }: HistoryDateEditorProps) {
   const { t } = useT();
-  const [editing, setEditing] = useState(false);
+  const [popoverOpen, setPopoverOpen] = useState(false);
   const isDesktop = useIsDesktop();
   const inputRef = useRef<HTMLInputElement | null>(null);
   const textTriggerClass =
     "text-xs text-purple-soft hover:text-purple-mid transition-colors bg-transparent border-0 p-0 cursor-pointer";
 
-  useEffect(() => {
-    if (editing && !isDesktop && inputRef.current) {
-      try {
-        inputRef.current.showPicker?.();
-      } catch {
-        // showPicker not supported
-      }
-    }
-  }, [editing, isDesktop]);
-
   const handlePick = (day: Date | undefined) => {
     if (day) {
       onChange(toIsoNoonUTCFromDate(day));
     }
-    setEditing(false);
+    setPopoverOpen(false);
   };
 
   const handleNativeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -95,42 +89,30 @@ export function HistoryDateEditor({
     if (value) {
       onChange(toIsoNoonUTC(value));
     }
-    setEditing(false);
+  };
+
+  const openNativePicker = () => {
+    const el = inputRef.current;
+    if (!el) return;
+    try {
+      el.showPicker?.();
+    } catch {
+      el.focus();
+    }
   };
 
   const formatted = format(new Date(date), "MMM d, yyyy");
-
-  if (!isDesktop && editing) {
-    return (
-      <span className="inline-flex items-center gap-2 text-sm text-muted">
-        <input
-          ref={inputRef}
-          type="date"
-          value={toYMD(date)}
-          onChange={handleNativeChange}
-          onBlur={() => setEditing(false)}
-          className="bg-overlay border border-border rounded px-2 py-0.5 text-sm text-primary"
-        />
-      </span>
-    );
-  }
 
   if (isDesktop) {
     return (
       <span className="inline-flex items-center gap-2 text-sm text-muted">
         {!triggerLabel && <span>{formatted}</span>}
-        <Popover
-          open={editing}
-          onOpenChange={(o) => {
-            if (!o) setEditing(false);
-          }}
-        >
+        <Popover open={popoverOpen} onOpenChange={setPopoverOpen}>
           <PopoverTrigger asChild>
             {triggerLabel ? (
               <button
                 type="button"
                 aria-label={t("jobDialog.historyDate.editAria")}
-                onClick={() => setEditing(true)}
                 className={textTriggerClass}
               >
                 {triggerLabel}
@@ -139,7 +121,6 @@ export function HistoryDateEditor({
               <button
                 type="button"
                 aria-label={t("jobDialog.historyDate.editAria")}
-                onClick={() => setEditing(true)}
                 className="text-muted hover:text-primary transition-colors inline-flex items-center"
               >
                 <Pencil size={12} />
@@ -168,7 +149,7 @@ export function HistoryDateEditor({
         <button
           type="button"
           aria-label={t("jobDialog.historyDate.editAria")}
-          onClick={() => setEditing(true)}
+          onClick={openNativePicker}
           className={textTriggerClass}
         >
           {triggerLabel}
@@ -177,12 +158,22 @@ export function HistoryDateEditor({
         <button
           type="button"
           aria-label={t("jobDialog.historyDate.editAria")}
-          onClick={() => setEditing(true)}
+          onClick={openNativePicker}
           className="text-muted hover:text-primary transition-colors inline-flex items-center"
         >
           <Pencil size={12} />
         </button>
       )}
+      <input
+        ref={inputRef}
+        type="date"
+        value={toYMD(date)}
+        onChange={handleNativeChange}
+        max={disableFutureDates ? todayYMD() : undefined}
+        tabIndex={-1}
+        aria-hidden
+        className="sr-only"
+      />
     </span>
   );
 }
