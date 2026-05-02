@@ -25,7 +25,6 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   await i18n.changeLanguage("en");
-  localStorage.clear();
 });
 
 afterEach(async () => {
@@ -100,7 +99,10 @@ describe("Board (page)", () => {
     expect(olderCount).toBeGreaterThan(0);
     expect(
       screen.getByText(
-        new RegExp(`${olderCount} older applications? hidden`, "i"),
+        new RegExp(
+          `applications older than 14 days are hidden — you have ${olderCount} hidden`,
+          "i",
+        ),
       ),
     ).toBeInTheDocument();
   });
@@ -194,25 +196,6 @@ describe("Board (page)", () => {
     ).toBeInTheDocument();
 
     vi.doUnmock("@/pages/Board/mockData");
-  });
-
-  it("flips the hide-applied toggle aria-label when clicked", async () => {
-    const user = userEvent.setup();
-    renderBoard();
-
-    const toggle = screen.getByRole("button", {
-      name: /hide applied column/i,
-    });
-    expect(toggle).toBeInTheDocument();
-
-    await user.click(toggle);
-
-    expect(
-      screen.getByRole("button", { name: /show applied column/i }),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: /hide applied column/i }),
-    ).not.toBeInTheDocument();
   });
 
   it("does not render any add column / rename / delete column UI", () => {

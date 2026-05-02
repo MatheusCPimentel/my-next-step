@@ -46,7 +46,6 @@ function renderColumn(props: {
   labelKey?: string;
   jobs?: Job[];
   emptyMessage?: string;
-  expand?: boolean;
   onJobClick?: (job: Job) => void;
   searchEnabled?: boolean;
   searchValue?: string;
@@ -58,7 +57,6 @@ function renderColumn(props: {
     labelKey = "board:status.applied",
     jobs = [],
     emptyMessage = "No applications yet",
-    expand,
     onJobClick = vi.fn(),
     searchEnabled,
     searchValue,
@@ -74,7 +72,6 @@ function renderColumn(props: {
             labelKey={labelKey}
             jobs={jobs}
             emptyMessage={emptyMessage}
-            expand={expand}
             onJobClick={onJobClick}
             searchEnabled={searchEnabled}
             searchValue={searchValue}
@@ -134,25 +131,24 @@ describe("BoardColumn", () => {
     expect(screen.queryByText("No applications yet")).not.toBeInTheDocument();
   });
 
-  it("includes the min-width class by default (expand omitted)", () => {
-    const { container } = renderColumn({});
+  it("includes the mobile min-width class for the applied column", () => {
+    const { container } = renderColumn({ status: "applied" });
 
     const outer = container.firstChild as HTMLElement;
     expect(outer.className).toContain("min-w-(--board-col-width)");
+    expect(outer.className).toContain(
+      "md:min-w-(--board-col-width-applied)",
+    );
   });
 
-  it("includes the min-width class when expand is false", () => {
-    const { container } = renderColumn({ expand: false });
+  it("includes the standard min-width class for non-applied columns", () => {
+    const { container } = renderColumn({ status: "interviewing" });
 
     const outer = container.firstChild as HTMLElement;
     expect(outer.className).toContain("min-w-(--board-col-width)");
-  });
-
-  it("drops the min-width class when expand is true so the column fills available space", () => {
-    const { container } = renderColumn({ expand: true });
-
-    const outer = container.firstChild as HTMLElement;
-    expect(outer.className).not.toContain("min-w-(--board-col-width)");
+    expect(outer.className).not.toContain(
+      "md:min-w-(--board-col-width-applied)",
+    );
   });
 
   it("renders the header as a label (not an input) when searchEnabled is false", () => {

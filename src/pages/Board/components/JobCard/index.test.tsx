@@ -53,7 +53,7 @@ function renderCard(job: Job, onClick?: () => void, dragging?: boolean) {
 
 describe("JobCard", () => {
   describe("compact variant (status = applied)", () => {
-    it("renders company, title, and at least one skill", () => {
+    it("renders company and title only", () => {
       renderCard(
         makeJob({
           company: "Stripe",
@@ -64,7 +64,7 @@ describe("JobCard", () => {
 
       expect(screen.getByText("Stripe")).toBeInTheDocument();
       expect(screen.getByText("Senior Frontend Engineer")).toBeInTheDocument();
-      expect(screen.getByText("React")).toBeInTheDocument();
+      expect(screen.queryByText("React")).not.toBeInTheDocument();
     });
 
     it("does not render the fit pill", () => {
@@ -106,28 +106,6 @@ describe("JobCard", () => {
       expect(onClick).toHaveBeenCalledTimes(1);
     });
 
-    it("caps visible skills at 4 and appends a +N pill for the rest", () => {
-      renderCard(
-        makeJob({
-          requiredSkills: [
-            { name: "React", variant: "neutral" },
-            { name: "TypeScript", variant: "neutral" },
-            { name: "CSS", variant: "neutral" },
-            { name: "Testing", variant: "neutral" },
-            { name: "Node", variant: "neutral" },
-            { name: "GraphQL", variant: "neutral" },
-          ],
-        }),
-      );
-
-      expect(screen.getByText("React")).toBeInTheDocument();
-      expect(screen.getByText("TypeScript")).toBeInTheDocument();
-      expect(screen.getByText("CSS")).toBeInTheDocument();
-      expect(screen.getByText("Testing")).toBeInTheDocument();
-      expect(screen.queryByText("Node")).not.toBeInTheDocument();
-      expect(screen.queryByText("GraphQL")).not.toBeInTheDocument();
-      expect(screen.getByText("+2")).toBeInTheDocument();
-    });
   });
 
   describe("full variant (status = interviewing)", () => {

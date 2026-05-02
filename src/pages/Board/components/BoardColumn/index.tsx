@@ -4,7 +4,7 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { useDroppable } from "@dnd-kit/core";
-import { Inbox, X } from "lucide-react";
+import { Inbox, Search, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { JobCard } from "@/pages/Board/components/JobCard";
 import type { Job, JobStatus } from "@/pages/Board/types";
@@ -16,7 +16,6 @@ interface BoardColumnProps {
   labelKey: string;
   jobs: Job[];
   emptyMessage: string;
-  expand?: boolean;
   onJobClick?: (job: Job) => void;
   searchEnabled?: boolean;
   searchValue?: string;
@@ -29,7 +28,6 @@ function BoardColumnComponent({
   labelKey,
   jobs,
   emptyMessage,
-  expand = false,
   onJobClick,
   searchEnabled = false,
   searchValue,
@@ -46,9 +44,11 @@ function BoardColumnComponent({
 
   const jobIds = useMemo(() => jobs.map((j) => j.id), [jobs]);
 
-  const outerClass = expand
-    ? "relative flex-1 h-full min-h-0 bg-surface rounded-xl p-3 flex flex-col gap-3"
-    : "relative flex-1 min-w-(--board-col-width) h-full min-h-0 bg-surface rounded-xl p-3 flex flex-col gap-3";
+  const widthClass =
+    status === "applied"
+      ? "min-w-(--board-col-width) md:min-w-(--board-col-width-applied)"
+      : "min-w-(--board-col-width)";
+  const outerClass = `relative flex-1 ${widthClass} h-full min-h-0 bg-surface rounded-xl p-3 flex flex-col gap-3`;
 
   const showSearchInput =
     searchEnabled && (editing || (searchValue ?? "").length > 0);
@@ -94,9 +94,10 @@ function BoardColumnComponent({
             <button
               type="button"
               onClick={() => setEditing(true)}
-              className="text-xs font-medium uppercase tracking-wide text-muted select-none hover:text-primary transition-colors"
+              className="inline-flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted select-none hover:text-primary transition-colors"
             >
-              {t(labelKey as ParseKeys)}
+              <span>{t(labelKey as ParseKeys)}</span>
+              <Search size={16} className="text-muted" />
             </button>
           )
         ) : (

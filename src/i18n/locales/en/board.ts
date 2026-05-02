@@ -3,17 +3,15 @@ export default {
     title: "Board",
     addJob: "Add Job",
   },
-  hideApplied: {
-    showAria: "Show Applied column",
-    hideAria: "Hide Applied column",
-  },
   search: {
     placeholder: "Type the company name",
     exitAria: "Clear search",
   },
   applied: {
-    olderHidden_one: "{{count}} older application hidden",
-    olderHidden_other: "{{count}} older applications hidden",
+    olderHidden_one:
+      "Applications older than 14 days are hidden — you have {{count}} hidden",
+    olderHidden_other:
+      "Applications older than 14 days are hidden — you have {{count}} hidden",
   },
   status: {
     applied: "Applied",

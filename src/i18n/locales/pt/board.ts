@@ -3,17 +3,15 @@ export default {
     title: "Board",
     addJob: "Adicionar vaga",
   },
-  hideApplied: {
-    showAria: "Mostrar coluna Aplicadas",
-    hideAria: "Ocultar coluna Aplicadas",
-  },
   search: {
     placeholder: "Digite o nome da empresa",
     exitAria: "Limpar busca",
   },
   applied: {
-    olderHidden_one: "{{count}} candidatura antiga oculta",
-    olderHidden_other: "{{count}} candidaturas antigas ocultas",
+    olderHidden_one:
+      "Candidaturas com mais de 14 dias estão ocultas — você tem {{count}} oculta",
+    olderHidden_other:
+      "Candidaturas com mais de 14 dias estão ocultas — você tem {{count}} ocultas",
   },
   status: {
     applied: "Aplicadas",

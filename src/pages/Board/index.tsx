@@ -1,12 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
-import { Eye, EyeOff, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
-import { useLocalStorageState } from "@/lib/useLocalStorageState";
 import { DndContext, DragOverlay } from "@dnd-kit/core";
 import { BoardColumn } from "@/pages/Board/components/BoardColumn";
 import { JobCard } from "@/pages/Board/components/JobCard";
@@ -54,10 +48,6 @@ export function Board() {
   const [pendingDiscardJob, setPendingDiscardJob] = useState<Job | null>(null);
   const [pipelineSetupJob, setPipelineSetupJob] = useState<Job | null>(null);
   const [dialog, setDialog] = useState<DialogState>({ kind: "closed" });
-  const [hideApplied, setHideApplied] = useLocalStorageState<boolean>(
-    "myNextStep.hideApplied",
-    false,
-  );
   const [appliedSearch, setAppliedSearch] = useState("");
 
   const matchesAppliedSearch = useCallback(
@@ -68,10 +58,6 @@ export function Board() {
     },
     [appliedSearch],
   );
-
-  const visibleColumns = hideApplied
-    ? BOARD_COLUMNS.filter((c) => c.status !== "applied")
-    : BOARD_COLUMNS;
 
   const {
     sensors,
@@ -193,30 +179,6 @@ export function Board() {
       <div className="flex items-center justify-between px-6">
         <h1 className="text-primary">{t("page.title")}</h1>
         <div className="flex items-center gap-2">
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setHideApplied((prev) => !prev)}
-                aria-label={t(
-                  hideApplied
-                    ? "hideApplied.showAria"
-                    : "hideApplied.hideAria",
-                )}
-                className="h-9 w-9 p-0"
-              >
-                {hideApplied ? <Eye size={16} /> : <EyeOff size={16} />}
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>
-              {t(
-                hideApplied
-                  ? "hideApplied.showAria"
-                  : "hideApplied.hideAria",
-              )}
-            </TooltipContent>
-          </Tooltip>
           <Button
             variant="outline"
             onClick={() => setDialog({ kind: "create" })}
@@ -237,7 +199,7 @@ export function Board() {
       >
         <div className="board-scroll flex-1 min-h-0 overflow-x-auto overflow-y-hidden px-6 pb-2">
           <div className="flex items-stretch gap-3 min-w-full w-fit h-full">
-            {visibleColumns.map(({ status, labelKey }) => {
+            {BOARD_COLUMNS.map(({ status, labelKey }) => {
               const baseJobs = jobs.filter(
                 (j) => j.status === status && !j.rejection,
               );
@@ -259,7 +221,6 @@ export function Board() {
                   labelKey={labelKey}
                   jobs={columnJobs}
                   emptyMessage={t(EMPTY_MESSAGE_KEY[status] as ParseKeys)}
-                  expand={hideApplied}
                   onJobClick={handleJobClick}
                   searchEnabled={status === "applied"}
                   searchValue={
