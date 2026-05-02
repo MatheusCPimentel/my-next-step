@@ -11,7 +11,10 @@ import { DndContext, DragOverlay } from "@dnd-kit/core";
 import { BoardColumn } from "@/pages/Board/components/BoardColumn";
 import { JobCard } from "@/pages/Board/components/JobCard";
 import { DiscardZone } from "@/pages/Board/components/DiscardZone";
-import { DiscardDialog } from "@/pages/Board/components/DiscardDialog";
+import {
+  DiscardDialog,
+  type DiscardPayload,
+} from "@/pages/Board/components/DiscardDialog";
 import { PipelineSetupModal } from "@/pages/Board/components/PipelineSetupModal";
 import { JobDialog } from "@/components/JobDialog";
 import { INITIAL_JOBS } from "@/pages/Board/mockData";
@@ -119,12 +122,37 @@ export function Board() {
     setPipelineSetupJob(null);
   }, [pipelineSetupJob]);
 
-  const handleConfirmDiscard = useCallback(() => {
-    if (pendingDiscardJob) {
-      setJobs((prev) => prev.filter((j) => j.id !== pendingDiscardJob.id));
-    }
-    setPendingDiscardJob(null);
-  }, [pendingDiscardJob]);
+  const handleConfirmDiscard = useCallback(
+    (payload: DiscardPayload) => {
+      if (!pendingDiscardJob) return;
+      const now = new Date().toISOString();
+      setJobs((prev) =>
+        prev.map((j) =>
+          j.id === pendingDiscardJob.id
+            ? {
+                ...j,
+                rejection: {
+                  stageId: payload.stageId,
+                  rejectedAt: now,
+                  sentToLevelUp: payload.sentToLevelUp,
+                },
+                updatedAt: now,
+              }
+            : j,
+        ),
+      );
+      if (payload.sentToLevelUp && payload.questions.length > 0) {
+        // Real cross-page persistence requires backend / shared store. For V1 (mocked),
+        // log the intended LevelUp entries so the wiring is visible in dev tools.
+        console.info(
+          "[LevelUp] would create entries from rejection:",
+          payload.questions,
+        );
+      }
+      setPendingDiscardJob(null);
+    },
+    [pendingDiscardJob],
+  );
 
   const handleJobClick = useCallback((job: Job) => {
     setDialog({ kind: "view-or-edit", jobId: job.id });
@@ -159,12 +187,6 @@ export function Board() {
   }, []);
 
   const isCardDragging = activeJobId !== null;
-
-  const discardStages = useMemo(() => {
-    if (!pendingDiscardJob) return [];
-    if (pendingDiscardJob.status === "applied") return [];
-    return pendingDiscardJob.pipeline.map((s) => ({ id: s.id, label: s.name }));
-  }, [pendingDiscardJob]);
 
   return (
     <div className="flex flex-col gap-4 -mx-6 h-full min-h-0">
@@ -274,8 +296,7 @@ export function Board() {
         onOpenChange={(open) => {
           if (!open) setPendingDiscardJob(null);
         }}
-        jobCompany={pendingDiscardJob?.title ?? ""}
-        stages={discardStages}
+        job={pendingDiscardJob}
         onConfirm={handleConfirmDiscard}
       />
       <PipelineSetupModal

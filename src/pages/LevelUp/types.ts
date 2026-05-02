@@ -12,5 +12,6 @@ export type WeakPoint = {
   question: string;
   answer: string;
   sourceJob: string;
+  sourceStage?: { id: string; name: string };
   mastered: boolean;
 };

@@ -67,14 +67,17 @@ export default {
       "Optional. Adding questions helps you improve later in LevelUp. Skip if you don't want to add anything.",
     discardOption: {
       title: "Discard",
-      description: "No longer interested or found something better.",
+      description: "Remove from the Board without LevelUp follow-up.",
     },
     rejectedOption: {
       title: "Rejected",
-      description: "Failed at a stage. We'll capture which one.",
+      description:
+        "Capture interview questions you struggled with so LevelUp can help you prepare.",
     },
-    noStages: "No interview stages yet. Add a stage before discarding as rejected.",
+    noStages: "No pipeline stages defined.",
+    noStagesContinue: "Continue without stage",
     selectStage: "Select",
+    stageContinue: "Continue",
     questionPlaceholder: "Question they asked",
     answerPlaceholder: "What should the answer have been?",
     addQuestion: "Add question",

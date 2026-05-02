@@ -144,17 +144,26 @@ export function WeakPointItem({
         )}
 
         <div className="flex items-center justify-between gap-3 mt-1">
-          <span
+          <div
             className={`${
-              isEditing ? "hidden md:block" : "inline-flex items-center"
-            } text-[10px] text-muted bg-overlay border border-border px-1.5 py-0.5 rounded-full`}
+              isEditing ? "hidden md:flex" : "flex"
+            } items-center gap-1.5 flex-wrap`}
           >
-            {weakPoint.sourceJob === MANUAL_SOURCE
-              ? t("levelUp:weakPoint.addedManually")
-              : t("levelUp:weakPoint.fromPrefix", {
-                  source: weakPoint.sourceJob,
+            <span className="inline-flex items-center text-[10px] text-muted bg-overlay border border-border px-1.5 py-0.5 rounded-full">
+              {weakPoint.sourceJob === MANUAL_SOURCE
+                ? t("levelUp:weakPoint.addedManually")
+                : t("levelUp:weakPoint.fromPrefix", {
+                    source: weakPoint.sourceJob,
+                  })}
+            </span>
+            {weakPoint.sourceStage && (
+              <span className="inline-flex items-center text-[10px] text-muted bg-overlay border border-border px-1.5 py-0.5 rounded-full">
+                {t("levelUp:weakPoint.fromStage", {
+                  stage: weakPoint.sourceStage.name,
                 })}
-          </span>
+              </span>
+            )}
+          </div>
           {isEditing && (
             <div className="ml-auto w-full md:w-auto flex items-center gap-2">
               <Button

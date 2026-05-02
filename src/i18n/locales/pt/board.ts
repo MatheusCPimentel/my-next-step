@@ -67,15 +67,17 @@ export default {
       "Opcional. Adicionar perguntas ajuda você a evoluir depois no LevelUp. Pule se não quiser adicionar nada.",
     discardOption: {
       title: "Descartar",
-      description: "Não tem mais interesse ou encontrou algo melhor.",
+      description: "Remover do Board sem acompanhamento do LevelUp.",
     },
     rejectedOption: {
       title: "Rejeitada",
-      description: "Você foi reprovado em uma etapa. Vamos registrar qual.",
+      description:
+        "Capture as perguntas que te pegaram para que o LevelUp possa te ajudar a se preparar.",
     },
-    noStages:
-      "Nenhuma etapa de entrevista ainda. Adicione uma etapa antes de descartar como rejeitada.",
+    noStages: "Nenhuma etapa do pipeline definida.",
+    noStagesContinue: "Continuar sem etapa",
     selectStage: "Selecionar",
+    stageContinue: "Continuar",
     questionPlaceholder: "Pergunta que fizeram",
     answerPlaceholder: "Qual deveria ter sido a resposta?",
     addQuestion: "Adicionar pergunta",

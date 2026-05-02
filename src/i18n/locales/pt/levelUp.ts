@@ -19,6 +19,7 @@ export default {
     questionLabel: "Pergunta",
     answerLabel: "Resposta",
     fromPrefix: "de: {{source}}",
+    fromStage: "De {{stage}}",
     addedManually: "Adicionado manualmente",
     masterAria: 'Marcar "{{question}}" como dominada',
     unmasterAria: 'Marcar "{{question}}" como não dominada',
