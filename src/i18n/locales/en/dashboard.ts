@@ -7,34 +7,33 @@ export default {
   },
   subtitle: "Here's where you stand today.",
   sections: {
-    overview: "Overview",
+    pipeline: "Pipeline",
+    levelUp: "LevelUp",
     quickActions: "Quick actions",
     recentActivity: "Recent activity",
   },
   stats: {
-    openProcesses: "Open processes",
-    improvementPoints: "Improvement points",
+    applied: "Applied",
+    interviewing: "Interviewing",
+    offers: "Offers",
+    weakPoints: "Weak points",
   },
   quickActions: {
     board: {
       label: "Board",
-      description:
-        "Your pipeline at a glance. Drag cards across stages, add new applications, and archive jobs when they close.",
+      description: "Track applications across stages.",
     },
     resume: {
       label: "Resume Analyzer",
-      description:
-        "Upload your resume and get AI feedback on strengths, weaknesses, and ATS compatibility before you apply anywhere.",
+      description: "AI feedback on your resume.",
     },
     jobMatch: {
       label: "Job Match",
-      description:
-        "Paste a job description to score how well it fits your profile, surface red flags, and generate a pitch for outreach.",
+      description: "Score how well a job fits.",
     },
     levelUp: {
       label: "LevelUp",
-      description:
-        "Turn rejected interviews into a study plan. Track the questions that tripped you up and mark them mastered over time.",
+      description: "Turn rejections into a study plan.",
     },
   },
   activity: {

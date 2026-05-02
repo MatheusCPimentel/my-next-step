@@ -7,34 +7,33 @@ export default {
   },
   subtitle: "Veja como você está hoje.",
   sections: {
-    overview: "Visão geral",
+    pipeline: "Pipeline",
+    levelUp: "LevelUp",
     quickActions: "Ações rápidas",
     recentActivity: "Atividade recente",
   },
   stats: {
-    openProcesses: "Processos abertos",
-    improvementPoints: "Pontos de melhoria",
+    applied: "Aplicadas",
+    interviewing: "Entrevistando",
+    offers: "Ofertas",
+    weakPoints: "Pontos fracos",
   },
   quickActions: {
     board: {
       label: "Board",
-      description:
-        "Seu pipeline em um relance. Arraste cartões entre etapas, adicione novas candidaturas e arquive vagas quando elas fecharem.",
+      description: "Acompanhe candidaturas entre etapas.",
     },
     resume: {
       label: "Análise de Currículo",
-      description:
-        "Envie seu currículo e receba feedback da IA sobre pontos fortes, fracos e compatibilidade com ATS antes de se candidatar.",
+      description: "Feedback de IA no seu currículo.",
     },
     jobMatch: {
       label: "Job Match",
-      description:
-        "Cole uma descrição de vaga para avaliar o quanto ela combina com seu perfil, identificar sinais de alerta e gerar um pitch para abordagem.",
+      description: "Avalie o quanto uma vaga combina com você.",
     },
     levelUp: {
       label: "LevelUp",
-      description:
-        "Transforme entrevistas rejeitadas em um plano de estudos. Acompanhe as perguntas que te pegaram de surpresa e marque-as como dominadas com o tempo.",
+      description: "Transforme rejeições em um plano de estudos.",
     },
   },
   activity: {

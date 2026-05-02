@@ -12,13 +12,32 @@ import {
 import type { LucideIcon } from "lucide-react";
 import { SectionLabel } from "@/components/SectionLabel";
 import { useT } from "@/i18n/hooks";
+import { INITIAL_JOBS } from "@/pages/Board/mockData";
+import {
+  INITIAL_CATEGORIES,
+  INITIAL_WEAK_POINTS,
+} from "@/pages/LevelUp/mockData";
+import { COLOR_DOT } from "@/pages/LevelUp/components/_shared/colorMap";
 
 const MOCK_USER = { name: "John" };
 
-const MOCK_STATS = {
-  openProcesses: 3,
-  improvementPoints: 7,
-};
+const APPLIED_COUNT = INITIAL_JOBS.filter(
+  (job) => job.columnId === "applied",
+).length;
+const INTERVIEWING_COUNT = INITIAL_JOBS.filter(
+  (job) =>
+    job.columnId === "hr_interview" || job.columnId === "technical_interview",
+).length;
+const OFFERS_COUNT = INITIAL_JOBS.filter(
+  (job) => job.columnId === "offer",
+).length;
+const WEAK_POINTS_TOTAL = INITIAL_WEAK_POINTS.length;
+const WEAK_POINTS_BY_CATEGORY = INITIAL_WEAK_POINTS.reduce<
+  Map<string, number>
+>((acc, wp) => {
+  acc.set(wp.categoryId, (acc.get(wp.categoryId) ?? 0) + 1);
+  return acc;
+}, new Map());
 
 const QUICK_ACTIONS = [
   {
@@ -96,10 +115,29 @@ function getPeriodKey():
   return "greeting.evening";
 }
 
-function StatCard({ label, value }: { label: string; value: number }) {
+type StatTone = "primary" | "purple" | "teal" | "coral";
+
+const STAT_TONE_CLASS: Record<StatTone, string> = {
+  primary: "text-primary",
+  purple: "text-purple",
+  teal: "text-teal",
+  coral: "text-coral",
+};
+
+function StatCard({
+  label,
+  value,
+  tone = "primary",
+}: {
+  label: string;
+  value: number;
+  tone?: StatTone;
+}) {
   return (
     <div className="bg-surface border border-border rounded-xl p-6 flex flex-col gap-1">
-      <span className="text-4xl font-medium text-primary">{value}</span>
+      <span className={`text-4xl font-medium ${STAT_TONE_CLASS[tone]}`}>
+        {value}
+      </span>
       <span className="text-sm text-muted">{label}</span>
     </div>
   );
@@ -119,17 +157,50 @@ function QuickActionCard({
   return (
     <Link
       to={path}
+      className="bg-surface border border-border rounded-xl p-4 flex items-center gap-3 hover:border-border-hover transition-colors"
+    >
+      <div className="w-8 h-8 rounded-lg bg-purple/10 flex items-center justify-center text-purple shrink-0">
+        <Icon size={16} />
+      </div>
+      <div className="min-w-0">
+        <p className="text-sm font-medium text-primary">{label}</p>
+        <p className="text-xs text-secondary line-clamp-1">{description}</p>
+      </div>
+    </Link>
+  );
+}
+
+function LevelUpSummaryCard() {
+  const { t } = useT("dashboard");
+  const { t: tLevel } = useT("levelUp");
+
+  return (
+    <Link
+      to="/levelup"
       className="bg-surface border border-border rounded-xl p-6 flex flex-col gap-4 hover:border-border-hover transition-colors"
     >
-      <div className="w-10 h-10 rounded-lg bg-purple/10 flex items-center justify-center text-purple">
-        <Icon size={20} />
-      </div>
-      <div>
-        <p className="text-sm font-medium text-primary">{label}</p>
-        <p className="text-sm text-secondary mt-1 leading-relaxed">
-          {description}
-        </p>
-      </div>
+      <SectionLabel as="h2" tone="muted" className="font-medium">
+        {t("sections.levelUp")}
+      </SectionLabel>
+      <ul className="flex flex-col gap-3">
+        {INITIAL_CATEGORIES.map((category) => {
+          const count = WEAK_POINTS_BY_CATEGORY.get(category.id) ?? 0;
+          const categoryName = tLevel(`categories.${category.id}`, {
+            defaultValue: category.name,
+          });
+          return (
+            <li key={category.id} className="flex items-center gap-3">
+              <span
+                className={`w-2 h-2 rounded-full shrink-0 ${COLOR_DOT[category.color]}`}
+              />
+              <span className="text-sm text-primary">{categoryName}</span>
+              <span className="text-xs text-muted bg-overlay px-2 py-0.5 rounded-full ml-auto">
+                {count}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
     </Link>
   );
 }
@@ -142,7 +213,7 @@ function ActivityRow({ activity }: { activity: Activity }) {
       ? "bg-purple/10 text-purple"
       : kind === "added"
         ? "bg-teal/10 text-teal"
-        : "bg-overlay text-muted";
+        : "bg-coral/10 text-coral";
 
   const Icon = kind === "moved" ? ArrowRight : kind === "added" ? Plus : X;
 
@@ -191,7 +262,7 @@ export function Dashboard() {
   const greeting = t(getPeriodKey());
 
   return (
-    <div className="max-w-3xl mx-auto flex flex-col gap-10">
+    <div className="max-w-5xl mx-auto flex flex-col gap-8">
       <div>
         <h1 className="text-primary text-2xl md:text-3xl lg:text-4xl">
           {t("greeting.line", { greeting, name: MOCK_USER.name })}
@@ -201,47 +272,61 @@ export function Dashboard() {
 
       <section className="flex flex-col gap-3">
         <SectionLabel as="h2" tone="muted" className="font-medium">
-          {t("sections.overview")}
+          {t("sections.pipeline")}
         </SectionLabel>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <StatCard label={t("stats.applied")} value={APPLIED_COUNT} />
           <StatCard
-            label={t("stats.openProcesses")}
-            value={MOCK_STATS.openProcesses}
+            label={t("stats.interviewing")}
+            value={INTERVIEWING_COUNT}
+            tone="purple"
           />
           <StatCard
-            label={t("stats.improvementPoints")}
-            value={MOCK_STATS.improvementPoints}
+            label={t("stats.offers")}
+            value={OFFERS_COUNT}
+            tone="teal"
+          />
+          <StatCard
+            label={t("stats.weakPoints")}
+            value={WEAK_POINTS_TOTAL}
+            tone="coral"
           />
         </div>
       </section>
 
-      <section className="flex flex-col gap-3">
-        <SectionLabel as="h2" tone="muted" className="font-medium">
-          {t("sections.quickActions")}
-        </SectionLabel>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {QUICK_ACTIONS.map((action) => (
-            <QuickActionCard
-              key={action.path}
-              label={t(action.labelKey)}
-              description={t(action.descriptionKey)}
-              path={action.path}
-              icon={action.icon}
-            />
-          ))}
-        </div>
-      </section>
+      <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[1.4fr_1fr] lg:gap-6">
+        <section className="flex flex-col gap-3">
+          <SectionLabel as="h2" tone="muted" className="font-medium">
+            {t("sections.recentActivity")}
+          </SectionLabel>
+          <div className="flex flex-col gap-2">
+            {MOCK_ACTIVITIES.map((activity) => (
+              <ActivityRow key={activity.id} activity={activity} />
+            ))}
+          </div>
+        </section>
 
-      <section className="flex flex-col gap-3">
-        <SectionLabel as="h2" tone="muted" className="font-medium">
-          {t("sections.recentActivity")}
-        </SectionLabel>
-        <div className="flex flex-col gap-2">
-          {MOCK_ACTIVITIES.map((activity) => (
-            <ActivityRow key={activity.id} activity={activity} />
-          ))}
+        <div className="flex flex-col gap-6">
+          <LevelUpSummaryCard />
+
+          <section className="flex flex-col gap-3">
+            <SectionLabel as="h2" tone="muted" className="font-medium">
+              {t("sections.quickActions")}
+            </SectionLabel>
+            <div className="grid grid-cols-2 gap-3">
+              {QUICK_ACTIONS.map((action) => (
+                <QuickActionCard
+                  key={action.path}
+                  label={t(action.labelKey)}
+                  description={t(action.descriptionKey)}
+                  path={action.path}
+                  icon={action.icon}
+                />
+              ))}
+            </div>
+          </section>
         </div>
-      </section>
+      </div>
     </div>
   );
 }
