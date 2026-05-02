@@ -33,6 +33,10 @@ export default {
     fitSuffix: "% fit",
     notAnalyzed: "Not analyzed",
     ghostingTooltip: "Hasn't moved in 7+ days — still on your radar?",
+    roundOfTotal_one: "Round {{n}} of {{count}}",
+    roundOfTotal_other: "Round {{n}} of {{count}}",
+    noPipeline: "No pipeline defined",
+    pipelineComplete: "All stages complete",
   },
   discardZone: {
     label: "Drop here to archive this job",

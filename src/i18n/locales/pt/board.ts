@@ -33,6 +33,10 @@ export default {
     fitSuffix: "% de fit",
     notAnalyzed: "Não analisada",
     ghostingTooltip: "Sem movimento há 7+ dias — ainda está no seu radar?",
+    roundOfTotal_one: "Rodada {{n}} de {{count}}",
+    roundOfTotal_other: "Rodada {{n}} de {{count}}",
+    noPipeline: "Sem pipeline definido",
+    pipelineComplete: "Todas as etapas concluídas",
   },
   discardZone: {
     label: "Solte aqui para arquivar esta vaga",
