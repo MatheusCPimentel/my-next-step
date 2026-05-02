@@ -6,3 +6,5 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 export const genId = () => Math.random().toString(36).slice(2, 10);
+
+export const QA_MAX_LENGTH = 2000;

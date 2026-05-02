@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/select";
 import type { Column } from "@/pages/Board/types";
 import { useT } from "@/i18n/hooks";
+import { QA_MAX_LENGTH } from "@/lib/utils";
 import { INITIAL_CATEGORIES } from "@/pages/LevelUp/mockData";
 import { COLOR_DOT } from "@/pages/LevelUp/components/_shared/colorMap";
 
@@ -136,7 +137,10 @@ export function DiscardDialog({
     const hasInvalid = questions.some(
       (q) => !q.question.trim() || !q.answer.trim(),
     );
-    if (hasInvalid) {
+    const hasOverflow = questions.some(
+      (q) => q.answer.length > QA_MAX_LENGTH,
+    );
+    if (hasInvalid || hasOverflow) {
       setShowErrors(true);
       return;
     }
@@ -230,7 +234,7 @@ export function DiscardDialog({
                 return (
                   <div
                     key={index}
-                    className="rounded-lg border border-border bg-overlay p-2 flex flex-col gap-2"
+                    className="rounded-lg border border-border bg-overlay px-2 py-1 flex flex-col gap-2"
                   >
                     <div
                       role="button"
@@ -320,7 +324,7 @@ export function DiscardDialog({
                               placeholder={t(
                                 "board:discardDialog.answerPlaceholder",
                               )}
-                              maxLength={500}
+                              maxLength={QA_MAX_LENGTH}
                               aria-invalid={
                                 showErrors && !q.answer.trim()
                                   ? true
@@ -341,7 +345,7 @@ export function DiscardDialog({
                                     aria-label={t(
                                       "board:discardDialog.categoryAriaLabel",
                                     )}
-                                    className="border-0 px-1 text-muted hover:text-primary focus-visible:ring-0 focus-visible:border-0"
+                                    className="text-muted hover:text-primary"
                                   >
                                     {(() => {
                                       const cat = q.categoryId
@@ -419,13 +423,22 @@ export function DiscardDialog({
             )}
             <DialogFooter className="sm:items-center">
               {showErrors &&
+              questions.some((q) => q.answer.length > QA_MAX_LENGTH) ? (
+                <p className="text-red-500 text-xs sm:mr-auto">
+                  {t("board:discardDialog.answerTooLong", {
+                    max: String(QA_MAX_LENGTH),
+                  })}
+                </p>
+              ) : (
+                showErrors &&
                 questions.some(
                   (q) => !q.question.trim() || !q.answer.trim(),
                 ) && (
                   <p className="text-red-500 text-xs sm:mr-auto">
                     {t("board:discardDialog.fillAllFields")}
                   </p>
-                )}
+                )
+              )}
               <Button onClick={handleConfirm}>
                 {t("common:buttons.confirm")}
               </Button>

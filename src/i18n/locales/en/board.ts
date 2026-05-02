@@ -57,6 +57,7 @@ export default {
     questionLabel: "Question {{n}}",
     removeQuestionAria: "Remove question",
     fillAllFields: "Please fill in all fields before confirming",
+    answerTooLong: "Answers must be {{max}} characters or fewer",
     categoryAriaLabel: "Category",
     noCategory: "No category",
   },

@@ -5,6 +5,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { ExpandableValue } from "@/components/ExpandableValue";
 import { useT } from "@/i18n/hooks";
+import { QA_MAX_LENGTH } from "@/lib/utils";
 import { MANUAL_SOURCE, type WeakPoint } from "@/pages/LevelUp/types";
 
 interface WeakPointItemProps {
@@ -128,7 +129,7 @@ export function WeakPointItem({
               <Textarea
                 value={draftAnswer}
                 onChange={(e) => setDraftAnswer(e.target.value)}
-                maxLength={2000}
+                maxLength={QA_MAX_LENGTH}
                 className="min-h-[100px] border border-border rounded-lg"
               />
             </div>
@@ -165,7 +166,7 @@ export function WeakPointItem({
               </Button>
               <Button
                 onClick={handleSave}
-                disabled={draftAnswer.length > 2000}
+                disabled={draftAnswer.length > QA_MAX_LENGTH}
                 className="flex-1 md:flex-initial"
               >
                 {t("common:buttons.save")}

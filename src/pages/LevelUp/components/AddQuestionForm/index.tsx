@@ -2,6 +2,7 @@ import { useRef, useState, type KeyboardEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useT } from "@/i18n/hooks";
+import { QA_MAX_LENGTH } from "@/lib/utils";
 
 interface AddQuestionFormProps {
   onSave: (question: string, answer: string) => void;
@@ -19,7 +20,7 @@ export function AddQuestionForm({ onSave, onCancel }: AddQuestionFormProps) {
   const canSave =
     trimmedQuestion.length > 0 &&
     trimmedAnswer.length > 0 &&
-    answer.length <= 2000;
+    answer.length <= QA_MAX_LENGTH;
 
   const handleSave = () => {
     if (!canSave) return;
@@ -60,7 +61,7 @@ export function AddQuestionForm({ onSave, onCancel }: AddQuestionFormProps) {
         onChange={(e) => setAnswer(e.target.value)}
         onKeyDown={handleAnswerKeyDown}
         placeholder={t("addQuestion.answerPlaceholder")}
-        maxLength={2000}
+        maxLength={QA_MAX_LENGTH}
         className="min-h-[80px] bg-overlay border border-border rounded-lg"
       />
       <div className="flex items-center justify-end gap-2">

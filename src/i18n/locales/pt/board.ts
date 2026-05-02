@@ -58,6 +58,7 @@ export default {
     questionLabel: "Pergunta {{n}}",
     removeQuestionAria: "Remover pergunta",
     fillAllFields: "Preencha todos os campos antes de confirmar",
+    answerTooLong: "Respostas devem ter no máximo {{max}} caracteres",
     categoryAriaLabel: "Categoria",
     noCategory: "Sem categoria",
   },
