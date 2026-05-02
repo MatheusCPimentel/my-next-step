@@ -75,21 +75,25 @@ describe("Dashboard", () => {
       renderDashboard();
 
       const row = screen.getByText("Algorithms").closest("li")!;
-      expect(within(row).getByText("3")).toBeInTheDocument();
+      expect(
+        within(row).getByText("3 points to review"),
+      ).toBeInTheDocument();
     });
 
     it("renders the System Design category with its weak point count", () => {
       renderDashboard();
 
       const row = screen.getByText("System Design").closest("li")!;
-      expect(within(row).getByText("2")).toBeInTheDocument();
+      expect(
+        within(row).getByText("2 points to review"),
+      ).toBeInTheDocument();
     });
 
-    it("renders the Behavioral category with its weak point count", () => {
+    it("renders the Behavioral category with its weak point count using the singular form", () => {
       renderDashboard();
 
       const row = screen.getByText("Behavioral").closest("li")!;
-      expect(within(row).getByText("1")).toBeInTheDocument();
+      expect(within(row).getByText("1 point to review")).toBeInTheDocument();
     });
 
     it("renders the LevelUp section heading", () => {

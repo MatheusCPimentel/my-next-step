@@ -40,6 +40,10 @@ export default {
         "Turn rejected interviews into a study plan. Track the questions that tripped you up and mark them mastered over time.",
     },
   },
+  levelUpSummary: {
+    pointsToReview_one: "{{count}} point to review",
+    pointsToReview_other: "{{count}} points to review",
+  },
   activity: {
     moved: "You moved <strong>{{company}}</strong> to {{target}}",
     added: "You added <strong>{{company}}</strong> to Applied",

@@ -202,7 +202,7 @@ function LevelUpSummary() {
                 />
                 <span className="text-sm text-primary">{categoryName}</span>
                 <span className="text-xs text-muted bg-overlay px-2 py-0.5 rounded-full ml-auto">
-                  {count}
+                  {t("levelUpSummary.pointsToReview", { count })}
                 </span>
               </li>
             );

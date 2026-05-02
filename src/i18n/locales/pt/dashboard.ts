@@ -40,6 +40,10 @@ export default {
         "Transforme rejeições em um plano de estudos. Acompanhe as perguntas que te pegaram de surpresa e marque-as como dominadas com o tempo.",
     },
   },
+  levelUpSummary: {
+    pointsToReview_one: "{{count}} ponto para revisar",
+    pointsToReview_other: "{{count}} pontos para revisar",
+  },
   activity: {
     moved: "Você moveu <strong>{{company}}</strong> para {{target}}",
     added: "Você adicionou <strong>{{company}}</strong> em Aplicadas",
