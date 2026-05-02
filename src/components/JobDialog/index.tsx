@@ -54,7 +54,6 @@ interface JobDialogProps {
   mode: Mode;
   job?: Job;
   jobMatch?: JobMatch;
-  columnId?: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSubmit: (job: Job) => void;
@@ -347,7 +346,7 @@ function HistoryTimeline({
   onDateChange: (storedIndex: number, iso: string) => void;
 }) {
   const { t } = useT(["common", "board"]);
-  const sorted = job.stageHistory
+  const sorted = (job.stageHistory ?? [])
     .map((entry, storedIndex) => ({ entry, storedIndex }))
     .sort(
       (a, b) =>
@@ -469,7 +468,9 @@ export function JobDialog(props: JobDialogProps) {
       submitted = {
         ...(props.job ?? {}),
         id: genId(),
-        columnId: props.columnId!,
+        status: "applied",
+        pipeline: [],
+        currentStageId: null,
         createdAt: now,
         updatedAt: now,
         stageHistory: [{ stage: "Applied", date: now }],
@@ -484,7 +485,7 @@ export function JobDialog(props: JobDialogProps) {
 
   const handleHistoryDateChange = (index: number, newIso: string) => {
     if (!props.job) return;
-    const nextHistory = props.job.stageHistory.map((entry, i) =>
+    const nextHistory = (props.job.stageHistory ?? []).map((entry, i) =>
       i === index ? { ...entry, date: newIso } : entry,
     );
     props.onJobUpdate?.({ ...props.job, stageHistory: nextHistory });
@@ -511,7 +512,7 @@ export function JobDialog(props: JobDialogProps) {
     const noInfo = t("board:jobView.noInformation");
     const hasJobVerdict = !!job.matchVerdict?.trim();
     const hasMyFitVerdict = !!jobMatch?.verdict?.trim();
-    const hasHistory = job.stageHistory.length > 0;
+    const hasHistory = (job.stageHistory ?? []).length > 0;
     const segments: ViewSegment[] = [
       { value: "job", label: t("board:jobView.job") },
       {

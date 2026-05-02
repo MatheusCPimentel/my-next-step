@@ -203,13 +203,14 @@ export function JobMatch() {
 
         <JobDialog
           mode="create"
-          columnId="applied"
           open={dialogOpen}
           onOpenChange={setDialogOpen}
           onSubmit={handleAddedToBoard}
           job={{
             id: "",
-            columnId: "applied",
+            status: "applied",
+            pipeline: [],
+            currentStageId: null,
             company: "",
             title: submittedInput?.title ?? "",
             description: submittedInput?.description ?? "",

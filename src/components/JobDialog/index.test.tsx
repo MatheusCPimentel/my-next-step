@@ -79,7 +79,9 @@ const makeJob = (overrides: Partial<Job> = {}): Job => ({
   benefits: "Health, PTO",
   jobUrl: "https://example.com/job",
   notes: "Recruiter is friendly",
-  columnId: "applied",
+  status: "applied",
+  pipeline: [],
+  currentStageId: null,
   createdAt: "2026-04-01T00:00:00.000Z",
   updatedAt: "2026-04-01T00:00:00.000Z",
   stageHistory: [{ stage: "Applied", date: "2026-04-01T00:00:00.000Z" }],
@@ -122,7 +124,7 @@ function Harness({
   mode,
   job,
   jobMatch,
-  columnId,
+  columnId: _columnId,
   onSubmit = vi.fn(),
 }: HarnessProps) {
   const [open, setOpen] = useState(initialOpen);
@@ -138,7 +140,6 @@ function Harness({
         mode={mode}
         job={job}
         jobMatch={jobMatch}
-        columnId={columnId}
         open={open}
         onOpenChange={setOpen}
         onSubmit={onSubmit}
@@ -267,7 +268,7 @@ describe("JobDialog", () => {
       expect(submitted.requiredSkills).toEqual([
         { name: "React", variant: "neutral" },
       ]);
-      expect(submitted.columnId).toBe("phone");
+      expect(submitted.status).toBe("applied");
       expect(submitted.id).toEqual(expect.any(String));
       expect(submitted.id.length).toBeGreaterThan(0);
     });
@@ -577,7 +578,7 @@ describe("JobDialog", () => {
       const job = makeJob({
         id: "job-42",
         title: "Original Title",
-        columnId: "phone",
+        status: "interviewing",
       });
 
       render(
@@ -603,7 +604,7 @@ describe("JobDialog", () => {
       expect(onSubmit).toHaveBeenCalledTimes(1);
       const submitted = onSubmit.mock.calls[0][0] as Job;
       expect(submitted.id).toBe("job-42");
-      expect(submitted.columnId).toBe("phone");
+      expect(submitted.status).toBe("interviewing");
       expect(submitted.title).toBe("Updated Title");
       expect(submitted.description).toBe(job.description);
 
@@ -699,8 +700,8 @@ describe("JobDialog", () => {
       const updated = onJobUpdate.mock.calls[0][0] as Job;
       expect(updated.id).toBe(job.id);
       expect(updated.stageHistory).toHaveLength(1);
-      expect(updated.stageHistory[0].stage).toBe("Applied");
-      expect(updated.stageHistory[0].date).toMatch(
+      expect(updated.stageHistory?.[0].stage).toBe("Applied");
+      expect(updated.stageHistory?.[0].date).toMatch(
         /^2026-04-20T12:00:00\.000Z$/,
       );
     });
@@ -749,11 +750,11 @@ describe("JobDialog", () => {
       expect(onJobUpdate).toHaveBeenCalledTimes(1);
       const updated = onJobUpdate.mock.calls[0][0] as Job;
       // Stored index 0 (HR Interview) should be the one updated.
-      expect(updated.stageHistory[0].stage).toBe("HR Interview");
-      expect(updated.stageHistory[0].date).toBe("2026-04-22T12:00:00.000Z");
+      expect(updated.stageHistory?.[0].stage).toBe("HR Interview");
+      expect(updated.stageHistory?.[0].date).toBe("2026-04-22T12:00:00.000Z");
       // Stored index 1 (Applied) is unchanged.
-      expect(updated.stageHistory[1].stage).toBe("Applied");
-      expect(updated.stageHistory[1].date).toBe("2026-04-10T12:00:00.000Z");
+      expect(updated.stageHistory?.[1].stage).toBe("Applied");
+      expect(updated.stageHistory?.[1].date).toBe("2026-04-10T12:00:00.000Z");
     });
   });
 
