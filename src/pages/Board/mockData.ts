@@ -11,6 +11,8 @@ const anthropicPipeline: PipelineStage[] = [
     id: genId(),
     name: "Coding round",
     completedAt: "2026-04-18T17:30:00.000Z",
+    notes:
+      "Solved both problems with clean state machines. Interviewer asked about scaling streaming token rendering — got positive signal.",
   },
   { id: genId(), name: "System design" },
   { id: genId(), name: "Behavioral" },
@@ -46,6 +48,8 @@ const notionPipeline: PipelineStage[] = [
     id: genId(),
     name: "Take-home",
     completedAt: "2026-03-22T18:00:00.000Z",
+    notes:
+      "Spent ~6 hours on the take-home (block editor with undo/redo). Reviewer feedback was positive on architecture, light on test coverage.",
   },
   { id: genId(), name: "System design" },
 ];

@@ -4,6 +4,7 @@ export type PipelineStage = {
   id: string;
   name: string;
   completedAt?: string;
+  notes?: string;
 };
 
 export type Rejection = {
