@@ -21,19 +21,23 @@ export default {
   quickActions: {
     board: {
       label: "Board",
-      description: "Track applications across stages.",
+      description:
+        "Your pipeline at a glance. Drag cards across stages, add new applications, and archive jobs when they close.",
     },
     resume: {
       label: "Resume Analyzer",
-      description: "AI feedback on your resume.",
+      description:
+        "Upload your resume and get AI feedback on strengths, weaknesses, and ATS compatibility before you apply anywhere.",
     },
     jobMatch: {
       label: "Job Match",
-      description: "Score how well a job fits.",
+      description:
+        "Paste a job description to score how well it fits your profile, surface red flags, and generate a pitch for outreach.",
     },
     levelUp: {
       label: "LevelUp",
-      description: "Turn rejections into a study plan.",
+      description:
+        "Turn rejected interviews into a study plan. Track the questions that tripped you up and mark them mastered over time.",
     },
   },
   activity: {

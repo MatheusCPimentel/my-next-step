@@ -21,19 +21,23 @@ export default {
   quickActions: {
     board: {
       label: "Board",
-      description: "Acompanhe candidaturas entre etapas.",
+      description:
+        "Seu pipeline em um relance. Arraste cartões entre etapas, adicione novas candidaturas e arquive vagas quando elas fecharem.",
     },
     resume: {
       label: "Análise de Currículo",
-      description: "Feedback de IA no seu currículo.",
+      description:
+        "Envie seu currículo e receba feedback da IA sobre pontos fortes, fracos e compatibilidade com ATS antes de se candidatar.",
     },
     jobMatch: {
       label: "Job Match",
-      description: "Avalie o quanto uma vaga combina com você.",
+      description:
+        "Cole uma descrição de vaga para avaliar o quanto ela combina com seu perfil, identificar sinais de alerta e gerar um pitch para abordagem.",
     },
     levelUp: {
       label: "LevelUp",
-      description: "Transforme rejeições em um plano de estudos.",
+      description:
+        "Transforme rejeições em um plano de estudos. Acompanhe as perguntas que te pegaram de surpresa e marque-as como dominadas com o tempo.",
     },
   },
   activity: {

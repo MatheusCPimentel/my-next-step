@@ -92,12 +92,12 @@ describe("Dashboard", () => {
       expect(within(row).getByText("1")).toBeInTheDocument();
     });
 
-    it("links to the LevelUp page", () => {
+    it("renders the LevelUp section heading", () => {
       renderDashboard();
 
-      const heading = screen.getByRole("heading", { name: /^levelup$/i });
-      const link = heading.closest("a");
-      expect(link).toHaveAttribute("href", "/levelup");
+      expect(
+        screen.getByRole("heading", { name: /^levelup$/i }),
+      ).toBeInTheDocument();
     });
   });
 
@@ -105,7 +105,9 @@ describe("Dashboard", () => {
     it("links the Board card to /board", () => {
       renderDashboard();
 
-      const link = screen.getByRole("link", { name: /board.*track applications/i });
+      const link = screen.getByRole("link", {
+        name: /board.*pipeline at a glance/i,
+      });
       expect(link).toHaveAttribute("href", "/board");
     });
 
@@ -129,7 +131,7 @@ describe("Dashboard", () => {
       renderDashboard();
 
       const link = screen.getByRole("link", {
-        name: /levelup.*turn rejections/i,
+        name: /levelup.*turn rejected interviews/i,
       });
       expect(link).toHaveAttribute("href", "/levelup");
     });

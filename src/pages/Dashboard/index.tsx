@@ -21,6 +21,8 @@ import { COLOR_DOT } from "@/pages/LevelUp/components/_shared/colorMap";
 
 const MOCK_USER = { name: "John" };
 
+const RECENT_ACTIVITY_LIMIT = 5;
+
 const APPLIED_COUNT = INITIAL_JOBS.filter(
   (job) => job.columnId === "applied",
 ).length;
@@ -32,12 +34,13 @@ const OFFERS_COUNT = INITIAL_JOBS.filter(
   (job) => job.columnId === "offer",
 ).length;
 const WEAK_POINTS_TOTAL = INITIAL_WEAK_POINTS.length;
-const WEAK_POINTS_BY_CATEGORY = INITIAL_WEAK_POINTS.reduce<
-  Map<string, number>
->((acc, wp) => {
-  acc.set(wp.categoryId, (acc.get(wp.categoryId) ?? 0) + 1);
-  return acc;
-}, new Map());
+const WEAK_POINTS_BY_CATEGORY = INITIAL_WEAK_POINTS.reduce<Map<string, number>>(
+  (acc, wp) => {
+    acc.set(wp.categoryId, (acc.get(wp.categoryId) ?? 0) + 1);
+    return acc;
+  },
+  new Map(),
+);
 
 const QUICK_ACTIONS = [
   {
@@ -134,7 +137,7 @@ function StatCard({
   tone?: StatTone;
 }) {
   return (
-    <div className="bg-surface border border-border rounded-xl p-6 flex flex-col gap-1">
+    <div className="bg-surface border border-border rounded-xl p-5 flex flex-col gap-1">
       <span className={`text-4xl font-medium ${STAT_TONE_CLASS[tone]}`}>
         {value}
       </span>
@@ -157,39 +160,41 @@ function QuickActionCard({
   return (
     <Link
       to={path}
-      className="bg-surface border border-border rounded-xl p-4 flex items-center gap-3 hover:border-border-hover transition-colors"
+      className="bg-surface border border-border rounded-xl p-6 flex flex-col gap-4 hover:border-border-hover transition-colors"
     >
-      <div className="w-8 h-8 rounded-lg bg-purple/10 flex items-center justify-center text-purple shrink-0">
-        <Icon size={16} />
+      <div className="w-10 h-10 rounded-lg bg-purple/10 flex items-center justify-center text-purple">
+        <Icon size={20} />
       </div>
-      <div className="min-w-0">
+      <div>
         <p className="text-sm font-medium text-primary">{label}</p>
-        <p className="text-xs text-secondary line-clamp-1">{description}</p>
+        <p className="text-sm text-secondary mt-1 leading-relaxed">
+          {description}
+        </p>
       </div>
     </Link>
   );
 }
 
-function LevelUpSummaryCard() {
+function LevelUpSummary() {
   const { t } = useT("dashboard");
   const { t: tLevel } = useT("levelUp");
 
   return (
-    <Link
-      to="/levelup"
-      className="bg-surface border border-border rounded-xl p-6 flex flex-col gap-4 hover:border-border-hover transition-colors"
-    >
+    <section className="flex flex-col gap-3">
       <SectionLabel as="h2" tone="muted" className="font-medium">
         {t("sections.levelUp")}
       </SectionLabel>
-      <ul className="flex flex-col gap-3">
+      <ul className="flex flex-col gap-2">
         {INITIAL_CATEGORIES.map((category) => {
           const count = WEAK_POINTS_BY_CATEGORY.get(category.id) ?? 0;
           const categoryName = tLevel(`categories.${category.id}`, {
             defaultValue: category.name,
           });
           return (
-            <li key={category.id} className="flex items-center gap-3">
+            <li
+              key={category.id}
+              className="bg-surface border border-border rounded-xl p-4 flex items-center gap-3"
+            >
               <span
                 className={`w-2 h-2 rounded-full shrink-0 ${COLOR_DOT[category.color]}`}
               />
@@ -201,7 +206,7 @@ function LevelUpSummaryCard() {
           );
         })}
       </ul>
-    </Link>
+    </section>
   );
 }
 
@@ -260,6 +265,7 @@ function ActivityRow({ activity }: { activity: Activity }) {
 export function Dashboard() {
   const { t } = useT("dashboard");
   const greeting = t(getPeriodKey());
+  const recentActivities = MOCK_ACTIVITIES.slice(0, RECENT_ACTIVITY_LIMIT);
 
   return (
     <div className="max-w-5xl mx-auto flex flex-col gap-8">
@@ -289,43 +295,40 @@ export function Dashboard() {
           <StatCard
             label={t("stats.weakPoints")}
             value={WEAK_POINTS_TOTAL}
-            tone="coral"
           />
         </div>
       </section>
 
-      <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[1.4fr_1fr] lg:gap-6">
+      <section className="flex flex-col gap-3">
+        <SectionLabel as="h2" tone="muted" className="font-medium">
+          {t("sections.quickActions")}
+        </SectionLabel>
+        <div className="grid grid-cols-2 gap-4">
+          {QUICK_ACTIONS.map((action) => (
+            <QuickActionCard
+              key={action.path}
+              label={t(action.labelKey)}
+              description={t(action.descriptionKey)}
+              path={action.path}
+              icon={action.icon}
+            />
+          ))}
+        </div>
+      </section>
+
+      <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[1.2fr_1fr] lg:gap-6">
         <section className="flex flex-col gap-3">
           <SectionLabel as="h2" tone="muted" className="font-medium">
             {t("sections.recentActivity")}
           </SectionLabel>
           <div className="flex flex-col gap-2">
-            {MOCK_ACTIVITIES.map((activity) => (
+            {recentActivities.map((activity) => (
               <ActivityRow key={activity.id} activity={activity} />
             ))}
           </div>
         </section>
 
-        <div className="flex flex-col gap-6">
-          <LevelUpSummaryCard />
-
-          <section className="flex flex-col gap-3">
-            <SectionLabel as="h2" tone="muted" className="font-medium">
-              {t("sections.quickActions")}
-            </SectionLabel>
-            <div className="grid grid-cols-2 gap-3">
-              {QUICK_ACTIONS.map((action) => (
-                <QuickActionCard
-                  key={action.path}
-                  label={t(action.labelKey)}
-                  description={t(action.descriptionKey)}
-                  path={action.path}
-                  icon={action.icon}
-                />
-              ))}
-            </div>
-          </section>
-        </div>
+        <LevelUpSummary />
       </div>
     </div>
   );
