@@ -70,7 +70,6 @@ export default {
   jobView: {
     myFit: "Meu encaixe",
     job: "Vaga",
-    history: "Histórico",
     showMore_one: "Ver mais {{count}}",
     showMore_other: "Ver mais {{count}}",
     showLess: "Ver menos",
@@ -94,9 +93,21 @@ export default {
     environmentAssessment: "Avaliação do ambiente",
     skills: "Habilidades",
     editDate: "Editar data",
-    daysInStage_one: "{{count}} dia nesta etapa",
-    daysInStage_other: "{{count}} dias nesta etapa",
-    lessThanADayInStage: "Menos de um dia nesta etapa",
-    noMoreHistory: "Sem mais histórico para mostrar",
+    pipeline: {
+      pipeline: "Pipeline",
+      markComplete: "Marcar como concluído",
+      addStage: "Adicionar etapa",
+      addStagePlaceholder: "Nome da nova etapa",
+      renameStageAria: "Renomear etapa",
+      deleteStageAria: "Excluir etapa",
+      deleteStageTitle: "Excluir esta etapa?",
+      deleteStageDescription:
+        "{{name}} será removida do pipeline. Esta ação não pode ser desfeita.",
+      reorderStageAria: "Reordenar etapa",
+      emptyTitle: "Nenhuma etapa ainda",
+      emptyHint:
+        "Adicione a primeira etapa para começar a acompanhar o processo.",
+      stageNumber: "Etapa {{n}}",
+    },
   },
 } as const;

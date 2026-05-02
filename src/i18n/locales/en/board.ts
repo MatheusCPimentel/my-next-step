@@ -69,7 +69,6 @@ export default {
   jobView: {
     myFit: "My fit",
     job: "Job",
-    history: "History",
     showMore_one: "Show {{count}} more",
     showMore_other: "Show {{count}} more",
     showLess: "Show less",
@@ -93,9 +92,20 @@ export default {
     environmentAssessment: "Environment assessment",
     skills: "Skills",
     editDate: "Edit date",
-    daysInStage_one: "{{count}} day in this stage",
-    daysInStage_other: "{{count}} days in this stage",
-    lessThanADayInStage: "Less than a day in this stage",
-    noMoreHistory: "No more history to show",
+    pipeline: {
+      pipeline: "Pipeline",
+      markComplete: "Mark complete",
+      addStage: "Add stage",
+      addStagePlaceholder: "New stage name",
+      renameStageAria: "Rename stage",
+      deleteStageAria: "Delete stage",
+      deleteStageTitle: "Delete this stage?",
+      deleteStageDescription:
+        "{{name}} will be removed from the pipeline. This can't be undone.",
+      reorderStageAria: "Reorder stage",
+      emptyTitle: "No stages yet",
+      emptyHint: "Add the first interview stage to start tracking progress.",
+      stageNumber: "Stage {{n}}",
+    },
   },
 } as const;

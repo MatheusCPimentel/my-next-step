@@ -3,13 +3,11 @@ import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import {
-  CheckCircle2,
   ChevronDown,
   ExternalLink,
   MoreVertical,
   X,
 } from "lucide-react";
-import { format } from "date-fns";
 import {
   Dialog,
   DialogContent,
@@ -36,7 +34,7 @@ import { TagInput } from "@/components/TagInput";
 import { ExpandableValue } from "@/components/ExpandableValue";
 import { SectionLabel } from "@/components/SectionLabel";
 import { AIVerdictCard } from "@/components/AIVerdictCard";
-import { HistoryDateEditor } from "@/components/JobDialog/components/HistoryDateEditor";
+import { PipelineEditor } from "@/components/PipelineEditor";
 import { useT } from "@/i18n/hooks";
 import { genId } from "@/lib/utils";
 import type {
@@ -262,7 +260,7 @@ function MetricCard({
   );
 }
 
-type ViewState = "job" | "myFit" | "history";
+type ViewState = "job" | "myFit" | "pipeline";
 
 interface ViewSegment {
   value: ViewState;
@@ -338,80 +336,9 @@ function EmptyValue({ label }: { label: string }) {
   return <p className="text-sm text-muted italic">{label}</p>;
 }
 
-function HistoryTimeline({
-  job,
-  onDateChange,
-}: {
-  job: Job;
-  onDateChange: (storedIndex: number, iso: string) => void;
-}) {
-  const { t } = useT(["common", "board"]);
-  const sorted = (job.stageHistory ?? [])
-    .map((entry, storedIndex) => ({ entry, storedIndex }))
-    .sort(
-      (a, b) =>
-        new Date(b.entry.date).getTime() - new Date(a.entry.date).getTime(),
-    );
-
-  return (
-    <div className="flex flex-col min-h-[540px] mt-5">
-      <SectionLabel as="label">{t("jobDialog.fields.history")}</SectionLabel>
-      <ol className="relative">
-        <span
-          aria-hidden
-          className="absolute left-[11px] top-4 bottom-3 w-px bg-border"
-        />
-        {sorted.map(({ entry, storedIndex }, i) => {
-          const upper =
-            i === 0 ? Date.now() : new Date(sorted[i - 1].entry.date).getTime();
-          const lower = new Date(entry.date).getTime();
-          const days = Math.max(0, Math.floor((upper - lower) / 86400000));
-          const timeLabel =
-            days === 0
-              ? t("board:jobView.lessThanADayInStage")
-              : t("board:jobView.daysInStage", { count: days });
-          return (
-            <li
-              key={`${entry.stage}-${entry.date}`}
-              className="relative flex items-start gap-3 py-3 pl-8"
-            >
-              <span
-                aria-hidden
-                className={`absolute left-[5px] top-4 w-3 h-3 rounded-full ring-4 ring-surface ${i === 0 ? "bg-purple" : "bg-muted/90"}`}
-              />
-              <div className="flex flex-1 flex-col gap-1 md:flex-row md:justify-between md:items-start md:gap-3">
-                <div className="flex flex-col">
-                  <span className="text-sm text-primary font-medium">
-                    {entry.stage}
-                  </span>
-                  <span className="text-xs text-muted">{timeLabel}</span>
-                </div>
-                <div className="flex flex-col items-start md:items-end">
-                  <span className="text-sm text-muted">
-                    {format(new Date(entry.date), "MMM d, yyyy")}
-                  </span>
-                  <HistoryDateEditor
-                    date={entry.date}
-                    onChange={(iso) => onDateChange(storedIndex, iso)}
-                    triggerLabel={t("board:jobView.editDate")}
-                    disableFutureDates
-                  />
-                </div>
-              </div>
-            </li>
-          );
-        })}
-      </ol>
-      <div className="mt-auto pt-6 pb-2 flex flex-col items-center gap-2 text-muted">
-        <CheckCircle2 size={18} />
-        <p className="text-xs">{t("board:jobView.noMoreHistory")}</p>
-      </div>
-    </div>
-  );
-}
-
 export function JobDialog(props: JobDialogProps) {
-  const { mode, job, jobMatch, open, onOpenChange, onSubmit } = props;
+  const { mode, job, jobMatch, open, onOpenChange, onSubmit, onJobUpdate } =
+    props;
   const { t } = useT(["common", "board"]);
 
   const [internalMode, setInternalMode] = useState<Mode>(mode);
@@ -473,7 +400,6 @@ export function JobDialog(props: JobDialogProps) {
         currentStageId: null,
         createdAt: now,
         updatedAt: now,
-        stageHistory: [{ stage: "Applied", date: now }],
         ...values,
       };
     } else {
@@ -481,14 +407,6 @@ export function JobDialog(props: JobDialogProps) {
     }
     onSubmit(submitted);
     onOpenChange(false);
-  };
-
-  const handleHistoryDateChange = (index: number, newIso: string) => {
-    if (!props.job) return;
-    const nextHistory = (props.job.stageHistory ?? []).map((entry, i) =>
-      i === index ? { ...entry, date: newIso } : entry,
-    );
-    props.onJobUpdate?.({ ...props.job, stageHistory: nextHistory });
   };
 
   const handleCancel = () => {
@@ -512,7 +430,6 @@ export function JobDialog(props: JobDialogProps) {
     const noInfo = t("board:jobView.noInformation");
     const hasJobVerdict = !!job.matchVerdict?.trim();
     const hasMyFitVerdict = !!jobMatch?.verdict?.trim();
-    const hasHistory = (job.stageHistory ?? []).length > 0;
     const segments: ViewSegment[] = [
       { value: "job", label: t("board:jobView.job") },
       {
@@ -523,16 +440,13 @@ export function JobDialog(props: JobDialogProps) {
           ? t("board:jobView.myFitDisabledTooltip")
           : undefined,
       },
+      {
+        value: "pipeline",
+        label: t("board:jobView.pipeline.pipeline"),
+      },
     ];
-    if (hasHistory) {
-      segments.push({ value: "history", label: t("board:jobView.history") });
-    }
     const effectiveView: ViewState =
-      view === "myFit" && !jobMatch
-        ? "job"
-        : view === "history" && !hasHistory
-          ? "job"
-          : view;
+      view === "myFit" && !jobMatch ? "job" : view;
     const showMoreLabel = (count: number) =>
       t("board:jobView.showMore", { count });
     const showLessLabel = t("board:jobView.showLess");
@@ -650,8 +564,21 @@ export function JobDialog(props: JobDialogProps) {
             </div>
           )}
 
-          {effectiveView === "history" && hasHistory && (
-            <HistoryTimeline job={job} onDateChange={handleHistoryDateChange} />
+          {effectiveView === "pipeline" && (
+            <div className="flex flex-col mt-2">
+              <PipelineEditor
+                pipeline={job.pipeline}
+                currentStageId={job.currentStageId}
+                onChange={({ pipeline, currentStageId }) =>
+                  onJobUpdate?.({
+                    ...job,
+                    pipeline,
+                    currentStageId,
+                    updatedAt: new Date().toISOString(),
+                  })
+                }
+              />
+            </div>
           )}
 
           {effectiveView === "job" && (

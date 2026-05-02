@@ -1,11 +1,6 @@
 import { genId } from "@/lib/utils";
 import type { Job, PipelineStage } from "@/pages/Board/types";
 
-const deriveStageHistory = (pipeline: PipelineStage[]) =>
-  pipeline
-    .filter((s) => s.completedAt)
-    .map((s) => ({ stage: s.name, date: s.completedAt! }));
-
 const anthropicPipeline: PipelineStage[] = [
   {
     id: genId(),
@@ -86,7 +81,6 @@ export const INITIAL_JOBS: Job[] = [
     currentStageId: null,
     createdAt: "2026-04-22T14:30:00.000Z",
     updatedAt: "2026-04-22T14:30:00.000Z",
-    stageHistory: [],
   },
   {
     id: genId(),
@@ -115,7 +109,6 @@ export const INITIAL_JOBS: Job[] = [
     currentStageId: null,
     createdAt: "2026-04-02T11:15:00.000Z",
     updatedAt: "2026-04-02T11:15:00.000Z",
-    stageHistory: [],
   },
   {
     id: genId(),
@@ -188,7 +181,6 @@ export const INITIAL_JOBS: Job[] = [
     currentStageId: anthropicPipeline[2].id,
     createdAt: "2026-04-01T11:00:00.000Z",
     updatedAt: "2026-04-18T17:30:00.000Z",
-    stageHistory: deriveStageHistory(anthropicPipeline),
   },
   {
     id: genId(),
@@ -215,7 +207,6 @@ export const INITIAL_JOBS: Job[] = [
     currentStageId: figmaPipeline[0].id,
     createdAt: "2026-04-12T12:00:00.000Z",
     updatedAt: "2026-04-12T12:00:00.000Z",
-    stageHistory: deriveStageHistory(figmaPipeline),
   },
   {
     id: genId(),
@@ -247,7 +238,6 @@ export const INITIAL_JOBS: Job[] = [
     currentStageId: null,
     createdAt: "2026-02-28T11:00:00.000Z",
     updatedAt: "2026-04-21T17:00:00.000Z",
-    stageHistory: deriveStageHistory(stripePipeline),
   },
   {
     id: genId(),
@@ -284,6 +274,5 @@ export const INITIAL_JOBS: Job[] = [
     },
     createdAt: "2026-03-01T08:30:00.000Z",
     updatedAt: "2026-04-05T19:00:00.000Z",
-    stageHistory: deriveStageHistory(notionPipeline),
   },
 ];

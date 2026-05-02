@@ -69,8 +69,6 @@ export interface Job {
   jobMatch?: JobMatch;
   createdAt: string;
   updatedAt: string;
-  // TODO: removed in Session 2 once JobDialog is rebuilt as Pipeline editor
-  stageHistory?: { stage: string; date: string }[];
 }
 
 export type DragData =

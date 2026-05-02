@@ -35,7 +35,6 @@ const makeJob = (overrides: Partial<Job> = {}): Job => ({
   currentStageId: null,
   createdAt: "2026-04-01T00:00:00.000Z",
   updatedAt: "2026-04-01T00:00:00.000Z",
-  stageHistory: [{ stage: "Applied", date: "2026-04-01T00:00:00.000Z" }],
   fromJobMatch: false,
   ...overrides,
 });
@@ -96,8 +95,6 @@ describe("JobCard", () => {
     renderCard(
       makeJob({
         updatedAt: "2026-04-15T12:00:00.000Z",
-        // Override default stageHistory so the latest entry doesn't dominate.
-        stageHistory: [{ stage: "Applied", date: "2026-04-15T12:00:00.000Z" }],
         createdAt: "2026-04-15T12:00:00.000Z",
       }),
     );
@@ -108,7 +105,6 @@ describe("JobCard", () => {
   it("falls back to createdAt when updatedAt is missing", () => {
     const job = makeJob({
       createdAt: "2026-03-08T12:00:00.000Z",
-      stageHistory: [],
     });
     delete (job as Partial<Job>).updatedAt;
 
@@ -190,7 +186,10 @@ describe("JobCard", () => {
       renderCard(
         makeJob({
           status: "interviewing",
-          stageHistory: [{ stage: "Applied", date: eightDaysAgo }],
+          updatedAt: eightDaysAgo,
+          pipeline: [
+            { id: "s1", name: "Recruiter", completedAt: eightDaysAgo },
+          ],
         }),
       );
 
@@ -206,7 +205,10 @@ describe("JobCard", () => {
       renderCard(
         makeJob({
           status: "interviewing",
-          stageHistory: [{ stage: "Applied", date: threeDaysAgo }],
+          updatedAt: threeDaysAgo,
+          pipeline: [
+            { id: "s1", name: "Recruiter", completedAt: threeDaysAgo },
+          ],
         }),
       );
 
@@ -222,7 +224,10 @@ describe("JobCard", () => {
       renderCard(
         makeJob({
           status: "offer",
-          stageHistory: [{ stage: "Applied", date: thirtyDaysAgo }],
+          updatedAt: thirtyDaysAgo,
+          pipeline: [
+            { id: "s1", name: "Recruiter", completedAt: thirtyDaysAgo },
+          ],
         }),
       );
 
@@ -238,7 +243,10 @@ describe("JobCard", () => {
       renderCard(
         makeJob({
           status: "interviewing",
-          stageHistory: [{ stage: "Applied", date: thirtyDaysAgo }],
+          updatedAt: thirtyDaysAgo,
+          pipeline: [
+            { id: "s1", name: "Recruiter", completedAt: thirtyDaysAgo },
+          ],
         }),
         undefined,
         true,

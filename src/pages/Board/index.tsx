@@ -67,7 +67,6 @@ export function Board() {
             ...submitted,
             createdAt: now,
             updatedAt: now,
-            stageHistory: submitted.stageHistory ?? [],
           },
         ];
       }

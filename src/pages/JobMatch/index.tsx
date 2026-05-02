@@ -230,7 +230,6 @@ export function JobMatch() {
             fitScore: MOCK_RESULT.fitScore,
             createdAt: "",
             updatedAt: "",
-            stageHistory: [],
           }}
         />
       </div>

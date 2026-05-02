@@ -4,7 +4,6 @@ import {
   act,
   render as rtlRender,
   screen,
-  within,
   type RenderResult,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -33,39 +32,6 @@ afterEach(async () => {
   await i18n.changeLanguage("en");
 });
 
-type MatchMediaFn = (query: string) => MediaQueryList;
-const ORIGINAL_MATCH_MEDIA = window.matchMedia as MatchMediaFn | undefined;
-
-function setMatchMediaDesktop() {
-  Object.defineProperty(window, "matchMedia", {
-    configurable: true,
-    writable: true,
-    value: (query: string) =>
-      ({
-        matches: true,
-        media: query,
-        onchange: null,
-        addListener: () => {},
-        removeListener: () => {},
-        addEventListener: () => {},
-        removeEventListener: () => {},
-        dispatchEvent: () => false,
-      }) as unknown as MediaQueryList,
-  });
-}
-
-function restoreMatchMedia() {
-  if (ORIGINAL_MATCH_MEDIA) {
-    Object.defineProperty(window, "matchMedia", {
-      configurable: true,
-      writable: true,
-      value: ORIGINAL_MATCH_MEDIA,
-    });
-  } else {
-    Reflect.deleteProperty(window, "matchMedia");
-  }
-}
-
 const makeJob = (overrides: Partial<Job> = {}): Job => ({
   id: "job-1",
   company: "Acme",
@@ -84,7 +50,6 @@ const makeJob = (overrides: Partial<Job> = {}): Job => ({
   currentStageId: null,
   createdAt: "2026-04-01T00:00:00.000Z",
   updatedAt: "2026-04-01T00:00:00.000Z",
-  stageHistory: [{ stage: "Applied", date: "2026-04-01T00:00:00.000Z" }],
   ...overrides,
 });
 
@@ -335,61 +300,32 @@ describe("JobDialog", () => {
     });
   });
 
-  describe("stage history in view mode", () => {
-    it("renders each stage history entry with its label after switching to the History tab", async () => {
-      const user = userEvent.setup();
-      const job = makeJob({
-        stageHistory: [
-          { stage: "Applied", date: "2026-04-01T10:00:00.000Z" },
-          { stage: "HR Interview", date: "2026-04-15T14:00:00.000Z" },
-          { stage: "Tech Interview", date: "2026-04-22T09:00:00.000Z" },
-        ],
-      });
-      render(<Harness mode="view" job={job} />);
-
-      await user.click(screen.getByRole("tab", { name: /^history$/i }));
-
-      expect(screen.getByText("Applied")).toBeInTheDocument();
-      expect(screen.getByText("HR Interview")).toBeInTheDocument();
-      expect(screen.getByText("Tech Interview")).toBeInTheDocument();
-    });
-
-    it("renders the 'No more history to show' empty-state copy when the History tab is active", async () => {
-      const user = userEvent.setup();
-      const job = makeJob({
-        stageHistory: [
-          { stage: "Applied", date: "2026-04-01T10:00:00.000Z" },
-        ],
-      });
-      render(<Harness mode="view" job={job} />);
-
-      await user.click(screen.getByRole("tab", { name: /^history$/i }));
-
-      expect(screen.getByText(/no more history to show/i)).toBeInTheDocument();
-    });
-
-    it("does not render the History tab when stageHistory is empty", () => {
-      const job = makeJob({ stageHistory: [] });
-      render(<Harness mode="view" job={job} />);
+  describe("pipeline tab in view mode", () => {
+    it("renders the Pipeline tab even when the pipeline is empty", () => {
+      render(<Harness mode="view" job={makeJob()} />);
 
       expect(
-        screen.queryByRole("tab", { name: /^history$/i }),
-      ).not.toBeInTheDocument();
+        screen.getByRole("tab", { name: /^pipeline$/i }),
+      ).toBeInTheDocument();
     });
 
-    it("does not render the History tab in edit mode", async () => {
+    it("renders the editor's empty-state copy when switching to the Pipeline tab with no stages", async () => {
       const user = userEvent.setup();
-      const job = makeJob({
-        stageHistory: [
-          { stage: "Applied", date: "2026-04-01T10:00:00.000Z" },
-        ],
-      });
-      render(<Harness mode="view" job={job} />);
+      render(<Harness mode="view" job={makeJob()} />);
+
+      await user.click(screen.getByRole("tab", { name: /^pipeline$/i }));
+
+      expect(screen.getByText(/no stages yet/i)).toBeInTheDocument();
+    });
+
+    it("does not render the Pipeline tab in edit mode", async () => {
+      const user = userEvent.setup();
+      render(<Harness mode="view" job={makeJob()} />);
 
       await openEdit(user);
 
       expect(
-        screen.queryByRole("tab", { name: /^history$/i }),
+        screen.queryByRole("tab", { name: /^pipeline$/i }),
       ).not.toBeInTheDocument();
     });
   });
@@ -657,104 +593,6 @@ describe("JobDialog", () => {
       expect(onSubmit).toHaveBeenCalledTimes(1);
       const submitted = onSubmit.mock.calls[0][0] as Job;
       expect(submitted.company).toBe("Stripe");
-    });
-  });
-
-  describe("history date editing wiring", () => {
-    beforeEach(() => {
-      setMatchMediaDesktop();
-    });
-
-    afterEach(() => {
-      restoreMatchMedia();
-    });
-
-    it("calls onJobUpdate with a job whose stageHistory entry is updated to the picked ISO date", async () => {
-      const user = userEvent.setup();
-      const onJobUpdate = vi.fn();
-      const job = makeJob({
-        stageHistory: [
-          { stage: "Applied", date: "2026-04-15T12:00:00.000Z" },
-        ],
-      });
-
-      render(
-        <JobDialog
-          mode="view"
-          job={job}
-          open
-          onOpenChange={() => {}}
-          onSubmit={() => {}}
-          onJobUpdate={onJobUpdate}
-        />,
-      );
-
-      await user.click(screen.getByRole("tab", { name: /^history$/i }));
-      await user.click(screen.getByRole("button", { name: /edit date/i }));
-      const grid = await screen.findByRole("grid");
-      await user.click(
-        within(grid).getByRole("button", { name: /April 20th, 2026/ }),
-      );
-
-      expect(onJobUpdate).toHaveBeenCalledTimes(1);
-      const updated = onJobUpdate.mock.calls[0][0] as Job;
-      expect(updated.id).toBe(job.id);
-      expect(updated.stageHistory).toHaveLength(1);
-      expect(updated.stageHistory?.[0].stage).toBe("Applied");
-      expect(updated.stageHistory?.[0].date).toMatch(
-        /^2026-04-20T12:00:00\.000Z$/,
-      );
-    });
-
-    it("renders history entries sorted descending by date and updates the original stored index when the first row is edited", async () => {
-      const user = userEvent.setup();
-      const onJobUpdate = vi.fn();
-      // Stored order: newer date first, older date second.
-      const job = makeJob({
-        stageHistory: [
-          { stage: "HR Interview", date: "2026-04-25T12:00:00.000Z" },
-          { stage: "Applied", date: "2026-04-10T12:00:00.000Z" },
-        ],
-      });
-
-      render(
-        <JobDialog
-          mode="view"
-          job={job}
-          open
-          onOpenChange={() => {}}
-          onSubmit={() => {}}
-          onJobUpdate={onJobUpdate}
-        />,
-      );
-
-      await user.click(screen.getByRole("tab", { name: /^history$/i }));
-
-      // The History list should render the newest date first.
-      const stageLabels = screen.getAllByText(/^(Applied|HR Interview)$/);
-      expect(stageLabels[0]).toHaveTextContent("HR Interview");
-      expect(stageLabels[1]).toHaveTextContent("Applied");
-
-      // Clicking the first row's edit-date button targets the newest entry,
-      // which lives at stored index 0 (HR Interview).
-      const editButtons = screen.getAllByRole("button", {
-        name: /edit date/i,
-      });
-      await user.click(editButtons[0]);
-
-      const grid = await screen.findByRole("grid");
-      await user.click(
-        within(grid).getByRole("button", { name: /April 22nd, 2026/ }),
-      );
-
-      expect(onJobUpdate).toHaveBeenCalledTimes(1);
-      const updated = onJobUpdate.mock.calls[0][0] as Job;
-      // Stored index 0 (HR Interview) should be the one updated.
-      expect(updated.stageHistory?.[0].stage).toBe("HR Interview");
-      expect(updated.stageHistory?.[0].date).toBe("2026-04-22T12:00:00.000Z");
-      // Stored index 1 (Applied) is unchanged.
-      expect(updated.stageHistory?.[1].stage).toBe("Applied");
-      expect(updated.stageHistory?.[1].date).toBe("2026-04-10T12:00:00.000Z");
     });
   });
 
