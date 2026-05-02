@@ -3,6 +3,11 @@ export default {
     title: "Board",
     addJob: "Add Job",
   },
+  status: {
+    applied: "Applied",
+    interviewing: "Interviewing",
+    offer: "Offer",
+  },
   column: {
     deleteAria: "Delete column",
     renameLabel: "Rename",

@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
-import { useState } from "react";
+import { describe, expect, it, vi, type Mock } from "vitest";
+import { useState, type SetStateAction } from "react";
 import { act, renderHook } from "@testing-library/react";
 import type {
   DragStartEvent,
@@ -59,7 +59,7 @@ function dragEndEvent(
 interface UseHarnessArgs {
   initialJobs: Job[];
   onDiscard?: (job: Job) => void;
-  setJobsSpy?: ReturnType<typeof vi.fn>;
+  setJobsSpy?: Mock<(updater: SetStateAction<Job[]>) => void>;
 }
 
 function useHarness({
