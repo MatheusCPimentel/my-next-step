@@ -217,11 +217,11 @@ export function DiscardDialog({
             </DialogHeader>
 
             {step === "prompt" ? (
-              <div className="flex flex-col gap-2 mt-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-2 items-stretch">
                 <button
                   type="button"
                   onClick={handlePromptDiscard}
-                  className="flex items-start gap-3 rounded-lg border border-border bg-overlay hover:bg-overlay/80 p-4 text-left transition-colors"
+                  className="flex items-start gap-3 rounded-lg border border-border bg-overlay hover:bg-overlay/80 p-4 text-left transition-colors h-full"
                 >
                   <XCircle
                     size={18}
@@ -239,7 +239,7 @@ export function DiscardDialog({
                 <button
                   type="button"
                   onClick={handlePromptMarkAsRejected}
-                  className="flex items-start gap-3 rounded-lg border border-border bg-overlay hover:bg-overlay/80 p-4 text-left transition-colors"
+                  className="flex items-start gap-3 rounded-lg border border-border bg-overlay hover:bg-overlay/80 p-4 text-left transition-colors h-full"
                 >
                   <AlertCircle
                     size={18}
