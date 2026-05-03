@@ -152,8 +152,8 @@ export function Board() {
   const isCardDragging = activeJobId !== null;
 
   return (
-    <div className="flex flex-col gap-4 -mx-6 h-full min-h-0">
-      <div className="flex items-center justify-between px-6">
+    <div className="flex max-w-[1400px] flex-col mx-auto gap-4 h-full min-h-0">
+      <div className="flex items-center justify-between">
         <h1 className="text-primary">{t("page.title")}</h1>
         <div className="flex items-center gap-2">
           <Button
@@ -174,7 +174,7 @@ export function Board() {
         onDragEnd={handleDragEnd}
         onDragCancel={handleDragCancel}
       >
-        <div className="board-scroll flex-1 min-h-0 overflow-x-auto overflow-y-hidden px-6 pb-2">
+        <div className="board-scroll flex-1 min-h-0 overflow-x-auto overflow-y-hidden pb-2">
           <div className="flex items-stretch gap-3 min-w-full w-fit h-full">
             {BOARD_COLUMNS.map(({ status, labelKey }) => {
               const baseJobs = jobs.filter(
