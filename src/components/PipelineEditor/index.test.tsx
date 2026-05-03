@@ -7,7 +7,7 @@ import {
   beforeEach,
   afterEach,
 } from "vitest";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import i18n from "@/i18n";
 import { PipelineEditor } from "@/components/PipelineEditor";
@@ -173,11 +173,11 @@ describe("PipelineEditor", () => {
       expect(screen.getAllByText("UPCOMING").length).toBeGreaterThan(0);
     });
 
-    it("renders an ADD STAGE label below the + node in the desktop stepper", () => {
+    it("renders an ADD STAGE label below the + node in the stepper", () => {
       const pipeline: PipelineStage[] = [
         makeStage({ id: "a", name: "Tech screen" }),
       ];
-      const { container } = render(
+      render(
         <PipelineEditor
           pipeline={pipeline}
           currentStageId="a"
@@ -185,13 +185,7 @@ describe("PipelineEditor", () => {
         />,
       );
 
-      const desktopSubtree = container.querySelector(
-        ".hidden.md\\:block",
-      ) as HTMLElement;
-      expect(desktopSubtree).not.toBeNull();
-      expect(
-        within(desktopSubtree).getAllByText(/^add stage$/i).length,
-      ).toBeGreaterThan(0);
+      expect(screen.getAllByText(/^add stage$/i).length).toBeGreaterThan(0);
     });
 
     it("numbers stages 1, 2, 3 in the rendered order", () => {
@@ -655,57 +649,4 @@ describe("PipelineEditor", () => {
     });
   });
 
-  describe("responsive subtrees", () => {
-    it("renders both desktop and mobile subtrees with the same stage names", () => {
-      const pipeline: PipelineStage[] = [
-        makeStage({ id: "a", name: "Onsite" }),
-      ];
-      render(
-        <PipelineEditor
-          pipeline={pipeline}
-          currentStageId="a"
-          onChange={vi.fn()}
-        />,
-      );
-
-      expect(screen.getAllByText("Onsite").length).toBeGreaterThanOrEqual(2);
-    });
-
-    it("toggles the mobile accordion expansion via aria-expanded", async () => {
-      const user = userEvent.setup();
-      const pipeline: PipelineStage[] = [
-        makeStage({ id: "a", name: "First" }),
-        makeStage({ id: "b", name: "Second" }),
-      ];
-      const { container } = render(
-        <PipelineEditor
-          pipeline={pipeline}
-          currentStageId="a"
-          onChange={vi.fn()}
-        />,
-      );
-
-      const mobileSubtree = container.querySelector(
-        ".md\\:hidden",
-      ) as HTMLElement;
-      expect(mobileSubtree).not.toBeNull();
-
-      const expandable = within(mobileSubtree).getAllByRole("button", {
-        expanded: true,
-      });
-      // The "First" row (current) is expanded by default.
-      expect(expandable.length).toBeGreaterThan(0);
-
-      // Click the Second row to expand it.
-      const secondRowButtons = within(mobileSubtree).getAllByText("Second");
-      await user.click(secondRowButtons[0]);
-
-      const nowExpanded = within(mobileSubtree)
-        .getAllByRole("button", { expanded: true })
-        .map((b) => b.textContent ?? "");
-      expect(
-        nowExpanded.some((text) => text.toLowerCase().includes("second")),
-      ).toBe(true);
-    });
-  });
 });

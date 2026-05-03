@@ -18,11 +18,10 @@ import {
   arrayMove,
   horizontalListSortingStrategy,
   useSortable,
-  verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { differenceInDays, format } from "date-fns";
-import { AnimatePresence, motion } from "framer-motion";
+import { motion } from "framer-motion";
 import {
   Check,
   GripVertical,
@@ -85,16 +84,12 @@ export function PipelineEditor({
   const [selectedStageId, setSelectedStageId] = useState<string | null>(() =>
     computeInitialSelection(pipeline, currentStageId),
   );
-  const [expandedId, setExpandedId] = useState<string | null>(() =>
-    computeInitialSelection(pipeline, currentStageId),
-  );
   const [isAddingInline, setIsAddingInline] = useState(false);
 
   useEffect(() => {
     if (selectedStageId && !pipeline.some((s) => s.id === selectedStageId)) {
       const fallback = computeInitialSelection(pipeline, currentStageId);
       setSelectedStageId(fallback);
-      setExpandedId(fallback);
     }
   }, [pipeline, currentStageId, selectedStageId]);
 
@@ -112,11 +107,6 @@ export function PipelineEditor({
 
   const handleSelect = (stageId: string) => {
     setSelectedStageId(stageId);
-  };
-
-  const handleToggleExpanded = (stageId: string) => {
-    setSelectedStageId(stageId);
-    setExpandedId((prev) => (prev === stageId ? null : stageId));
   };
 
   const markComplete = (stageId: string) => {
@@ -145,7 +135,6 @@ export function PipelineEditor({
       currentStageId === null ? newStage.id : currentStageId;
     onChange({ pipeline: nextPipeline, currentStageId: nextCurrentStageId });
     setSelectedStageId(newStage.id);
-    setExpandedId(newStage.id);
   };
 
   const renameStage = (stageId: string, newName: string) => {
@@ -221,14 +210,13 @@ export function PipelineEditor({
 
   return (
     <div className="flex flex-col gap-4 w-full min-w-0">
-      {/* Mobile vertical timeline */}
-      <div className="md:hidden">
+      <ScrollableStepper>
         <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
           <SortableContext
             items={stageIds}
-            strategy={verticalListSortingStrategy}
+            strategy={horizontalListSortingStrategy}
           >
-            <ol className="flex flex-col gap-3">
+            <ol className="flex items-start gap-0 min-w-max px-6">
               {pipeline.map((stage, index) => {
                 const state = deriveState(stage, currentStageId);
                 const nextStage = pipeline[index + 1];
@@ -236,135 +224,69 @@ export function PipelineEditor({
                   ? deriveState(nextStage, currentStageId)
                   : null;
                 return (
-                  <MobileRow
+                  <StepperNode
                     key={stage.id}
                     stage={stage}
                     state={state}
                     index={index}
+                    isSelected={selectedStageId === stage.id}
                     nextState={nextState}
                     isLast={index === pipeline.length - 1}
-                    isExpanded={expandedId === stage.id}
-                    onToggle={() => handleToggleExpanded(stage.id)}
-                    onMarkComplete={() => markComplete(stage.id)}
-                    onRename={(name) => renameStage(stage.id, name)}
-                    onEditCompletedAt={(iso) =>
-                      editStageCompletedAt(stage.id, iso)
-                    }
-                    onEditStartedAt={(iso) => editStageStartedAt(stage.id, iso)}
-                    onEditNotes={(notes) => editStageNotes(stage.id, notes)}
-                    onDelete={() => deleteStage(stage.id)}
-                    t={t}
+                    onSelect={() => handleSelect(stage.id)}
+                    reorderAria={t("board:jobView.pipeline.reorderStageAria")}
+                    currentLabel={t("board:jobView.pipeline.currentLabel")}
+                    stageLabel={t("board:jobView.pipeline.stageNumber", {
+                      n: String(index + 1),
+                    })}
                   />
                 );
               })}
+              <AddStepperNode
+                isAdding={isAddingInline}
+                placeholder={t("board:jobView.pipeline.addStagePlaceholder")}
+                addAria={t("board:jobView.pipeline.addStage")}
+                addStageLabel={t("board:jobView.pipeline.addStageLabel")}
+                hasPrevious={pipeline.length > 0}
+                onStart={() => setIsAddingInline(true)}
+                onCancel={() => setIsAddingInline(false)}
+                onSubmit={(name) => {
+                  addStage(name);
+                  setIsAddingInline(false);
+                }}
+              />
             </ol>
           </SortableContext>
         </DndContext>
-        <div className="mt-3">
-          <MobileAddRow
-            isAdding={isAddingInline}
-            placeholder={t("board:jobView.pipeline.addStagePlaceholder")}
-            addLabel={t("board:jobView.pipeline.addStage")}
-            onStart={() => setIsAddingInline(true)}
-            onCancel={() => setIsAddingInline(false)}
-            onSubmit={(name) => {
-              addStage(name);
-              setIsAddingInline(false);
-            }}
+      </ScrollableStepper>
+      {selectedStage && (
+        <div className="w-full">
+          <DetailContent
+            stage={selectedStage}
+            state={deriveState(selectedStage, currentStageId)}
+            onMarkComplete={() => markComplete(selectedStage.id)}
+            onRename={(name) => renameStage(selectedStage.id, name)}
+            onEditCompletedAt={(iso) =>
+              editStageCompletedAt(selectedStage.id, iso)
+            }
+            onEditStartedAt={(iso) =>
+              editStageStartedAt(selectedStage.id, iso)
+            }
+            onEditNotes={(notes) => editStageNotes(selectedStage.id, notes)}
+            onDelete={() => deleteStage(selectedStage.id)}
+            t={t}
           />
         </div>
-        {jobCreatedAt && pipeline.some((s) => s.completedAt) && (
-          <div className="mt-4">
-            <ProcessInsights
-              pipeline={pipeline}
-              currentStageId={currentStageId}
-              jobCreatedAt={jobCreatedAt}
-              t={t}
-            />
-          </div>
-        )}
-      </div>
-
-      {/* Desktop horizontal stepper + detail panel */}
-      <div className="hidden md:block w-full min-w-0">
-        <ScrollableStepper>
-          <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
-            <SortableContext
-              items={stageIds}
-              strategy={horizontalListSortingStrategy}
-            >
-              <ol className="flex items-start gap-0 min-w-max px-6">
-                {pipeline.map((stage, index) => {
-                  const state = deriveState(stage, currentStageId);
-                  const nextStage = pipeline[index + 1];
-                  const nextState = nextStage
-                    ? deriveState(nextStage, currentStageId)
-                    : null;
-                  return (
-                    <DesktopStepperNode
-                      key={stage.id}
-                      stage={stage}
-                      state={state}
-                      index={index}
-                      isSelected={selectedStageId === stage.id}
-                      nextState={nextState}
-                      isLast={index === pipeline.length - 1}
-                      onSelect={() => handleSelect(stage.id)}
-                      reorderAria={t("board:jobView.pipeline.reorderStageAria")}
-                      currentLabel={t("board:jobView.pipeline.currentLabel")}
-                      stageLabel={t("board:jobView.pipeline.stageNumber", {
-                        n: String(index + 1),
-                      })}
-                    />
-                  );
-                })}
-                <DesktopAddNode
-                  isAdding={isAddingInline}
-                  placeholder={t("board:jobView.pipeline.addStagePlaceholder")}
-                  addAria={t("board:jobView.pipeline.addStage")}
-                  addStageLabel={t("board:jobView.pipeline.addStageLabel")}
-                  hasPrevious={pipeline.length > 0}
-                  onStart={() => setIsAddingInline(true)}
-                  onCancel={() => setIsAddingInline(false)}
-                  onSubmit={(name) => {
-                    addStage(name);
-                    setIsAddingInline(false);
-                  }}
-                />
-              </ol>
-            </SortableContext>
-          </DndContext>
-        </ScrollableStepper>
-        {selectedStage && (
-          <div className="mt-4 w-full">
-            <DetailContent
-              stage={selectedStage}
-              state={deriveState(selectedStage, currentStageId)}
-              onMarkComplete={() => markComplete(selectedStage.id)}
-              onRename={(name) => renameStage(selectedStage.id, name)}
-              onEditCompletedAt={(iso) =>
-                editStageCompletedAt(selectedStage.id, iso)
-              }
-              onEditStartedAt={(iso) =>
-                editStageStartedAt(selectedStage.id, iso)
-              }
-              onEditNotes={(notes) => editStageNotes(selectedStage.id, notes)}
-              onDelete={() => deleteStage(selectedStage.id)}
-              t={t}
-            />
-          </div>
-        )}
-        {jobCreatedAt && (
-          <div className="mt-4 w-full">
-            <ProcessInsights
-              pipeline={pipeline}
-              currentStageId={currentStageId}
-              jobCreatedAt={jobCreatedAt}
-              t={t}
-            />
-          </div>
-        )}
-      </div>
+      )}
+      {jobCreatedAt && (
+        <div className="w-full">
+          <ProcessInsights
+            pipeline={pipeline}
+            currentStageId={currentStageId}
+            jobCreatedAt={jobCreatedAt}
+            t={t}
+          />
+        </div>
+      )}
     </div>
   );
 }
@@ -534,14 +456,7 @@ function connectorClassH(from: StageState, to: StageState) {
   return "bg-border";
 }
 
-function connectorClassV(from: StageState, to: StageState) {
-  if (from === "passed" && to === "passed") return "bg-purple";
-  if (from === "passed" && to === "current")
-    return "bg-gradient-to-b from-purple via-purple to-border";
-  return "bg-border";
-}
-
-function DesktopStepperNode({
+function StepperNode({
   stage,
   state,
   index,
@@ -596,7 +511,7 @@ function DesktopStepperNode({
       style={style}
       className="group flex items-start flex-shrink-0"
     >
-      <div className="flex flex-col items-center gap-2 px-1 min-w-[110px]">
+      <div className="flex flex-col items-center gap-2 px-1 min-w-[88px]">
         <div className="relative h-10 flex items-center">
           <button
             type="button"
@@ -615,10 +530,14 @@ function DesktopStepperNode({
             <StageCircle state={state} index={index} isSelected={isSelected} />
           </button>
         </div>
-        <div className="flex flex-col items-center gap-0.5 text-center max-w-[120px]">
+        <button
+          type="button"
+          onClick={onSelect}
+          className="flex flex-col items-center gap-0.5 text-center max-w-[120px] bg-transparent border-0 p-0 cursor-pointer"
+        >
           <span className={cn(LABEL_CLASS, labelToneClass)}>{labelText}</span>
           <span className={cn(nameClass, "leading-tight")}>{stage.name}</span>
-        </div>
+        </button>
       </div>
       {!isLast && nextState && (
         <div className="flex items-center h-10 px-1 flex-shrink-0">
@@ -632,7 +551,7 @@ function DesktopStepperNode({
   );
 }
 
-function DesktopAddNode({
+function AddStepperNode({
   isAdding,
   placeholder,
   addAria,
@@ -659,7 +578,7 @@ function DesktopAddNode({
           <span aria-hidden className="h-px w-12 bg-border" />
         </div>
       )}
-      <div className="flex flex-col items-center gap-2 px-1 min-w-[110px]">
+      <div className="flex flex-col items-center gap-2 px-1 min-w-[88px]">
         <div className="h-10 flex items-center gap-1">
           {!isAdding ? (
             <button
@@ -1149,207 +1068,6 @@ function DeleteButton({
   );
 }
 
-function MobileRow({
-  stage,
-  state,
-  index,
-  nextState,
-  isLast,
-  isExpanded,
-  onToggle,
-  onMarkComplete,
-  onRename,
-  onEditCompletedAt,
-  onEditStartedAt,
-  onEditNotes,
-  onDelete,
-  t,
-}: {
-  stage: PipelineStage;
-  state: StageState;
-  index: number;
-  nextState: StageState | null;
-  isLast: boolean;
-  isExpanded: boolean;
-  onToggle: () => void;
-  onMarkComplete: () => void;
-  onRename: (name: string) => void;
-  onEditCompletedAt: (iso: string) => void;
-  onEditStartedAt: (iso: string) => void;
-  onEditNotes: (notes: string) => void;
-  onDelete: () => void;
-  t: TFunction;
-}) {
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({ id: stage.id });
-
-  const style = {
-    transform: CSS.Translate.toString(transform),
-    transition,
-    opacity: isDragging ? 0.4 : 1,
-  };
-
-  const labelToneClass =
-    state === "current" ? "text-purple-soft" : "text-muted";
-  const labelText =
-    state === "current"
-      ? t("board:jobView.pipeline.currentLabel")
-      : t("board:jobView.pipeline.stageNumber", {
-          n: String(index + 1),
-        });
-
-  const nameClass =
-    state === "current"
-      ? "text-primary text-sm font-medium"
-      : state === "passed"
-        ? "text-secondary text-sm"
-        : "text-muted text-sm";
-
-  return (
-    <li ref={setNodeRef} style={style} className="relative">
-      <div className="flex gap-3 items-start">
-        <div className="flex flex-col items-center">
-          <button
-            type="button"
-            onClick={onToggle}
-            aria-expanded={isExpanded}
-            className="bg-transparent border-0 p-0 cursor-pointer"
-          >
-            <StageCircle state={state} index={index} isSelected={isExpanded} />
-          </button>
-          {!isLast && nextState && (
-            <span
-              aria-hidden
-              className={cn(
-                "w-px flex-1 min-h-[24px] my-1",
-                connectorClassV(state, nextState),
-              )}
-            />
-          )}
-          {isLast && (
-            <span
-              aria-hidden
-              className="w-px flex-1 min-h-[24px] my-1 bg-border"
-            />
-          )}
-        </div>
-        <div className="flex flex-col flex-1 pb-3 min-w-0">
-          <div className="flex items-start justify-between gap-2">
-            <button
-              type="button"
-              onClick={onToggle}
-              aria-expanded={isExpanded}
-              className="flex flex-col items-start gap-0.5 text-left bg-transparent border-0 p-0 cursor-pointer flex-1 min-w-0"
-            >
-              <span className={cn(LABEL_CLASS, labelToneClass)}>
-                {labelText}
-              </span>
-              <span className={cn(nameClass, "leading-tight")}>
-                {stage.name}
-              </span>
-            </button>
-            {isExpanded && (
-              <button
-                type="button"
-                aria-label={t("board:jobView.pipeline.reorderStageAria")}
-                className="text-muted hover:text-primary transition-colors bg-transparent border-0 p-1 cursor-grab touch-none"
-                {...attributes}
-                {...listeners}
-              >
-                <GripVertical size={14} />
-              </button>
-            )}
-          </div>
-          <AnimatePresence initial={false}>
-            {isExpanded && (
-              <motion.div
-                key="content"
-                initial={{ height: 0, opacity: 0 }}
-                animate={{ height: "auto", opacity: 1 }}
-                exit={{ height: 0, opacity: 0 }}
-                transition={{ duration: 0.2 }}
-                className="overflow-hidden min-w-0"
-              >
-                <div className="pt-3 min-w-0">
-                  <DetailContent
-                    stage={stage}
-                    state={state}
-                    onMarkComplete={onMarkComplete}
-                    onRename={onRename}
-                    onEditCompletedAt={onEditCompletedAt}
-                    onEditStartedAt={onEditStartedAt}
-                    onEditNotes={onEditNotes}
-                    onDelete={onDelete}
-                    t={t}
-                  />
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
-      </div>
-    </li>
-  );
-}
-
-function MobileAddRow({
-  isAdding,
-  placeholder,
-  addLabel,
-  onStart,
-  onCancel,
-  onSubmit,
-}: {
-  isAdding: boolean;
-  placeholder: string;
-  addLabel: string;
-  onStart: () => void;
-  onCancel: () => void;
-  onSubmit: (name: string) => void;
-}) {
-  const { t } = useT("common");
-  if (!isAdding) {
-    return (
-      <button
-        type="button"
-        onClick={onStart}
-        className="inline-flex items-center gap-3 text-sm text-purple-soft hover:text-purple-mid transition-colors bg-transparent border-0 p-0 cursor-pointer"
-      >
-        <span className="w-8 h-8 rounded-full border border-dashed border-muted bg-transparent flex items-center justify-center">
-          <Plus size={14} />
-        </span>
-        {addLabel}
-      </button>
-    );
-  }
-  return (
-    <div className="flex items-center gap-2">
-      <span className="w-8 h-8 rounded-full border border-dashed border-muted bg-transparent flex items-center justify-center text-muted">
-        <Plus size={14} />
-      </span>
-      <InlineAddInput
-        placeholder={placeholder}
-        onCancel={onCancel}
-        onSubmit={onSubmit}
-      />
-      <button
-        type="button"
-        onClick={onCancel}
-        aria-label={t("buttons.cancel")}
-        className="text-muted hover:text-primary transition-colors bg-transparent border-0 p-1 cursor-pointer"
-      >
-        <X size={14} />
-      </button>
-    </div>
-  );
-}
-
 function EmptyState({
   title,
   hint,
@@ -1370,7 +1088,7 @@ function EmptyState({
   onSubmitAdd: (name: string) => void;
 }): ReactNode {
   return (
-    <div className="flex flex-col items-center gap-3 py-10 text-center w-full">
+    <div className="flex flex-col items-center gap-3 py-10 text-center w-full h-[400px] justify-center">
       <Workflow size={28} className="text-muted" />
       <p className="text-sm text-primary font-medium">{title}</p>
       <p className="text-xs text-muted max-w-xs">{hint}</p>

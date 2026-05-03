@@ -152,7 +152,7 @@ export function Board() {
   const isCardDragging = activeJobId !== null;
 
   return (
-    <div className="flex max-w-[1400px] flex-col mx-auto gap-4 h-full min-h-0">
+    <div className="flex max-w-[1400px] flex-col lg:mx-auto gap-4 h-full min-h-0">
       <div className="flex items-center justify-between">
         <h1 className="text-primary">{t("page.title")}</h1>
         <div className="flex items-center gap-2">

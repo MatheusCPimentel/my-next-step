@@ -582,7 +582,7 @@ export function JobDialog(props: JobDialogProps) {
           )}
 
           {effectiveView === "pipeline" && (
-            <div className="flex flex-col min-w-0">
+            <div className="flex flex-col min-w-0 h-full">
               <PipelineEditor
                 pipeline={job.pipeline}
                 currentStageId={job.currentStageId}
