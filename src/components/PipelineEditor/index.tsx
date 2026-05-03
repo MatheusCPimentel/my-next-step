@@ -23,6 +23,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { differenceInDays, format } from "date-fns";
 import { motion } from "framer-motion";
 import {
+  Calendar,
   Check,
   GripVertical,
   Pencil,
@@ -763,10 +764,16 @@ function StageDateRow({
   const inlineEditableClass =
     "border-b border-dashed border-muted text-muted hover:text-primary transition-colors";
 
+  const rowClass =
+    "group inline-flex items-center gap-1.5 text-sm text-muted";
+  const iconClass =
+    "text-muted group-hover:text-primary transition-colors flex-shrink-0";
+
   if (state === "passed" && stage.completedAt) {
     return (
-      <div className="text-sm text-muted">
-        {t("board:jobView.pipeline.completedOnLabel")}{" "}
+      <div className={rowClass}>
+        <Calendar size={14} className={iconClass} />
+        <span>{t("board:jobView.pipeline.completedOnLabel")}</span>
         <HistoryDateEditor
           date={stage.completedAt}
           onChange={onEditCompletedAt}
@@ -783,8 +790,9 @@ function StageDateRow({
   if (state === "current") {
     if (stage.startedAt) {
       return (
-        <div className="text-sm text-muted">
-          {t("board:jobView.pipeline.startedOnLabel")}{" "}
+        <div className={rowClass}>
+          <Calendar size={14} className={iconClass} />
+          <span>{t("board:jobView.pipeline.startedOnLabel")}</span>
           <HistoryDateEditor
             date={stage.startedAt}
             onChange={onEditStartedAt}
@@ -797,7 +805,8 @@ function StageDateRow({
       );
     }
     return (
-      <div className="text-sm">
+      <div className={rowClass}>
+        <Calendar size={14} className={iconClass} />
         <HistoryDateEditor
           date={new Date().toISOString()}
           onChange={onEditStartedAt}
