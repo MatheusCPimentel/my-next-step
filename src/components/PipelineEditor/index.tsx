@@ -821,9 +821,24 @@ function DetailContent({
         />
         <div className="flex items-center gap-2">
           {state === "current" && (
-            <Button type="button" size="sm" onClick={onMarkComplete}>
-              {t("board:jobView.pipeline.markComplete")}
-            </Button>
+            <>
+              <Button
+                type="button"
+                size="sm"
+                onClick={onMarkComplete}
+                className="hidden md:inline-flex"
+              >
+                {t("board:jobView.pipeline.markComplete")}
+              </Button>
+              <button
+                type="button"
+                onClick={onMarkComplete}
+                aria-label={t("board:jobView.pipeline.markComplete")}
+                className="inline-flex md:hidden items-center justify-center rounded-md p-1 bg-transparent border-0 text-muted hover:text-purple-soft transition-colors cursor-pointer"
+              >
+                <Check size={16} />
+              </button>
+            </>
           )}
           <DeleteButton
             ariaLabel={t("board:jobView.pipeline.deleteStageAria")}
@@ -1017,7 +1032,7 @@ function NotesField({
       type="button"
       onClick={startEditing}
       className={cn(
-        "text-left bg-transparent border-0 cursor-pointer w-full text-sm whitespace-pre-wrap rounded-md -mx-2 px-2 py-1.5 transition-colors hover:bg-background/40",
+        "text-left bg-transparent border-0 cursor-pointer w-fit text-sm whitespace-pre-wrap rounded-md -mx-2 px-2 py-1.5 transition-colors",
         isEmpty
           ? "text-muted italic hover:text-secondary"
           : "text-secondary hover:text-primary",
