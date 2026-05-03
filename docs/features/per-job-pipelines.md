@@ -1,8 +1,8 @@
 # Per-Job Pipelines
 
-Status: Planned, not yet implemented.
+Status: Shipped.
 Owner: Matheus
-Last updated: May 2026
+Last updated: 2026-05-03
 
 ## Problem
 
