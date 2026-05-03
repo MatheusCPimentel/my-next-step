@@ -25,6 +25,7 @@ import { motion } from "framer-motion";
 import {
   Calendar,
   Check,
+  Clock,
   GripVertical,
   Pencil,
   Plus,
@@ -814,6 +815,52 @@ function StageDateRow({
       const showTime = hasExplicitTime(stage.startedAt);
       const formattedDate = format(startedDate, "MMM d, yyyy");
       const formattedTime = showTime ? format(startedDate, "HH:mm") : null;
+      const atSeparator = t("board:jobView.pipeline.dateTimeAtSeparator");
+      if (showTime && formattedTime) {
+        return (
+          <>
+            <div className="flex flex-col gap-1 md:hidden">
+              <HistoryDateEditor
+                date={stage.startedAt}
+                onChange={onEditStartedAt}
+                withTime
+              >
+                <span className={rowInnerClass}>
+                  <Calendar size={14} className="flex-shrink-0" />
+                  <span>{t(labelKey)}</span>
+                  <span className={dateClass}>{formattedDate}</span>
+                </span>
+              </HistoryDateEditor>
+              <HistoryDateEditor
+                date={stage.startedAt}
+                onChange={onEditStartedAt}
+                withTime
+              >
+                <span className={rowInnerClass}>
+                  <Clock size={14} className="flex-shrink-0" />
+                  <span>{atSeparator}</span>
+                  <span className={dateClass}>{formattedTime}</span>
+                </span>
+              </HistoryDateEditor>
+            </div>
+            <div className="hidden md:block">
+              <HistoryDateEditor
+                date={stage.startedAt}
+                onChange={onEditStartedAt}
+                withTime
+              >
+                <span className={rowInnerClass}>
+                  <Calendar size={14} className="flex-shrink-0" />
+                  <span>{t(labelKey)}</span>
+                  <span className={dateClass}>
+                    {`${formattedDate} ${atSeparator} ${formattedTime}`}
+                  </span>
+                </span>
+              </HistoryDateEditor>
+            </div>
+          </>
+        );
+      }
       return (
         <HistoryDateEditor
           date={stage.startedAt}
@@ -823,11 +870,7 @@ function StageDateRow({
           <span className={rowInnerClass}>
             <Calendar size={14} className="flex-shrink-0" />
             <span>{t(labelKey)}</span>
-            <span className={dateClass}>
-              {showTime
-                ? `${formattedDate} ${t("board:jobView.pipeline.dateTimeAtSeparator")} ${formattedTime}`
-                : formattedDate}
-            </span>
+            <span className={dateClass}>{formattedDate}</span>
           </span>
         </HistoryDateEditor>
       );

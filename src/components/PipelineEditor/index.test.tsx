@@ -711,11 +711,53 @@ describe("StageDateRow time display", () => {
       />,
     );
 
-    // Date and time are rendered in the local browser tz; the date may roll
-    // over depending on tz, so use the rendered date to compose the expected
-    // suffix dynamically.
-    const expected = `Apr 12, 2026 at ${pad2(14)}:${pad2(30)}`;
-    expect(screen.getAllByText(expected).length).toBeGreaterThan(0);
+    // Both mobile (two-row stacked) and desktop (single-row inline) layouts
+    // mount in JSDOM. Desktop subtree contains the full "Apr 12, 2026 at 14:30"
+    // string; mobile subtree splits the date and time into separate rows.
+    const time = `${pad2(14)}:${pad2(30)}`;
+    expect(screen.getAllByText(`Apr 12, 2026 at ${time}`)).toHaveLength(1);
+    expect(screen.getAllByText(time)).toHaveLength(1);
+    expect(screen.getAllByText("Apr 12, 2026")).toHaveLength(1);
+  });
+
+  it("renders a Clock icon on mobile when CURRENT startedAt has explicit time", () => {
+    const tz = getUserTimezone();
+    const iso = composeIsoFromLocal("2026-04-12", 14, 30, tz);
+    const pipeline: PipelineStage[] = [
+      makeStage({
+        id: "a",
+        name: "Tech screen",
+        startedAt: iso,
+      }),
+    ];
+    const { container } = render(
+      <PipelineEditor
+        pipeline={pipeline}
+        currentStageId="a"
+        onChange={vi.fn()}
+      />,
+    );
+
+    expect(container.querySelector(".lucide-clock")).not.toBeNull();
+  });
+
+  it("does NOT render a Clock icon when CURRENT startedAt has no explicit time", () => {
+    const pipeline: PipelineStage[] = [
+      makeStage({
+        id: "a",
+        name: "Tech screen",
+        startedAt: "2026-04-12T12:00:00.000Z",
+      }),
+    ];
+    const { container } = render(
+      <PipelineEditor
+        pipeline={pipeline}
+        currentStageId="a"
+        onChange={vi.fn()}
+      />,
+    );
+
+    expect(container.querySelector(".lucide-clock")).toBeNull();
   });
 
   it('shows "Scheduled for" when CURRENT startedAt is in the future with explicit time', () => {
