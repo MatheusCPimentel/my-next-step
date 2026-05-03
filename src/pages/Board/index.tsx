@@ -206,7 +206,7 @@ export function Board() {
                   }
                   footer={
                     status === "applied" && olderHidden > 0 ? (
-                      <span className="flex items-center gap-1.5 text-xs text-muted">
+                      <span className="flex justify-center items-center gap-1.5 text-xs text-muted">
                         <span>
                           {t("applied.olderHidden", { count: olderHidden })}
                         </span>

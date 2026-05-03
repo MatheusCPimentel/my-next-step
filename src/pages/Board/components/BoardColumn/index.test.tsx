@@ -138,7 +138,6 @@ describe("BoardColumn", () => {
     expect(outer.className).toContain("flex-1");
     expect(outer.className).toContain("min-w-(--board-col-width)");
     expect(outer.className).toContain("md:basis-(--board-col-width)");
-    expect(outer.className).toContain("md:min-w-0");
     expect(outer.className).toContain("lg:basis-(--board-col-width-applied)");
   });
 
@@ -150,7 +149,6 @@ describe("BoardColumn", () => {
     expect(outer.className).toContain("min-w-(--board-col-width)");
     expect(outer.className).toContain("md:basis-(--board-col-width)");
     expect(outer.className).not.toContain("md:basis-(--board-col-width-applied)");
-    expect(outer.className).toContain("md:min-w-0");
   });
 
   it("renders the header as a label (not an input) when searchEnabled is false", () => {

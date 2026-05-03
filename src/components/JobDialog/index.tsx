@@ -2,12 +2,7 @@ import { useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import {
-  ChevronDown,
-  ExternalLink,
-  MoreVertical,
-  X,
-} from "lucide-react";
+import { ChevronDown, ExternalLink, MoreVertical, X } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -320,10 +315,7 @@ function ViewToggle<T extends string>({
                   {seg.label}
                 </span>
               </TooltipTrigger>
-              <TooltipContent
-                sideOffset={8}
-                className="max-w-[220px] text-center"
-              >
+              <TooltipContent className="max-w-[220px] text-center">
                 <p>{seg.disabledReason}</p>
               </TooltipContent>
             </Tooltip>

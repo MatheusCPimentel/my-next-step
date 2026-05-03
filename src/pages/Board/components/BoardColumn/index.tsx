@@ -49,8 +49,8 @@ function BoardColumnComponent({
 
   const sizingClass =
     status === "applied"
-      ? "flex-1 min-w-(--board-col-width) md:basis-(--board-col-width) md:min-w-0 lg:basis-(--board-col-width-applied)"
-      : "flex-1 min-w-(--board-col-width) md:basis-(--board-col-width) md:min-w-0";
+      ? "flex-1 min-w-(--board-col-width) md:basis-(--board-col-width) lg:basis-(--board-col-width-applied)"
+      : "flex-1 min-w-(--board-col-width) md:basis-(--board-col-width) ";
 
   return (
     <div
