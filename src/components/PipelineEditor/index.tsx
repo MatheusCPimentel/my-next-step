@@ -25,6 +25,7 @@ import { motion } from "framer-motion";
 import {
   Calendar,
   Check,
+  Clock,
   GripVertical,
   Pencil,
   Plus,
@@ -36,9 +37,11 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
-import { HistoryDateEditor } from "@/components/JobDialog/components/HistoryDateEditor";
+import { DatePicker } from "@/components/DatePicker";
+import { TimePicker } from "@/components/TimePicker";
 import { useT } from "@/i18n/hooks";
 import { cn, genId } from "@/lib/utils";
+import { hasExplicitTime } from "@/lib/timezone";
 import type { PipelineStage } from "@/pages/Board/types";
 
 interface PipelineEditorProps {
@@ -781,25 +784,32 @@ function StageDateRow({
 }) {
   if (state === "upcoming") return null;
 
-  const rowInnerClass =
-    "inline-flex items-center gap-1.5 text-sm text-muted hover:text-primary transition-colors";
-  const dateClass = "border-b border-dashed border-current";
+  const rowClass = "inline-flex items-center gap-1.5 text-sm text-muted";
+  const labelClass = "text-muted";
+  const dateTriggerClass =
+    "text-primary border-b border-dashed border-current cursor-pointer hover:text-primary";
+  const timeTriggerClass =
+    "text-primary border-b border-dashed border-current cursor-pointer hover:text-primary";
+  const timePlaceholderClass =
+    "text-muted border-b border-dashed border-current cursor-pointer hover:text-primary";
 
   if (state === "passed" && stage.completedAt) {
     return (
-      <HistoryDateEditor
-        date={stage.completedAt}
-        onChange={onEditCompletedAt}
-        disableFutureDates
-      >
-        <span className={rowInnerClass}>
-          <Calendar size={14} className="flex-shrink-0" />
-          <span>{t("board:jobView.pipeline.completedOnLabel")}</span>
-          <span className={dateClass}>
+      <span className={rowClass}>
+        <Calendar size={14} className="flex-shrink-0 text-muted" />
+        <span className={labelClass}>
+          {t("board:jobView.pipeline.completedOnLabel")}
+        </span>
+        <DatePicker
+          date={stage.completedAt}
+          onChange={onEditCompletedAt}
+          disableFutureDates
+        >
+          <span className={dateTriggerClass}>
             {format(new Date(stage.completedAt), "MMM d, yyyy")}
           </span>
-        </span>
-      </HistoryDateEditor>
+        </DatePicker>
+      </span>
     );
   }
 
@@ -810,30 +820,68 @@ function StageDateRow({
       const labelKey = isFuture
         ? "board:jobView.pipeline.scheduledForLabel"
         : "board:jobView.pipeline.startedOnLabel";
-      return (
-        <HistoryDateEditor date={stage.startedAt} onChange={onEditStartedAt}>
-          <span className={rowInnerClass}>
-            <Calendar size={14} className="flex-shrink-0" />
-            <span>{t(labelKey)}</span>
-            <span className={dateClass}>
-              {format(startedDate, "MMM d, yyyy")}
-            </span>
+      const showTime = hasExplicitTime(stage.startedAt);
+      const formattedDate = format(startedDate, "MMM d, yyyy");
+      const formattedTime = showTime ? format(startedDate, "HH:mm") : null;
+      const atSeparator = t("board:jobView.pipeline.dateTimeAtSeparator");
+      const dateTrigger = (
+        <DatePicker
+          date={stage.startedAt}
+          onChange={onEditStartedAt}
+          preserveTime
+        >
+          <span className={dateTriggerClass}>{formattedDate}</span>
+        </DatePicker>
+      );
+      const timeTrigger = (
+        <TimePicker date={stage.startedAt} onChange={onEditStartedAt}>
+          <span
+            className={formattedTime ? timeTriggerClass : timePlaceholderClass}
+          >
+            {formattedTime ?? "--:--"}
           </span>
-        </HistoryDateEditor>
+        </TimePicker>
+      );
+      return (
+        <>
+          <div className="flex flex-col gap-1.5 md:hidden">
+            <span className={rowClass}>
+              <Calendar size={14} className="flex-shrink-0 text-muted" />
+              <span className={labelClass}>{t(labelKey)}</span>
+              {dateTrigger}
+            </span>
+            <span className={rowClass}>
+              <Clock size={14} className="flex-shrink-0 text-muted" />
+              <span className={labelClass}>{atSeparator}</span>
+              {timeTrigger}
+            </span>
+          </div>
+          <span className={cn(rowClass, "hidden md:inline-flex")}>
+            <Calendar size={14} className="flex-shrink-0 text-muted" />
+            <span className={labelClass}>{t(labelKey)}</span>
+            {dateTrigger}
+            <span className={labelClass}>{atSeparator}</span>
+            {timeTrigger}
+          </span>
+        </>
       );
     }
     return (
-      <HistoryDateEditor
-        date={new Date().toISOString()}
-        onChange={onEditStartedAt}
-      >
-        <span className={rowInnerClass}>
-          <Calendar size={14} className="flex-shrink-0" />
-          <span className={cn(dateClass, "italic")}>
+      <span className={rowClass}>
+        <Calendar size={14} className="flex-shrink-0 text-muted" />
+        <DatePicker
+          date={new Date().toISOString()}
+          onChange={onEditStartedAt}
+        >
+          <span
+            className={cn(
+              "italic text-muted border-b border-dashed border-current cursor-pointer hover:text-primary",
+            )}
+          >
             {t("board:jobView.pipeline.noDateSet")}
           </span>
-        </span>
-      </HistoryDateEditor>
+        </DatePicker>
+      </span>
     );
   }
 

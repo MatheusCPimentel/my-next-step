@@ -47,6 +47,18 @@ export default {
     removeAria: "Remove {{name}}",
     addSkillPlaceholder: "Add a skill",
   },
+  datePicker: {
+    openAria: "Open date picker",
+  },
+  timePicker: {
+    openAria: "Open time picker",
+    label: "Time",
+    helper: "Your local time",
+    hoursAria: "Hours",
+    minutesAria: "Minutes",
+    clearAria: "Clear time",
+    pickDateFirst: "Pick a date first",
+  },
   jobDialog: {
     title: {
       create: "Create job",
@@ -91,8 +103,5 @@ export default {
       requiredSkillsMin: "Add at least one required skill",
     },
     requiredFields: "* Required fields",
-    historyDate: {
-      editAria: "Edit date",
-    },
   },
 } as const;

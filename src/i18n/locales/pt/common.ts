@@ -47,6 +47,18 @@ export default {
     removeAria: "Remover {{name}}",
     addSkillPlaceholder: "Adicionar uma habilidade",
   },
+  datePicker: {
+    openAria: "Abrir seletor de data",
+  },
+  timePicker: {
+    openAria: "Abrir seletor de hora",
+    label: "Hora",
+    helper: "Sua hora local",
+    hoursAria: "Horas",
+    minutesAria: "Minutos",
+    clearAria: "Limpar hora",
+    pickDateFirst: "Selecione uma data primeiro",
+  },
   jobDialog: {
     title: {
       create: "Criar vaga",
@@ -91,8 +103,5 @@ export default {
       requiredSkillsMin: "Adicione pelo menos uma habilidade obrigatória",
     },
     requiredFields: "* Campos obrigatórios",
-    historyDate: {
-      editAria: "Editar data",
-    },
   },
 } as const;
