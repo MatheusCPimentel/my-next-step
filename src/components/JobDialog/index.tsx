@@ -295,11 +295,11 @@ function ViewToggle<T extends string>({
   return (
     <div
       role="tablist"
-      className="inline-flex items-center bg-overlay border border-border rounded-full p-0.5 text-xs font-medium w-fit"
+      className="inline-flex items-center bg-overlay border border-border rounded-full p-0.5 text-[10px] sm:text-xs font-medium w-fit max-w-full overflow-x-auto"
     >
       {segments.map((seg) => {
         const isActive = active === seg.value;
-        const baseClass = `px-3 py-1 rounded-full transition-colors ${
+        const baseClass = `px-3 py-1 rounded-full transition-colors whitespace-nowrap ${
           isActive
             ? "bg-purple text-primary"
             : seg.disabled

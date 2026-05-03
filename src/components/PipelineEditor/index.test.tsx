@@ -173,6 +173,27 @@ describe("PipelineEditor", () => {
       expect(screen.getAllByText("UPCOMING").length).toBeGreaterThan(0);
     });
 
+    it("renders an ADD STAGE label below the + node in the desktop stepper", () => {
+      const pipeline: PipelineStage[] = [
+        makeStage({ id: "a", name: "Tech screen" }),
+      ];
+      const { container } = render(
+        <PipelineEditor
+          pipeline={pipeline}
+          currentStageId="a"
+          onChange={vi.fn()}
+        />,
+      );
+
+      const desktopSubtree = container.querySelector(
+        ".hidden.md\\:block",
+      ) as HTMLElement;
+      expect(desktopSubtree).not.toBeNull();
+      expect(
+        within(desktopSubtree).getAllByText(/^add stage$/i).length,
+      ).toBeGreaterThan(0);
+    });
+
     it("numbers stages 1, 2, 3 in the rendered order", () => {
       const pipeline: PipelineStage[] = [
         makeStage({

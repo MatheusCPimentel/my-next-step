@@ -1,6 +1,5 @@
 import {
   useEffect,
-  useLayoutEffect,
   useRef,
   useState,
   type KeyboardEvent,
@@ -24,7 +23,15 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import { format } from "date-fns";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, GripVertical, Pencil, Plus, Workflow, X } from "lucide-react";
+import {
+  Check,
+  GripVertical,
+  Pencil,
+  Plus,
+  Trash2,
+  Workflow,
+  X,
+} from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
@@ -219,7 +226,7 @@ export function PipelineEditor({
             items={stageIds}
             strategy={verticalListSortingStrategy}
           >
-            <ol className="flex flex-col">
+            <ol className="flex flex-col gap-3">
               {pipeline.map((stage, index) => {
                 const state = deriveState(stage, currentStageId);
                 const nextStage = pipeline[index + 1];
@@ -309,7 +316,10 @@ export function PipelineEditor({
                     "board:jobView.pipeline.addStagePlaceholder",
                   )}
                   addAria={t("board:jobView.pipeline.addStage")}
-                  hasPrevious
+                  addStageLabel={t(
+                    "board:jobView.pipeline.addStageLabel",
+                  )}
+                  hasPrevious={pipeline.length > 0}
                   onStart={() => setIsAddingInline(true)}
                   onCancel={() => setIsAddingInline(false)}
                   onSubmit={(name) => {
@@ -348,45 +358,16 @@ export function PipelineEditor({
 type TFunction = ReturnType<typeof useT>["t"];
 
 function ScrollableStepper({ children }: { children: ReactNode }) {
-  const containerRef = useRef<HTMLDivElement | null>(null);
-  const [hasOverflow, setHasOverflow] = useState(false);
-
-  useLayoutEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
-    const measure = () => {
-      setHasOverflow(el.scrollWidth > el.clientWidth + 1);
-    };
-    measure();
-    if (typeof ResizeObserver !== "undefined") {
-      const ro = new ResizeObserver(measure);
-      ro.observe(el);
-      const inner = el.firstElementChild;
-      if (inner) ro.observe(inner);
-      return () => ro.disconnect();
-    }
-    window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
-  }, []);
-
   return (
     <div className="relative w-full">
-      <div ref={containerRef} className="overflow-x-auto pt-6 pb-2">
-        {children}
-      </div>
+      <div className="overflow-x-auto pt-6 pb-2">{children}</div>
       <span
         aria-hidden
-        className={cn(
-          "pointer-events-none absolute left-0 top-0 bottom-0 w-6 bg-gradient-to-r from-surface to-transparent transition-opacity",
-          hasOverflow ? "opacity-100" : "opacity-0",
-        )}
+        className="pointer-events-none absolute left-0 top-0 bottom-0 w-6 bg-gradient-to-r from-surface to-transparent"
       />
       <span
         aria-hidden
-        className={cn(
-          "pointer-events-none absolute right-0 top-0 bottom-0 w-6 bg-gradient-to-l from-surface to-transparent transition-opacity",
-          hasOverflow ? "opacity-100" : "opacity-0",
-        )}
+        className="pointer-events-none absolute right-0 top-0 bottom-0 w-6 bg-gradient-to-l from-surface to-transparent"
       />
     </div>
   );
@@ -547,7 +528,7 @@ function DesktopStepperNode({
         </div>
       </div>
       {!isLast && nextState && (
-        <div className="flex items-center h-10 px-1">
+        <div className="flex items-center h-10 px-1 flex-shrink-0">
           <span
             aria-hidden
             className={cn("h-px w-12", connectorClassH(state, nextState))}
@@ -562,6 +543,7 @@ function DesktopAddNode({
   isAdding,
   placeholder,
   addAria,
+  addStageLabel,
   hasPrevious,
   onStart,
   onCancel,
@@ -570,6 +552,7 @@ function DesktopAddNode({
   isAdding: boolean;
   placeholder: string;
   addAria: string;
+  addStageLabel: string;
   hasPrevious: boolean;
   onStart: () => void;
   onCancel: () => void;
@@ -579,11 +562,11 @@ function DesktopAddNode({
   return (
     <li className="flex items-start flex-shrink-0">
       {hasPrevious && (
-        <div className="flex items-center h-10 px-1">
+        <div className="flex items-center h-10 px-1 flex-shrink-0">
           <span aria-hidden className="h-px w-12 bg-border" />
         </div>
       )}
-      <div className="flex flex-col items-center gap-2 px-1">
+      <div className="flex flex-col items-center gap-2 px-1 min-w-[110px]">
         <div className="h-10 flex items-center gap-1">
           {!isAdding ? (
             <button
@@ -612,6 +595,13 @@ function DesktopAddNode({
             </>
           )}
         </div>
+        {!isAdding && (
+          <div className="flex flex-col items-center gap-0.5 text-center max-w-[120px]">
+            <span className={cn(LABEL_CLASS, "text-muted")}>
+              {addStageLabel}
+            </span>
+          </div>
+        )}
       </div>
     </li>
   );
@@ -814,9 +804,8 @@ function DetailContent({
             </Button>
           )}
           <DeleteButton
-            deleteLabel={t("board:jobView.pipeline.deleteAction")}
-            confirmLabel={t("board:jobView.pipeline.deleteConfirm")}
             ariaLabel={t("board:jobView.pipeline.deleteStageAria")}
+            confirmTooltip={t("board:jobView.pipeline.deleteConfirmTooltip")}
             onConfirm={onDelete}
           />
         </div>
@@ -1022,14 +1011,12 @@ function NotesField({
 }
 
 function DeleteButton({
-  deleteLabel,
-  confirmLabel,
   ariaLabel,
+  confirmTooltip,
   onConfirm,
 }: {
-  deleteLabel: string;
-  confirmLabel: string;
   ariaLabel: string;
+  confirmTooltip: string;
   onConfirm: () => void;
 }) {
   const [confirming, setConfirming] = useState(false);
@@ -1059,20 +1046,24 @@ function DeleteButton({
   };
 
   return (
-    <Button
-      type="button"
-      variant="outline"
-      size="sm"
-      onClick={handleClick}
-      aria-label={ariaLabel}
-      className={
-        confirming
-          ? "border-coral text-coral hover:text-coral hover:border-coral"
-          : ""
-      }
-    >
-      {confirming ? confirmLabel : deleteLabel}
-    </Button>
+    <div className="inline-flex items-center gap-2">
+      {confirming && (
+        <span className="text-xs text-coral">{confirmTooltip}</span>
+      )}
+      <button
+        type="button"
+        onClick={handleClick}
+        aria-label={ariaLabel}
+        className={cn(
+          "inline-flex items-center justify-center rounded-md transition-colors bg-transparent cursor-pointer",
+          confirming
+            ? "text-coral border border-coral p-1"
+            : "text-muted hover:text-coral border-0 p-1",
+        )}
+      >
+        <Trash2 size={16} />
+      </button>
+    </div>
   );
 }
 
@@ -1161,6 +1152,12 @@ function MobileRow({
                 "w-px flex-1 min-h-[24px] my-1",
                 connectorClassV(state, nextState),
               )}
+            />
+          )}
+          {isLast && (
+            <span
+              aria-hidden
+              className="w-px flex-1 min-h-[24px] my-1 bg-border"
             />
           )}
         </div>
