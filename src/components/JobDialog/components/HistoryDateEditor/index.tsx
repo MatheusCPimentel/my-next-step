@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { format, isAfter } from "date-fns";
 import { Pencil } from "lucide-react";
 import {
@@ -12,7 +12,7 @@ import { useT } from "@/i18n/hooks";
 type HistoryDateEditorProps = {
   date: string;
   onChange: (iso: string) => void;
-  triggerLabel?: string;
+  children?: ReactNode;
   disableFutureDates?: boolean;
 };
 
@@ -67,15 +67,14 @@ function useIsDesktop(): boolean {
 export function HistoryDateEditor({
   date,
   onChange,
-  triggerLabel,
+  children,
   disableFutureDates = false,
 }: HistoryDateEditorProps) {
   const { t } = useT();
   const [popoverOpen, setPopoverOpen] = useState(false);
   const isDesktop = useIsDesktop();
   const inputRef = useRef<HTMLInputElement | null>(null);
-  const textTriggerClass =
-    "text-xs text-purple-soft hover:text-purple-mid transition-colors bg-transparent border-0 p-0 cursor-pointer";
+  const ariaLabel = t("jobDialog.historyDate.editAria");
 
   const handlePick = (day: Date | undefined) => {
     if (day) {
@@ -102,25 +101,26 @@ export function HistoryDateEditor({
   };
 
   const formatted = format(new Date(date), "MMM d, yyyy");
+  const hasCustomTrigger = children !== undefined;
 
   if (isDesktop) {
     return (
       <span className="inline-flex items-center gap-2 text-sm text-muted">
-        {!triggerLabel && <span>{formatted}</span>}
+        {!hasCustomTrigger && <span>{formatted}</span>}
         <Popover open={popoverOpen} onOpenChange={setPopoverOpen}>
           <PopoverTrigger asChild>
-            {triggerLabel ? (
+            {hasCustomTrigger ? (
               <button
                 type="button"
-                aria-label={t("jobDialog.historyDate.editAria")}
-                className={textTriggerClass}
+                aria-label={ariaLabel}
+                className="bg-transparent border-0 p-0 cursor-pointer text-left"
               >
-                {triggerLabel}
+                {children}
               </button>
             ) : (
               <button
                 type="button"
-                aria-label={t("jobDialog.historyDate.editAria")}
+                aria-label={ariaLabel}
                 className="text-muted hover:text-primary transition-colors inline-flex items-center"
               >
                 <Pencil size={12} />
@@ -144,20 +144,20 @@ export function HistoryDateEditor({
 
   return (
     <span className="inline-flex items-center gap-2 text-sm text-muted">
-      {!triggerLabel && <span>{formatted}</span>}
-      {triggerLabel ? (
+      {!hasCustomTrigger && <span>{formatted}</span>}
+      {hasCustomTrigger ? (
         <button
           type="button"
-          aria-label={t("jobDialog.historyDate.editAria")}
+          aria-label={ariaLabel}
           onClick={openNativePicker}
-          className={textTriggerClass}
+          className="bg-transparent border-0 p-0 cursor-pointer text-left"
         >
-          {triggerLabel}
+          {children}
         </button>
       ) : (
         <button
           type="button"
-          aria-label={t("jobDialog.historyDate.editAria")}
+          aria-label={ariaLabel}
           onClick={openNativePicker}
           className="text-muted hover:text-primary transition-colors inline-flex items-center"
         >

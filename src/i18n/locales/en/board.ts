@@ -122,7 +122,6 @@ export default {
     environment: "Environment",
     environmentAssessment: "Environment assessment",
     skills: "Skills",
-    editDate: "Edit date",
     pipeline: {
       pipeline: "Pipeline",
       markComplete: "Mark complete",
@@ -154,10 +153,8 @@ export default {
       editNameAria: "Edit stage name",
       deleteAction: "Delete",
       deleteConfirm: "Click again to confirm",
-      completedOn: "Completed on {{date}}",
-      startedOn: "Started on {{date}}",
-      scheduledFor: "Scheduled for {{date}}",
-      setDate: "Set date",
+      completedOnLabel: "Completed on",
+      startedOnLabel: "Started on",
       noDateSet: "No date set",
       addNotes: "Add notes for this stage",
       processInsights: {

@@ -760,20 +760,22 @@ function StageDateRow({
 }) {
   if (state === "upcoming") return null;
 
+  const inlineEditableClass =
+    "border-b border-dashed border-muted text-muted hover:text-primary transition-colors";
+
   if (state === "passed" && stage.completedAt) {
     return (
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
-        <span className="flex-shrink-0">
-          {t("board:jobView.pipeline.completedOn", {
-            date: format(new Date(stage.completedAt), "MMM d, yyyy"),
-          })}
-        </span>
+      <div className="text-sm text-muted">
+        {t("board:jobView.pipeline.completedOnLabel")}{" "}
         <HistoryDateEditor
           date={stage.completedAt}
           onChange={onEditCompletedAt}
-          triggerLabel={t("board:jobView.editDate")}
           disableFutureDates
-        />
+        >
+          <span className={inlineEditableClass}>
+            {format(new Date(stage.completedAt), "MMM d, yyyy")}
+          </span>
+        </HistoryDateEditor>
       </div>
     );
   }
@@ -781,30 +783,29 @@ function StageDateRow({
   if (state === "current") {
     if (stage.startedAt) {
       return (
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
-          <span className="flex-shrink-0">
-            {t("board:jobView.pipeline.startedOn", {
-              date: format(new Date(stage.startedAt), "MMM d, yyyy"),
-            })}
-          </span>
+        <div className="text-sm text-muted">
+          {t("board:jobView.pipeline.startedOnLabel")}{" "}
           <HistoryDateEditor
             date={stage.startedAt}
             onChange={onEditStartedAt}
-            triggerLabel={t("board:jobView.editDate")}
-          />
+          >
+            <span className={inlineEditableClass}>
+              {format(new Date(stage.startedAt), "MMM d, yyyy")}
+            </span>
+          </HistoryDateEditor>
         </div>
       );
     }
     return (
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-        <span className="italic text-muted flex-shrink-0">
-          {t("board:jobView.pipeline.noDateSet")}
-        </span>
+      <div className="text-sm">
         <HistoryDateEditor
           date={new Date().toISOString()}
           onChange={onEditStartedAt}
-          triggerLabel={t("board:jobView.pipeline.setDate")}
-        />
+        >
+          <span className={cn(inlineEditableClass, "italic")}>
+            {t("board:jobView.pipeline.noDateSet")}
+          </span>
+        </HistoryDateEditor>
       </div>
     );
   }

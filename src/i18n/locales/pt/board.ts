@@ -122,7 +122,6 @@ export default {
     environment: "Ambiente",
     environmentAssessment: "Avaliação do ambiente",
     skills: "Habilidades",
-    editDate: "Editar data",
     pipeline: {
       pipeline: "Pipeline",
       markComplete: "Marcar como concluído",
@@ -154,10 +153,8 @@ export default {
       editNameAria: "Editar nome da etapa",
       deleteAction: "Excluir",
       deleteConfirm: "Clique novamente para confirmar",
-      completedOn: "Concluída em {{date}}",
-      startedOn: "Iniciada em {{date}}",
-      scheduledFor: "Agendada para {{date}}",
-      setDate: "Definir data",
+      completedOnLabel: "Concluída em",
+      startedOnLabel: "Iniciada em",
       noDateSet: "Sem data definida",
       addNotes: "Adicione anotações para esta etapa",
       processInsights: {

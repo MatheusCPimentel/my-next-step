@@ -514,7 +514,7 @@ describe("PipelineEditor", () => {
       ).toBeGreaterThan(0);
     });
 
-    it("renders a Set date trigger for a current stage with no startedAt", () => {
+    it("renders a clickable No date set trigger for a current stage with no startedAt", () => {
       const pipeline: PipelineStage[] = [
         makeStage({ id: "a", name: "Tech screen" }),
       ];
@@ -526,7 +526,10 @@ describe("PipelineEditor", () => {
         />,
       );
 
-      expect(screen.getAllByText(/^set date$/i).length).toBeGreaterThan(0);
+      expect(screen.getAllByText(/^no date set$/i).length).toBeGreaterThan(0);
+      expect(
+        screen.getAllByRole("button", { name: /^edit date$/i }).length,
+      ).toBeGreaterThan(0);
     });
 
     describe("date wiring per state (mobile/native input path)", () => {
