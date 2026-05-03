@@ -47,6 +47,9 @@ export default {
     removeAria: "Remove {{name}}",
     addSkillPlaceholder: "Add a skill",
   },
+  datePicker: {
+    openAria: "Open date picker",
+  },
   jobDialog: {
     title: {
       create: "Create job",

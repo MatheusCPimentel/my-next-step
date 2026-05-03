@@ -47,6 +47,9 @@ export default {
     removeAria: "Remover {{name}}",
     addSkillPlaceholder: "Adicionar uma habilidade",
   },
+  datePicker: {
+    openAria: "Abrir seletor de data",
+  },
   jobDialog: {
     title: {
       create: "Criar vaga",
