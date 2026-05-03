@@ -823,21 +823,21 @@ describe("JobDialog", () => {
           el.getAttribute("placeholder") === "Why is this a match?",
       );
       expect(hasMatchPlaceholder).toBe(false);
-      expect(screen.queryByText(/^ai verdict$/i)).not.toBeInTheDocument();
+      expect(screen.queryByText(/^match verdict$/i)).not.toBeInTheDocument();
     });
 
-    it("renders the verdict as a read-only AIVerdictCard in edit mode when the job has a matchVerdict", async () => {
+    it("renders the verdict as a non-editable display in edit mode when the job has a matchVerdict", async () => {
       const user = userEvent.setup();
       render(<Harness mode="view" job={makeJob()} />);
 
       await openEdit(user);
 
       expect(screen.getByPlaceholderText("Job title")).toBeInTheDocument();
+      expect(screen.getByText(/^match verdict$/i)).toBeInTheDocument();
       expect(screen.getByText("Strong match")).toBeInTheDocument();
       expect(
         screen.queryByDisplayValue("Strong match"),
       ).not.toBeInTheDocument();
-      expect(screen.getByText(/^ai verdict$/i)).toBeInTheDocument();
     });
 
     it("does not render any matchVerdict UI in edit mode when the job has no matchVerdict", async () => {
@@ -848,7 +848,7 @@ describe("JobDialog", () => {
 
       await openEdit(user);
 
-      expect(screen.queryByText(/^ai verdict$/i)).not.toBeInTheDocument();
+      expect(screen.queryByText(/^match verdict$/i)).not.toBeInTheDocument();
       expect(
         screen.queryByPlaceholderText("Why is this a match?"),
       ).not.toBeInTheDocument();
