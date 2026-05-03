@@ -217,17 +217,16 @@ export function DiscardDialog({
             </DialogHeader>
 
             {step === "prompt" ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-2 items-stretch">
+              <div className="flex flex-col gap-2.5 mt-2">
                 <button
                   type="button"
                   onClick={handlePromptDiscard}
-                  className="flex items-start gap-3 rounded-lg border border-border bg-overlay hover:bg-overlay/80 p-4 text-left transition-colors h-full"
+                  className="flex items-center gap-3.5 rounded-md border border-border hover:border-border-hover bg-transparent px-4 py-3.5 text-left transition-colors cursor-pointer"
                 >
-                  <XCircle
-                    size={18}
-                    className="text-muted shrink-0 mt-0.5"
-                  />
-                  <span className="flex flex-col gap-1">
+                  <span className="w-8 h-8 rounded-full bg-overlay flex items-center justify-center shrink-0">
+                    <XCircle size={16} className="text-muted" />
+                  </span>
+                  <span className="flex flex-col gap-0.5 min-w-0">
                     <span className="text-sm font-medium text-primary">
                       {t("board:discardDialog.discardOption.title")}
                     </span>
@@ -239,13 +238,12 @@ export function DiscardDialog({
                 <button
                   type="button"
                   onClick={handlePromptMarkAsRejected}
-                  className="flex items-start gap-3 rounded-lg border border-border bg-overlay hover:bg-overlay/80 p-4 text-left transition-colors h-full"
+                  className="flex items-center gap-3.5 rounded-md border border-amber/30 hover:border-amber/50 bg-transparent px-4 py-3.5 text-left transition-colors cursor-pointer"
                 >
-                  <AlertCircle
-                    size={18}
-                    className="text-amber shrink-0 mt-0.5"
-                  />
-                  <span className="flex flex-col gap-1">
+                  <span className="w-8 h-8 rounded-full bg-amber/10 flex items-center justify-center shrink-0">
+                    <AlertCircle size={16} className="text-amber" />
+                  </span>
+                  <span className="flex flex-col gap-0.5 min-w-0">
                     <span className="text-sm font-medium text-primary">
                       {t("board:discardDialog.rejectedOption.title")}
                     </span>

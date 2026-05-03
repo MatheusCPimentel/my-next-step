@@ -61,16 +61,14 @@ export default {
   },
   discardDialog: {
     chooseTitle: "Remove {{company}}?",
-    chooseDescription:
-      "Choose how to record this so we can support you appropriately.",
+    chooseDescription: "How would you like to record this?",
     discardOption: {
       title: "Discard",
-      description: "Remove from the Board without LevelUp follow-up.",
+      description: "Remove without follow-up",
     },
     rejectedOption: {
-      title: "Rejected",
-      description:
-        "Capture interview questions you struggled with so LevelUp can help you prepare.",
+      title: "Mark as rejected",
+      description: "Save questions to LevelUp",
     },
     stageTitle: "Which stage were you rejected at?",
     stageDescription: "Pick the stage where the rejection happened.",

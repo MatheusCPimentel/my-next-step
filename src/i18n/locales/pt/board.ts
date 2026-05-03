@@ -61,16 +61,14 @@ export default {
   },
   discardDialog: {
     chooseTitle: "Remover {{company}}?",
-    chooseDescription:
-      "Escolha como registrar isso para que possamos te ajudar do jeito certo.",
+    chooseDescription: "Como você quer registrar isso?",
     discardOption: {
       title: "Descartar",
-      description: "Remover do Board sem acompanhamento do LevelUp.",
+      description: "Remover sem acompanhamento",
     },
     rejectedOption: {
-      title: "Rejeitada",
-      description:
-        "Capture as perguntas que te pegaram para que o LevelUp possa te ajudar a se preparar.",
+      title: "Marcar como rejeitada",
+      description: "Salvar perguntas no LevelUp",
     },
     stageTitle: "Em qual etapa você foi rejeitado?",
     stageDescription: "Selecione a etapa em que aconteceu a rejeição.",

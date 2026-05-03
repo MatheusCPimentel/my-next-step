@@ -96,10 +96,10 @@ describe("DiscardDialog", () => {
 
       expect(screen.getByText(/remove acme\?/i)).toBeInTheDocument();
       expect(
-        screen.getByRole("button", { name: /^discardremove from the board/i }),
+        screen.getByRole("button", { name: /^discardremove without follow-up/i }),
       ).toBeInTheDocument();
       expect(
-        screen.getByRole("button", { name: /^rejectedcapture interview questions/i }),
+        screen.getByRole("button", { name: /^mark as rejectedsave questions to levelup/i }),
       ).toBeInTheDocument();
     });
 
@@ -108,7 +108,7 @@ describe("DiscardDialog", () => {
       const onConfirm = vi.fn();
       render(<Harness onConfirm={onConfirm} />);
 
-      await user.click(screen.getByRole("button", { name: /^discardremove from the board/i }));
+      await user.click(screen.getByRole("button", { name: /^discardremove without follow-up/i }));
 
       expect(onConfirm).toHaveBeenCalledTimes(1);
       expect(onConfirm).toHaveBeenCalledWith({ kind: "removed" });
@@ -119,7 +119,7 @@ describe("DiscardDialog", () => {
       render(<Harness />);
 
       await user.click(
-        screen.getByRole("button", { name: /^rejectedcapture interview questions/i }),
+        screen.getByRole("button", { name: /^mark as rejectedsave questions to levelup/i }),
       );
 
       expect(
@@ -142,7 +142,7 @@ describe("DiscardDialog", () => {
       );
 
       await user.click(
-        screen.getByRole("button", { name: /^rejectedcapture interview questions/i }),
+        screen.getByRole("button", { name: /^mark as rejectedsave questions to levelup/i }),
       );
 
       expect(
@@ -169,7 +169,7 @@ describe("DiscardDialog", () => {
       );
 
       await user.click(
-        screen.getByRole("button", { name: /^rejectedcapture interview questions/i }),
+        screen.getByRole("button", { name: /^mark as rejectedsave questions to levelup/i }),
       );
       await user.click(screen.getByRole("button", { name: /tech interview/i }));
       await user.click(screen.getByRole("button", { name: /^continue$/i }));
@@ -199,7 +199,7 @@ describe("DiscardDialog", () => {
       );
 
       await user.click(
-        screen.getByRole("button", { name: /^rejectedcapture interview questions/i }),
+        screen.getByRole("button", { name: /^mark as rejectedsave questions to levelup/i }),
       );
       await user.click(screen.getByRole("button", { name: /tech interview/i }));
       await user.click(screen.getByRole("button", { name: /^continue$/i }));
@@ -250,7 +250,7 @@ describe("DiscardDialog", () => {
       );
 
       await user.click(
-        screen.getByRole("button", { name: /^rejectedcapture interview questions/i }),
+        screen.getByRole("button", { name: /^mark as rejectedsave questions to levelup/i }),
       );
 
       expect(
@@ -279,7 +279,7 @@ describe("DiscardDialog", () => {
       render(<Harness onConfirm={onConfirm} />);
 
       await user.click(
-        screen.getByRole("button", { name: /^rejectedcapture interview questions/i }),
+        screen.getByRole("button", { name: /^mark as rejectedsave questions to levelup/i }),
       );
       await user.click(screen.getByRole("button", { name: /^continue$/i }));
       await user.click(screen.getByRole("button", { name: /add question/i }));
@@ -302,7 +302,7 @@ describe("DiscardDialog", () => {
       render(<Harness onConfirm={onConfirm} />);
 
       await user.click(
-        screen.getByRole("button", { name: /^rejectedcapture interview questions/i }),
+        screen.getByRole("button", { name: /^mark as rejectedsave questions to levelup/i }),
       );
       await user.click(screen.getByRole("button", { name: /^continue$/i }));
       await user.click(screen.getByRole("button", { name: /add question/i }));
@@ -328,7 +328,7 @@ describe("DiscardDialog", () => {
       render(<Harness />);
 
       await user.click(
-        screen.getByRole("button", { name: /^rejectedcapture interview questions/i }),
+        screen.getByRole("button", { name: /^mark as rejectedsave questions to levelup/i }),
       );
       await user.click(screen.getByRole("button", { name: /^continue$/i }));
 
@@ -384,7 +384,7 @@ describe("DiscardDialog", () => {
       render(<Wrapper />);
 
       await user.click(
-        screen.getByRole("button", { name: /^rejectedcapture interview questions/i }),
+        screen.getByRole("button", { name: /^mark as rejectedsave questions to levelup/i }),
       );
       expect(
         screen.getByText(/which stage were you rejected at/i),
@@ -415,7 +415,7 @@ describe("DiscardDialog", () => {
       render(<Harness />);
 
       await user.click(
-        screen.getByRole("button", { name: /^rejectedcapture interview questions/i }),
+        screen.getByRole("button", { name: /^mark as rejectedsave questions to levelup/i }),
       );
       await user.click(screen.getByRole("button", { name: /^continue$/i }));
       await user.click(screen.getByRole("button", { name: /add question/i }));
@@ -430,7 +430,7 @@ describe("DiscardDialog", () => {
       render(<Harness onConfirm={onConfirm} />);
 
       await user.click(
-        screen.getByRole("button", { name: /^rejectedcapture interview questions/i }),
+        screen.getByRole("button", { name: /^mark as rejectedsave questions to levelup/i }),
       );
       await user.click(screen.getByRole("button", { name: /^continue$/i }));
       await user.click(screen.getByRole("button", { name: /add question/i }));
