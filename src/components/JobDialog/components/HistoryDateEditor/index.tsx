@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { format, isAfter } from "date-fns";
-import { Pencil } from "lucide-react";
+import { Pencil, X } from "lucide-react";
 import {
   Popover,
   PopoverContent,
@@ -165,20 +165,48 @@ function DesktopPopoverContent({
     ? new Date(`${draftYmd}T12:00:00.000Z`)
     : undefined;
 
+  const calendar = (
+    <Calendar
+      mode="single"
+      selected={selectedDate}
+      onSelect={handlePick}
+      disabled={(d) => disableFutureDates && isAfter(d, new Date())}
+    />
+  );
+
+  const footer = (
+    <div className="flex justify-end gap-2">
+      <Button variant="ghost" size="sm" onClick={onCancel}>
+        {t("buttons.cancel")}
+      </Button>
+      <Button size="sm" onClick={handleSave} disabled={!draftYmd}>
+        {t("buttons.save")}
+      </Button>
+    </div>
+  );
+
+  if (!withTime) {
+    return (
+      <div className="flex flex-col gap-3 p-3">
+        {calendar}
+        {footer}
+      </div>
+    );
+  }
+
+  const numberInputClass =
+    "w-9 h-8 text-center text-[13px] rounded-md border border-border bg-transparent text-primary focus:outline-none focus:border-border-hover [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none";
+
   return (
-    <>
-      <Calendar
-        mode="single"
-        selected={selectedDate}
-        onSelect={handlePick}
-        disabled={(d) => disableFutureDates && isAfter(d, new Date())}
-      />
-      {withTime && (
-        <div className="border-t border-border p-3 flex flex-col gap-2">
-          <div className="text-[11px] uppercase tracking-wide font-bold text-muted">
+    <div className="flex flex-row gap-4 p-3">
+      {calendar}
+      <div className="w-px self-stretch bg-border" />
+      <div className="flex flex-col justify-between min-w-[140px]">
+        <div className="flex flex-col gap-2">
+          <span className="text-[11px] uppercase tracking-wide font-bold text-muted">
             {t("jobDialog.historyDate.timeLabel")}
-          </div>
-          <div className="flex items-center gap-2">
+          </span>
+          <div className="flex items-center gap-1.5">
             <input
               type="number"
               min={0}
@@ -187,7 +215,7 @@ function DesktopPopoverContent({
               onChange={(e) => setHourStr(e.target.value)}
               onBlur={clampHour}
               aria-label={t("jobDialog.historyDate.hoursAria")}
-              className="w-[50px] h-8 text-center text-sm rounded border border-border bg-overlay text-primary outline-none focus-visible:border-purple"
+              className={numberInputClass}
             />
             <span className="text-muted">:</span>
             <input
@@ -198,27 +226,24 @@ function DesktopPopoverContent({
               onChange={(e) => setMinuteStr(e.target.value)}
               onBlur={clampMinute}
               aria-label={t("jobDialog.historyDate.minutesAria")}
-              className="w-[50px] h-8 text-center text-sm rounded border border-border bg-overlay text-primary outline-none focus-visible:border-purple"
+              className={numberInputClass}
             />
             <button
               type="button"
               onClick={clearTime}
-              className="ml-auto text-xs text-muted hover:text-primary transition-colors"
+              aria-label={t("jobDialog.historyDate.clearTime")}
+              className="p-1 bg-transparent border-0 cursor-pointer text-muted hover:text-primary transition-colors"
             >
-              {t("jobDialog.historyDate.clearTime")}
+              <X size={12} />
             </button>
           </div>
+          <span className="text-[11px] text-muted italic">
+            {t("jobDialog.historyDate.localTimeHelper")}
+          </span>
         </div>
-      )}
-      <div className="border-t border-border p-3 flex justify-end gap-2">
-        <Button variant="ghost" size="sm" onClick={onCancel}>
-          {t("buttons.cancel")}
-        </Button>
-        <Button size="sm" onClick={handleSave} disabled={!draftYmd}>
-          {t("buttons.save")}
-        </Button>
+        {footer}
       </div>
-    </>
+    </div>
   );
 }
 

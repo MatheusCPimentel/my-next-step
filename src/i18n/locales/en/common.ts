@@ -97,6 +97,7 @@ export default {
       clearTime: "Clear time",
       hoursAria: "Hours",
       minutesAria: "Minutes",
+      localTimeHelper: "Your local time",
     },
   },
 } as const;

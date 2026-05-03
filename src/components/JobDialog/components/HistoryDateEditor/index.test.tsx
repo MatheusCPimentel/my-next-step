@@ -367,6 +367,29 @@ describe("HistoryDateEditor", () => {
         expect(
           screen.getByRole("button", { name: /clear time/i }),
         ).toBeInTheDocument();
+        expect(screen.getByText("Your local time")).toBeInTheDocument();
+      });
+
+      it("does not render the time column when withTime is omitted", async () => {
+        const user = userEvent.setup();
+        render(
+          <HistoryDateEditor
+            date="2026-04-15T12:00:00.000Z"
+            onChange={() => {}}
+          />,
+        );
+
+        await user.click(screen.getByRole("button", { name: /edit date/i }));
+        await screen.findByRole("grid");
+
+        expect(
+          screen.queryByRole("spinbutton", { name: /hours/i }),
+        ).not.toBeInTheDocument();
+        expect(
+          screen.queryByRole("spinbutton", { name: /minutes/i }),
+        ).not.toBeInTheDocument();
+        expect(screen.queryByText("Time (optional)")).not.toBeInTheDocument();
+        expect(screen.queryByText("Your local time")).not.toBeInTheDocument();
       });
 
       it("pre-fills inputs from a date with explicit time", async () => {
