@@ -154,6 +154,7 @@ export default {
       completedOnLabel: "Completed on",
       startedOnLabel: "Started on",
       scheduledForLabel: "Scheduled for",
+      dateTimeAtSeparator: "at",
       noDateSet: "No date set",
       addNotes: "Add notes for this stage",
       processInsights: {

@@ -39,6 +39,7 @@ import { Button } from "@/components/ui/button";
 import { HistoryDateEditor } from "@/components/JobDialog/components/HistoryDateEditor";
 import { useT } from "@/i18n/hooks";
 import { cn, genId } from "@/lib/utils";
+import { hasExplicitTime } from "@/lib/timezone";
 import type { PipelineStage } from "@/pages/Board/types";
 
 interface PipelineEditorProps {
@@ -810,13 +811,22 @@ function StageDateRow({
       const labelKey = isFuture
         ? "board:jobView.pipeline.scheduledForLabel"
         : "board:jobView.pipeline.startedOnLabel";
+      const showTime = hasExplicitTime(stage.startedAt);
+      const formattedDate = format(startedDate, "MMM d, yyyy");
+      const formattedTime = showTime ? format(startedDate, "HH:mm") : null;
       return (
-        <HistoryDateEditor date={stage.startedAt} onChange={onEditStartedAt}>
+        <HistoryDateEditor
+          date={stage.startedAt}
+          onChange={onEditStartedAt}
+          withTime
+        >
           <span className={rowInnerClass}>
             <Calendar size={14} className="flex-shrink-0" />
             <span>{t(labelKey)}</span>
             <span className={dateClass}>
-              {format(startedDate, "MMM d, yyyy")}
+              {showTime
+                ? `${formattedDate} ${t("board:jobView.pipeline.dateTimeAtSeparator")} ${formattedTime}`
+                : formattedDate}
             </span>
           </span>
         </HistoryDateEditor>
@@ -826,6 +836,7 @@ function StageDateRow({
       <HistoryDateEditor
         date={new Date().toISOString()}
         onChange={onEditStartedAt}
+        withTime
       >
         <span className={rowInnerClass}>
           <Calendar size={14} className="flex-shrink-0" />

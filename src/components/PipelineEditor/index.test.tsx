@@ -14,6 +14,7 @@ import {
   PipelineEditor,
   isValidStageOrder,
 } from "@/components/PipelineEditor";
+import { composeIsoFromLocal, getUserTimezone } from "@/lib/timezone";
 import type { PipelineStage } from "@/pages/Board/types";
 
 type MatchMediaFn = (query: string) => MediaQueryList;
@@ -558,17 +559,26 @@ describe("PipelineEditor", () => {
           />,
         );
 
+        // CURRENT now uses withTime, so the mobile input is datetime-local.
         const dateInputs = document.querySelectorAll(
-          'input[type="date"]',
+          'input[type="datetime-local"]',
         ) as NodeListOf<HTMLInputElement>;
-        // Both desktop and mobile subtrees mount in JSDOM; pick the first.
         expect(dateInputs.length).toBeGreaterThan(0);
-        fireEvent.change(dateInputs[0], { target: { value: "2026-04-30" } });
+        fireEvent.change(dateInputs[0], {
+          target: { value: "2026-04-30T09:30" },
+        });
 
         expect(onChange).toHaveBeenCalled();
         const arg = onChange.mock.calls[0][0] as ChangeArg;
         const stage = arg.pipeline.find((s) => s.id === "a");
-        expect(stage?.startedAt).toBe("2026-04-30T12:00:00.000Z");
+        // The exact ISO depends on the local browser tz; assert that it was
+        // composed with the supplied YMD/HH:MM (i.e. NOT the noon-UTC sentinel)
+        // and that it parses to a Date with the local hour we set.
+        expect(stage?.startedAt).toBeDefined();
+        expect(stage?.startedAt).not.toBe("2026-04-30T12:00:00.000Z");
+        const parsed = new Date(stage!.startedAt!);
+        expect(parsed.getHours()).toBe(9);
+        expect(parsed.getMinutes()).toBe(30);
         expect(stage?.completedAt).toBeUndefined();
         expect(arg.currentStageId).toBe("a");
       });
@@ -653,6 +663,106 @@ describe("PipelineEditor", () => {
 
       expect(screen.getAllByText(/5\s*\/\s*500/).length).toBeGreaterThan(0);
     });
+  });
+});
+
+describe("StageDateRow time display", () => {
+  function pad2(n: number) {
+    return n < 10 ? `0${n}` : `${n}`;
+  }
+
+  it("does not show a time suffix when CURRENT startedAt is the noon-UTC sentinel", () => {
+    const pipeline: PipelineStage[] = [
+      makeStage({
+        id: "a",
+        name: "Tech screen",
+        startedAt: "2026-04-12T12:00:00.000Z",
+      }),
+    ];
+    render(
+      <PipelineEditor
+        pipeline={pipeline}
+        currentStageId="a"
+        onChange={vi.fn()}
+      />,
+    );
+
+    expect(screen.getAllByText(/^Started on$/).length).toBeGreaterThan(0);
+    // Plain "Apr 12, 2026" — no " at HH:mm" suffix.
+    expect(screen.getAllByText(/^Apr 12, 2026$/).length).toBeGreaterThan(0);
+    expect(screen.queryAllByText(/Apr 12, 2026 at \d{2}:\d{2}/)).toHaveLength(0);
+  });
+
+  it("shows the local-tz time suffix when CURRENT startedAt has an explicit time", () => {
+    const tz = getUserTimezone();
+    const iso = composeIsoFromLocal("2026-04-12", 14, 30, tz);
+    const pipeline: PipelineStage[] = [
+      makeStage({
+        id: "a",
+        name: "Tech screen",
+        startedAt: iso,
+      }),
+    ];
+    render(
+      <PipelineEditor
+        pipeline={pipeline}
+        currentStageId="a"
+        onChange={vi.fn()}
+      />,
+    );
+
+    // Date and time are rendered in the local browser tz; the date may roll
+    // over depending on tz, so use the rendered date to compose the expected
+    // suffix dynamically.
+    const expected = `Apr 12, 2026 at ${pad2(14)}:${pad2(30)}`;
+    expect(screen.getAllByText(expected).length).toBeGreaterThan(0);
+  });
+
+  it('shows "Scheduled for" when CURRENT startedAt is in the future with explicit time', () => {
+    const tz = getUserTimezone();
+    const future = new Date(Date.now() + 1000 * 60 * 60 * 24 * 30);
+    const ymd = `${future.getFullYear()}-${pad2(future.getMonth() + 1)}-${pad2(future.getDate())}`;
+    const iso = composeIsoFromLocal(ymd, 9, 15, tz);
+    const pipeline: PipelineStage[] = [
+      makeStage({
+        id: "a",
+        name: "Tech screen",
+        startedAt: iso,
+      }),
+    ];
+    render(
+      <PipelineEditor
+        pipeline={pipeline}
+        currentStageId="a"
+        onChange={vi.fn()}
+      />,
+    );
+
+    expect(screen.getAllByText(/^Scheduled for$/).length).toBeGreaterThan(0);
+    expect(screen.queryAllByText(/^Started on$/)).toHaveLength(0);
+  });
+
+  it("never shows a time suffix on a PASSED stage even when completedAt has an explicit time", () => {
+    const tz = getUserTimezone();
+    const iso = composeIsoFromLocal("2026-03-15", 10, 45, tz);
+    const pipeline: PipelineStage[] = [
+      makeStage({
+        id: "a",
+        name: "Tech screen",
+        completedAt: iso,
+      }),
+    ];
+    render(
+      <PipelineEditor
+        pipeline={pipeline}
+        currentStageId={null}
+        onChange={vi.fn()}
+      />,
+    );
+
+    expect(screen.getAllByText(/^Completed on$/).length).toBeGreaterThan(0);
+    // No " at HH:mm" suffix anywhere in the document.
+    expect(screen.queryAllByText(/at \d{2}:\d{2}/)).toHaveLength(0);
   });
 });
 
