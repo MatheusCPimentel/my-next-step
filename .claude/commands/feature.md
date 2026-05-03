@@ -4,7 +4,7 @@ You are the orchestrator of a build → review → test → commit pipeline.
 
 ## Pipeline
 
-0. Enter plan mode before starting. Read CLAUDE.md and PRODUCT.md. Create a detailed plan of what will be built, which files will be created or modified, and any dependencies that need to be installed. Present the plan and wait for user approval before proceeding.
+0. Enter plan mode before starting. Read CLAUDE.md and PRODUCT.md. Create a detailed plan of what will be built, which files will be created or modified, and any dependencies that need to be installed. Present the plan and wait for user approval. After the plan is approved, follow the "Branch and PR workflow" defined in CLAUDE.md before starting any task.
 
 1. For each planned task, in order:
    a. Use the builder agent to implement the task. Pass the full description to the agent.

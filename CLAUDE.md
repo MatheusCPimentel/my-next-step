@@ -47,7 +47,7 @@ Sidebar/LanguageSwitcher/ is the footer dropdown that lets the user pick `en | p
 
 Pages live in src/pages/<PageName>/index.tsx. Sub-components used only by that page nest under src/pages/<PageName>/components/<ComponentName>/index.tsx, with a co-located index.test.tsx when it exists. Shared page data/types stay at the page root (e.g. types.ts, mockData.ts).
 
-Helpers shared across multiple sub-components of a single page (but not generic enough to live in src/components/) go under src/pages/<PageName>/components/_shared/<HelperName>/index.tsx (or a flat .ts file when there's no JSX). Don't promote these to src/components/ unless another page needs them.
+Helpers shared across multiple sub-components of a single page (but not generic enough to live in src/components/) go under src/pages/<PageName>/components/\_shared/<HelperName>/index.tsx (or a flat .ts file when there's no JSX). Don't promote these to src/components/ unless another page needs them.
 
 Current Dashboard layout:
 src/pages/Dashboard/
@@ -81,14 +81,14 @@ SuggestionsCard/{index.tsx, index.test.tsx}
 TopSkillsCard/{index.tsx, index.test.tsx}
 UploadZone/index.tsx
 WeaknessesCard/{index.tsx, index.test.tsx}
-_shared/
+\_shared/
 BulletList/index.tsx
 SectionCard/index.tsx (renders a motion.section; cards pass an optional `delay` and skip their own motion wrapper)
 index.tsx
 index.test.tsx
 mockData.ts
 
-The analysis screen renders two sibling layouts fed by the same mock data: a mobile-only (flex md:hidden flex-col) stack and a desktop-only (hidden md:grid grid-cols-2) grid. Tailwind responsive `hidden`/`md:hidden` is CSS-only — both subtrees mount in JSDOM, so page-level tests use getAllBy* with toHaveLength(2) for content shared across both.
+The analysis screen renders two sibling layouts fed by the same mock data: a mobile-only (flex md:hidden flex-col) stack and a desktop-only (hidden md:grid grid-cols-2) grid. Tailwind responsive `hidden`/`md:hidden` is CSS-only — both subtrees mount in JSDOM, so page-level tests use getAllBy\* with toHaveLength(2) for content shared across both.
 
 Current JobMatch layout:
 src/pages/JobMatch/
@@ -113,7 +113,7 @@ CategoryCard/index.tsx
 ColorPicker/index.tsx
 StatCard/index.tsx
 WeakPointItem/index.tsx
-_shared/
+\_shared/
 colorMap.ts (COLOR_DOT map — consumed by CategoryCard and Dashboard's LevelUp summary)
 index.tsx
 index.test.tsx
@@ -156,6 +156,7 @@ Edit mode is opened from a MoreVertical (⋮) DropdownMenu on the view header �
 Stage state is derived: `passed` (has `completedAt`), `current` (id matches `currentStageId`), `upcoming` (otherwise). Drag-to-reorder uses dnd-kit's `horizontalListSortingStrategy` with a `PointerSensor` (4px distance) and `TouchSensor` (250ms delay, 5px tolerance). Reorders are validated through the exported `isValidStageOrder(pipeline, currentStageId)` helper, which enforces `passed* current? upcoming*` — invalid drops are aborted and dnd-kit snaps back.
 
 Detail panel (per state):
+
 - **CURRENT**: status badge + Mark complete (text on desktop, Check icon on mobile next to trash); editable name with pencil; date row with Calendar icon — "Started on" or "Scheduled for" (auto-detected from `startedAt > now`), or italic "No date set" when unset. The displayed date IS the click target (dashed underline) — there is no separate "Edit date" link. Future dates are allowed on CURRENT.
 - **PASSED**: status badge + (on the most recent passed stage only) Reopen action (text on desktop, RotateCcw icon on mobile) + trash icon; "Completed on" date row with `disableFutureDates` on the picker.
 - **UPCOMING**: status badge + trash icon; no date row.
@@ -216,6 +217,44 @@ Route Page Status
 /resume Resume Analyzer in progress
 /job-match Job Match in progress
 /levelup LevelUp in progress
+
+## Branch and PR workflow
+
+Before any task that produces commits, the orchestrator MUST follow this flow:
+
+1. After planning is approved (or in the case of investigate, after the user opts to apply the fix), ask the user:
+   "Open a PR for this work? If yes, what should the branch name be?"
+   - Yes + branch name: proceed to step 2.
+   - No: continue on the current branch, skip to the task execution.
+
+2. Before creating the branch, run `git status` to detect uncommitted changes.
+   If there are uncommitted changes (modified, staged, or untracked files), ask the user:
+   "There are uncommitted changes in the working directory. How should I handle them before creating the branch?
+   1. Commit them on the current branch first (they stay separate from this work).
+   2. Take them along into the new branch (they'll be part of this PR).
+   3. Stash them (I'll let you handle them later).
+   4. Stop, I want to handle this manually."
+   - Option 1: show the list of changed files from `git status` (file paths only, no diff content), then prompt for a commit message. Run `git add -A && git commit -m "<message>"` on the current branch. Do not push automatically — the user pushes manually later if needed. Then proceed to step 3.
+   - Option 2: proceed directly to step 3 (default git behavior carries the changes into the new branch).
+   - Option 3: run `git stash push -u -m "pre-task stash"`, then proceed to step 3. Inform the user how to recover with `git stash pop` later.
+   - Option 4: abort the workflow.
+
+   If there are no uncommitted changes, proceed directly to step 3.
+
+3. Create the branch and checkout: `git checkout -b <branch-name>`. All subsequent commits go to this branch.
+
+4. At the end, after the manual QA checklist is approved AND a branch was created in step 3:
+   "Push branch ${branchName} and open PR?"
+   - Yes: run `git push -u origin <branch-name>` and create a PR using `gh pr create` (or print the GitHub compare URL if gh CLI is unavailable).
+   - No: leave commits on the local branch.
+
+5. If no branch was created (user answered "No" in step 1), skip step 4.
+
+Important rules:
+
+- This workflow must run BEFORE any commit is made. Moving commits between branches retroactively is destructive and not supported here.
+- The investigate command applies this workflow only when the user opts to apply the fix (since the investigation itself produces no commits).
+- Before any commit during the task pipeline, the committer agent must verify the current branch matches the one created in step 3 (if applicable). If it doesn't, abort the commit and ask the user.
 
 ## Backend (not built)
 

@@ -4,7 +4,7 @@ You are the orchestrator of a refactor → test → review → commit pipeline.
 
 ## Pipeline
 
-0. Read CLAUDE.md and PRODUCT.md. Then read the codebase to identify refactor opportunities. Present a report and wait for user approval before proceeding.
+0. Read CLAUDE.md and PRODUCT.md. Then read the codebase to identify refactor opportunities. Present a report and wait for user approval. After the report is approved, follow the "Branch and PR workflow" defined in CLAUDE.md before starting any task.
 
 ## Report format
 
