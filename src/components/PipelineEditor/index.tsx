@@ -218,7 +218,7 @@ export function PipelineEditor({
   }
 
   return (
-    <div className="flex flex-col gap-4 w-full">
+    <div className="flex flex-col gap-4 w-full min-w-0">
       {/* Mobile vertical timeline */}
       <div className="md:hidden">
         <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
@@ -248,9 +248,7 @@ export function PipelineEditor({
                     onEditCompletedAt={(iso) =>
                       editStageCompletedAt(stage.id, iso)
                     }
-                    onEditStartedAt={(iso) =>
-                      editStageStartedAt(stage.id, iso)
-                    }
+                    onEditStartedAt={(iso) => editStageStartedAt(stage.id, iso)}
                     onEditNotes={(notes) => editStageNotes(stage.id, notes)}
                     onDelete={() => deleteStage(stage.id)}
                     t={t}
@@ -276,7 +274,7 @@ export function PipelineEditor({
       </div>
 
       {/* Desktop horizontal stepper + detail panel */}
-      <div className="hidden md:block w-full">
+      <div className="hidden md:block w-full min-w-0">
         <ScrollableStepper>
           <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
             <SortableContext
@@ -300,9 +298,7 @@ export function PipelineEditor({
                       nextState={nextState}
                       isLast={index === pipeline.length - 1}
                       onSelect={() => handleSelect(stage.id)}
-                      reorderAria={t(
-                        "board:jobView.pipeline.reorderStageAria",
-                      )}
+                      reorderAria={t("board:jobView.pipeline.reorderStageAria")}
                       currentLabel={t("board:jobView.pipeline.currentLabel")}
                       stageLabel={t("board:jobView.pipeline.stageNumber", {
                         n: String(index + 1),
@@ -312,13 +308,9 @@ export function PipelineEditor({
                 })}
                 <DesktopAddNode
                   isAdding={isAddingInline}
-                  placeholder={t(
-                    "board:jobView.pipeline.addStagePlaceholder",
-                  )}
+                  placeholder={t("board:jobView.pipeline.addStagePlaceholder")}
                   addAria={t("board:jobView.pipeline.addStage")}
-                  addStageLabel={t(
-                    "board:jobView.pipeline.addStageLabel",
-                  )}
+                  addStageLabel={t("board:jobView.pipeline.addStageLabel")}
                   hasPrevious={pipeline.length > 0}
                   onStart={() => setIsAddingInline(true)}
                   onCancel={() => setIsAddingInline(false)}
@@ -359,8 +351,8 @@ type TFunction = ReturnType<typeof useT>["t"];
 
 function ScrollableStepper({ children }: { children: ReactNode }) {
   return (
-    <div className="relative w-full">
-      <div className="overflow-x-auto pt-6 pb-2">{children}</div>
+    <div className="relative w-full min-w-0">
+      <div className="overflow-x-auto pt-6 pb-4">{children}</div>
       <span
         aria-hidden
         className="pointer-events-none absolute left-0 top-0 bottom-0 w-6 bg-gradient-to-r from-surface to-transparent"
@@ -515,11 +507,7 @@ function DesktopStepperNode({
             onClick={onSelect}
             className="bg-transparent border-0 p-0 cursor-pointer"
           >
-            <StageCircle
-              state={state}
-              index={index}
-              isSelected={isSelected}
-            />
+            <StageCircle state={state} index={index} isSelected={isSelected} />
           </button>
         </div>
         <div className="flex flex-col items-center gap-0.5 text-center max-w-[120px]">
@@ -689,7 +677,7 @@ function StatusBadge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-overlay text-muted",
+        "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-muted/15 text-muted",
         LABEL_CLASS,
       )}
     >
@@ -978,12 +966,7 @@ function NotesField({
           <Button type="button" size="sm" onClick={save} disabled={overLimit}>
             {saveLabel}
           </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost"
-            onClick={cancel}
-          >
+          <Button type="button" size="sm" variant="ghost" onClick={cancel}>
             {cancelLabel}
           </Button>
         </div>
@@ -1139,11 +1122,7 @@ function MobileRow({
             aria-expanded={isExpanded}
             className="bg-transparent border-0 p-0 cursor-pointer"
           >
-            <StageCircle
-              state={state}
-              index={index}
-              isSelected={isExpanded}
-            />
+            <StageCircle state={state} index={index} isSelected={isExpanded} />
           </button>
           {!isLast && nextState && (
             <span
