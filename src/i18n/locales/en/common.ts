@@ -93,7 +93,6 @@ export default {
     requiredFields: "* Required fields",
     historyDate: {
       editAria: "Edit date",
-      timeLabel: "Time (optional)",
       clearTime: "Clear time",
       hoursAria: "Hours",
       minutesAria: "Minutes",

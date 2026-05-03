@@ -198,51 +198,47 @@ function DesktopPopoverContent({
     "w-9 h-8 text-center text-[13px] rounded-md border border-border bg-transparent text-primary focus:outline-none focus:border-border-hover [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none";
 
   return (
-    <div className="flex flex-row gap-4 p-3">
+    <div className="flex flex-col gap-3 p-3">
       {calendar}
-      <div className="w-px self-stretch bg-border" />
-      <div className="flex flex-col justify-between min-w-[140px]">
-        <div className="flex flex-col gap-2">
-          <span className="text-[11px] uppercase tracking-wide font-bold text-muted">
-            {t("jobDialog.historyDate.timeLabel")}
-          </span>
-          <div className="flex items-center gap-1.5">
-            <input
-              type="number"
-              min={0}
-              max={23}
-              value={hourStr}
-              onChange={(e) => setHourStr(e.target.value)}
-              onBlur={clampHour}
-              aria-label={t("jobDialog.historyDate.hoursAria")}
-              className={numberInputClass}
-            />
-            <span className="text-muted">:</span>
-            <input
-              type="number"
-              min={0}
-              max={59}
-              value={minuteStr}
-              onChange={(e) => setMinuteStr(e.target.value)}
-              onBlur={clampMinute}
-              aria-label={t("jobDialog.historyDate.minutesAria")}
-              className={numberInputClass}
-            />
-            <button
-              type="button"
-              onClick={clearTime}
-              aria-label={t("jobDialog.historyDate.clearTime")}
-              className="p-1 bg-transparent border-0 cursor-pointer text-muted hover:text-primary transition-colors"
-            >
-              <X size={12} />
-            </button>
-          </div>
-          <span className="text-[11px] text-muted italic">
-            {t("jobDialog.historyDate.localTimeHelper")}
-          </span>
+      <div className="h-px w-full bg-border" />
+      <div className="flex flex-col gap-1.5">
+        <div className="flex items-center gap-1.5">
+          <input
+            type="number"
+            min={0}
+            max={23}
+            value={hourStr}
+            onChange={(e) => setHourStr(e.target.value)}
+            onBlur={clampHour}
+            aria-label={t("jobDialog.historyDate.hoursAria")}
+            className={numberInputClass}
+          />
+          <span className="text-muted">:</span>
+          <input
+            type="number"
+            min={0}
+            max={59}
+            value={minuteStr}
+            onChange={(e) => setMinuteStr(e.target.value)}
+            onBlur={clampMinute}
+            aria-label={t("jobDialog.historyDate.minutesAria")}
+            className={numberInputClass}
+          />
+          <button
+            type="button"
+            onClick={clearTime}
+            aria-label={t("jobDialog.historyDate.clearTime")}
+            className="p-1 bg-transparent border-0 cursor-pointer text-muted hover:text-primary transition-colors"
+          >
+            <X size={12} />
+          </button>
         </div>
-        {footer}
+        <span className="text-[11px] text-muted italic">
+          {t("jobDialog.historyDate.localTimeHelper")}
+        </span>
       </div>
+      <div className="h-px w-full bg-border" />
+      {footer}
     </div>
   );
 }

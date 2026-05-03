@@ -388,7 +388,6 @@ describe("HistoryDateEditor", () => {
         expect(
           screen.queryByRole("spinbutton", { name: /minutes/i }),
         ).not.toBeInTheDocument();
-        expect(screen.queryByText("Time (optional)")).not.toBeInTheDocument();
         expect(screen.queryByText("Your local time")).not.toBeInTheDocument();
       });
 
