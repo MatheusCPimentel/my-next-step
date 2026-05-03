@@ -174,7 +174,7 @@ export function Board() {
         onDragEnd={handleDragEnd}
         onDragCancel={handleDragCancel}
       >
-        <div className="board-scroll flex-1 min-h-0 overflow-x-auto overflow-y-hidden pb-2">
+        <div className="board-scroll -mx-6 sm:mx-0 flex-1 min-h-0 overflow-x-auto overflow-y-hidden pb-2">
           <div className="flex items-stretch gap-3 min-w-full w-fit h-full">
             {BOARD_COLUMNS.map(({ status, labelKey }) => {
               const baseJobs = jobs.filter(
@@ -233,7 +233,7 @@ export function Board() {
           </div>
         </div>
         <div
-          className={`px-6 transition-opacity ${
+          className={`transition-opacity ${
             isCardDragging ? "opacity-100" : "opacity-0 pointer-events-none"
           }`}
         >

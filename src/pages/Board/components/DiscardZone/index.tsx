@@ -11,10 +11,7 @@ export function DiscardZone() {
   const active = "border-purple/40 bg-purple/10 text-purple";
 
   return (
-    <div
-      ref={setNodeRef}
-      className={`${base} ${isOver ? active : inactive}`}
-    >
+    <div ref={setNodeRef} className={`${base} ${isOver ? active : inactive}`}>
       {t("discardZone.label")}
     </div>
   );
