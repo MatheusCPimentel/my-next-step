@@ -175,7 +175,7 @@ export function Board() {
         onDragCancel={handleDragCancel}
       >
         <div className="board-scroll flex-1 min-h-0 overflow-x-auto overflow-y-hidden px-6 pb-2">
-          <div className="flex items-stretch gap-3 h-full">
+          <div className="flex items-stretch gap-3 min-w-full w-fit h-full">
             {BOARD_COLUMNS.map(({ status, labelKey }) => {
               const baseJobs = jobs.filter(
                 (j) => j.status === status && !j.rejection,

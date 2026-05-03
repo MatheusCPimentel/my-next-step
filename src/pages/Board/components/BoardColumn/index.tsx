@@ -44,17 +44,11 @@ function BoardColumnComponent({
 
   const jobIds = useMemo(() => jobs.map((j) => j.id), [jobs]);
 
-  const widthClass =
-    status === "applied"
-      ? "w-(--board-col-width) md:w-(--board-col-width-applied)"
-      : "w-(--board-col-width) md:w-(--board-col-width)";
-  const outerClass = `relative flex-shrink-0 ${widthClass} h-full min-h-0 bg-surface rounded-xl p-3 flex flex-col gap-3`;
-
   const showSearchInput =
     searchEnabled && (editing || (searchValue ?? "").length > 0);
 
   return (
-    <div className={outerClass}>
+    <div className="relative flex-1 min-w-(--board-col-width) h-full min-h-0 bg-surface rounded-xl p-3 flex flex-col gap-3">
       <div className="flex items-center gap-2 px-1 py-1">
         {searchEnabled ? (
           showSearchInput ? (

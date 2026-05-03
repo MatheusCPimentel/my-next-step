@@ -84,7 +84,6 @@
 @layer utilities {
   :root {
     --board-col-width: 272px;
-    --board-col-width-applied: 204px;
   }
 
   .board-scroll::-webkit-scrollbar {
