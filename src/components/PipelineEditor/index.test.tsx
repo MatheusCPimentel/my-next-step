@@ -273,7 +273,7 @@ describe("PipelineEditor", () => {
   });
 
   describe("rename stage", () => {
-    it("commits the new name when Enter is pressed in the detail panel input", async () => {
+    it("swaps the stage name into an input when the pencil is clicked and commits on Enter", async () => {
       const user = userEvent.setup();
       const onChange = vi.fn();
       const pipeline: PipelineStage[] = [
@@ -287,11 +287,11 @@ describe("PipelineEditor", () => {
         />,
       );
 
-      const renameButtons = screen.getAllByRole("button", {
-        name: /^rename stage$/i,
+      const editButtons = screen.getAllByRole("button", {
+        name: /^edit stage name$/i,
       });
-      await user.click(renameButtons[0]);
-      const inputs = await screen.findAllByLabelText(/^rename stage$/i);
+      await user.click(editButtons[0]);
+      const inputs = await screen.findAllByLabelText(/^edit stage name$/i);
       const input = inputs.find(
         (el) => el.tagName === "INPUT",
       ) as HTMLInputElement;
@@ -306,7 +306,7 @@ describe("PipelineEditor", () => {
   });
 
   describe("delete stage", () => {
-    it("opens a confirmation modal with the stage name and removes the stage when confirmed", async () => {
+    it("requires a second click within the confirm window to delete the stage", async () => {
       const user = userEvent.setup();
       const onChange = vi.fn();
       const pipeline: PipelineStage[] = [
@@ -325,12 +325,15 @@ describe("PipelineEditor", () => {
         name: /^delete stage$/i,
       });
       await user.click(deleteButtons[0]);
-
+      expect(onChange).not.toHaveBeenCalled();
       expect(
-        await screen.findByText(/delete stage "keep me"\?/i),
-      ).toBeInTheDocument();
+        screen.getAllByText(/click again to confirm/i).length,
+      ).toBeGreaterThan(0);
 
-      await user.click(screen.getByRole("button", { name: /^delete$/i }));
+      const confirmButtons = screen.getAllByRole("button", {
+        name: /^delete stage$/i,
+      });
+      await user.click(confirmButtons[0]);
 
       expect(onChange).toHaveBeenCalledTimes(1);
       const arg = onChange.mock.calls[0][0] as ChangeArg;
@@ -338,7 +341,7 @@ describe("PipelineEditor", () => {
       expect(arg.pipeline.find((s) => s.id === "b")).toBeDefined();
     });
 
-    it("does not call onChange when delete is cancelled", async () => {
+    it("does not delete on a single click", async () => {
       const user = userEvent.setup();
       const onChange = vi.fn();
       const pipeline: PipelineStage[] = [makeStage({ id: "a", name: "Keep" })];
@@ -354,17 +357,30 @@ describe("PipelineEditor", () => {
         name: /^delete stage$/i,
       });
       await user.click(deleteButtons[0]);
-      expect(
-        await screen.findByText(/delete stage "keep"\?/i),
-      ).toBeInTheDocument();
-      await user.click(screen.getByRole("button", { name: /^cancel$/i }));
 
       expect(onChange).not.toHaveBeenCalled();
     });
   });
 
   describe("notes field", () => {
-    it("calls onChange with the new notes value when the textarea is blurred", async () => {
+    it("renders an italic placeholder when notes are empty", () => {
+      const pipeline: PipelineStage[] = [
+        makeStage({ id: "a", name: "Onsite" }),
+      ];
+      render(
+        <PipelineEditor
+          pipeline={pipeline}
+          currentStageId="a"
+          onChange={vi.fn()}
+        />,
+      );
+
+      expect(
+        screen.getAllByText(/add notes for this stage/i).length,
+      ).toBeGreaterThan(0);
+    });
+
+    it("swaps to a textarea when the empty placeholder is clicked and saves on Save", async () => {
       const user = userEvent.setup();
       const onChange = vi.fn();
       const pipeline: PipelineStage[] = [
@@ -378,13 +394,18 @@ describe("PipelineEditor", () => {
         />,
       );
 
-      const textareas = screen.getAllByPlaceholderText(
+      const placeholders = screen.getAllByText(/add notes for this stage/i);
+      await user.click(placeholders[0]);
+
+      const textareas = await screen.findAllByPlaceholderText(
         /what happened in this stage/i,
       );
       const textarea = textareas[0] as HTMLTextAreaElement;
       await user.click(textarea);
       await user.type(textarea, "Did well on systems thinking.");
-      textarea.blur();
+
+      const saveButtons = screen.getAllByRole("button", { name: /^save$/i });
+      await user.click(saveButtons[0]);
 
       expect(onChange).toHaveBeenCalledTimes(1);
       const arg = onChange.mock.calls[0][0] as ChangeArg;
@@ -392,7 +413,7 @@ describe("PipelineEditor", () => {
       expect(stage?.notes).toBe("Did well on systems thinking.");
     });
 
-    it("does not call onChange on blur when notes are unchanged", async () => {
+    it("does not call onChange when notes editing is cancelled", async () => {
       const user = userEvent.setup();
       const onChange = vi.fn();
       const pipeline: PipelineStage[] = [
@@ -410,12 +431,17 @@ describe("PipelineEditor", () => {
         />,
       );
 
-      const textareas = screen.getAllByPlaceholderText(
+      const notesButtons = screen.getAllByText(/initial notes/i);
+      await user.click(notesButtons[0]);
+
+      const textareas = await screen.findAllByPlaceholderText(
         /what happened in this stage/i,
       );
       const textarea = textareas[0] as HTMLTextAreaElement;
-      await user.click(textarea);
-      textarea.blur();
+      await user.type(textarea, " more text");
+
+      // Press Escape to cancel
+      await user.keyboard("{Escape}");
 
       expect(onChange).not.toHaveBeenCalled();
     });
@@ -442,6 +468,22 @@ describe("PipelineEditor", () => {
         screen.getAllByRole("button", { name: /^edit date$/i }).length,
       ).toBeGreaterThan(0);
     });
+
+    it("renders a Set date trigger for a current stage with no completedAt", () => {
+      const pipeline: PipelineStage[] = [
+        makeStage({ id: "a", name: "Tech screen" }),
+      ];
+      render(
+        <PipelineEditor
+          pipeline={pipeline}
+          currentStageId="a"
+          onChange={vi.fn()}
+        />,
+      );
+
+      expect(screen.getAllByText(/^set date$/i).length).toBeGreaterThan(0);
+    });
+
   });
 
   describe("responsive subtrees", () => {
@@ -457,8 +499,6 @@ describe("PipelineEditor", () => {
         />,
       );
 
-      // Stage name appears in mobile timeline + desktop stepper +
-      // desktop detail panel.
       expect(screen.getAllByText("Onsite").length).toBeGreaterThanOrEqual(2);
     });
 

@@ -136,8 +136,13 @@ export default {
       notesLabel: "Notes for this stage",
       notesPlaceholder: "What happened in this stage? Any feedback?",
       editName: "Edit name",
+      editNameAria: "Edit stage name",
       deleteAction: "Delete",
+      deleteConfirm: "Click again to confirm",
       completedOn: "Completed on {{date}}",
+      scheduledFor: "Scheduled for {{date}}",
+      setDate: "Set date",
+      addNotes: "Add notes for this stage",
     },
   },
 } as const;

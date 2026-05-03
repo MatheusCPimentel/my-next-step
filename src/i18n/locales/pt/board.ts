@@ -136,8 +136,13 @@ export default {
       notesLabel: "Anotações desta etapa",
       notesPlaceholder: "O que aconteceu nesta etapa? Algum feedback?",
       editName: "Editar nome",
+      editNameAria: "Editar nome da etapa",
       deleteAction: "Excluir",
+      deleteConfirm: "Clique novamente para confirmar",
       completedOn: "Concluída em {{date}}",
+      scheduledFor: "Agendada para {{date}}",
+      setDate: "Definir data",
+      addNotes: "Adicione anotações para esta etapa",
     },
   },
 } as const;

@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type KeyboardEvent,
@@ -23,11 +24,10 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import { format } from "date-fns";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, GripVertical, Plus, Workflow, X } from "lucide-react";
+import { Check, GripVertical, Pencil, Plus, Workflow, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
-import { ConfirmationModal } from "@/components/ConfirmationModal";
 import { HistoryDateEditor } from "@/components/JobDialog/components/HistoryDateEditor";
 import { useT } from "@/i18n/hooks";
 import { cn, genId } from "@/lib/utils";
@@ -43,6 +43,8 @@ interface PipelineEditorProps {
 }
 
 type StageState = "passed" | "current" | "upcoming";
+
+const LABEL_CLASS = "text-[10px] uppercase tracking-wide font-bold";
 
 function deriveState(
   stage: PipelineStage,
@@ -76,7 +78,6 @@ export function PipelineEditor({
   const [expandedId, setExpandedId] = useState<string | null>(() =>
     computeInitialSelection(pipeline, currentStageId),
   );
-  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
   const [isAddingInline, setIsAddingInline] = useState(false);
 
   useEffect(() => {
@@ -97,9 +98,6 @@ export function PipelineEditor({
   const stageIds = pipeline.map((s) => s.id);
   const selectedStage = selectedStageId
     ? (pipeline.find((s) => s.id === selectedStageId) ?? null)
-    : null;
-  const pendingDeleteStage = pendingDeleteId
-    ? pipeline.find((s) => s.id === pendingDeleteId)
     : null;
 
   const handleSelect = (stageId: string) => {
@@ -188,27 +186,25 @@ export function PipelineEditor({
 
   if (pipeline.length === 0) {
     return (
-      <>
-        <EmptyState
-          title={t("board:jobView.pipeline.emptyTitle")}
-          hint={t("board:jobView.pipeline.emptyHint")}
-          addLabel={t("board:jobView.pipeline.addStage")}
-          isAdding={isAddingInline}
-          placeholder={t("board:jobView.pipeline.addStagePlaceholder")}
-          onStartAdd={() => setIsAddingInline(true)}
-          onCancelAdd={() => setIsAddingInline(false)}
-          onSubmitAdd={(name) => {
-            addStage(name);
-            setIsAddingInline(false);
-          }}
-        />
-      </>
+      <EmptyState
+        title={t("board:jobView.pipeline.emptyTitle")}
+        hint={t("board:jobView.pipeline.emptyHint")}
+        addLabel={t("board:jobView.pipeline.addStage")}
+        isAdding={isAddingInline}
+        placeholder={t("board:jobView.pipeline.addStagePlaceholder")}
+        onStartAdd={() => setIsAddingInline(true)}
+        onCancelAdd={() => setIsAddingInline(false)}
+        onSubmitAdd={(name) => {
+          addStage(name);
+          setIsAddingInline(false);
+        }}
+      />
     );
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      {/* Mobile vertical accordion */}
+    <div className="flex flex-col gap-4 w-full">
+      {/* Mobile vertical timeline */}
       <div className="md:hidden">
         <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
           <SortableContext
@@ -230,14 +226,13 @@ export function PipelineEditor({
                     index={index}
                     nextState={nextState}
                     isLast={index === pipeline.length - 1}
-                    isSelected={selectedStageId === stage.id}
                     isExpanded={expandedId === stage.id}
                     onToggle={() => handleToggleExpanded(stage.id)}
                     onMarkComplete={() => markComplete(stage.id)}
                     onRename={(name) => renameStage(stage.id, name)}
                     onEditDate={(iso) => editStageDate(stage.id, iso)}
                     onEditNotes={(notes) => editStageNotes(stage.id, notes)}
-                    onRequestDelete={() => setPendingDeleteId(stage.id)}
+                    onDelete={() => deleteStage(stage.id)}
                     t={t}
                   />
                 );
@@ -246,7 +241,7 @@ export function PipelineEditor({
           </SortableContext>
         </DndContext>
         <div className="mt-3">
-          <AddInline
+          <MobileAddRow
             isAdding={isAddingInline}
             placeholder={t("board:jobView.pipeline.addStagePlaceholder")}
             addLabel={t("board:jobView.pipeline.addStage")}
@@ -261,69 +256,60 @@ export function PipelineEditor({
       </div>
 
       {/* Desktop horizontal stepper + detail panel */}
-      <div className="hidden md:block">
-        <div className="relative">
-          <div className="overflow-x-auto pb-2">
-            <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
-              <SortableContext
-                items={stageIds}
-                strategy={horizontalListSortingStrategy}
-              >
-                <ol className="flex items-start gap-0 min-w-max px-6">
-                  {pipeline.map((stage, index) => {
-                    const state = deriveState(stage, currentStageId);
-                    const nextStage = pipeline[index + 1];
-                    const nextState = nextStage
-                      ? deriveState(nextStage, currentStageId)
-                      : null;
-                    return (
-                      <DesktopStepperNode
-                        key={stage.id}
-                        stage={stage}
-                        state={state}
-                        index={index}
-                        isSelected={selectedStageId === stage.id}
-                        nextState={nextState}
-                        isLast={index === pipeline.length - 1}
-                        onSelect={() => handleSelect(stage.id)}
-                        reorderAria={t(
-                          "board:jobView.pipeline.reorderStageAria",
-                        )}
-                        currentLabel={t("board:jobView.pipeline.currentLabel")}
-                        stageLabel={t("board:jobView.pipeline.stageNumber", {
-                          n: String(index + 1),
-                        })}
-                      />
-                    );
-                  })}
-                  <DesktopAddNode
-                    isAdding={isAddingInline}
-                    placeholder={t(
-                      "board:jobView.pipeline.addStagePlaceholder",
-                    )}
-                    addAria={t("board:jobView.pipeline.addStage")}
-                    onStart={() => setIsAddingInline(true)}
-                    onCancel={() => setIsAddingInline(false)}
-                    onSubmit={(name) => {
-                      addStage(name);
-                      setIsAddingInline(false);
-                    }}
-                  />
-                </ol>
-              </SortableContext>
-            </DndContext>
-          </div>
-          <span
-            aria-hidden
-            className="pointer-events-none absolute left-0 top-0 bottom-0 w-6 bg-gradient-to-r from-surface to-transparent"
-          />
-          <span
-            aria-hidden
-            className="pointer-events-none absolute right-0 top-0 bottom-0 w-6 bg-gradient-to-l from-surface to-transparent"
-          />
-        </div>
+      <div className="hidden md:block w-full">
+        <ScrollableStepper>
+          <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
+            <SortableContext
+              items={stageIds}
+              strategy={horizontalListSortingStrategy}
+            >
+              <ol className="flex items-start gap-0 min-w-max px-6">
+                {pipeline.map((stage, index) => {
+                  const state = deriveState(stage, currentStageId);
+                  const nextStage = pipeline[index + 1];
+                  const nextState = nextStage
+                    ? deriveState(nextStage, currentStageId)
+                    : null;
+                  return (
+                    <DesktopStepperNode
+                      key={stage.id}
+                      stage={stage}
+                      state={state}
+                      index={index}
+                      isSelected={selectedStageId === stage.id}
+                      nextState={nextState}
+                      isLast={index === pipeline.length - 1}
+                      onSelect={() => handleSelect(stage.id)}
+                      reorderAria={t(
+                        "board:jobView.pipeline.reorderStageAria",
+                      )}
+                      currentLabel={t("board:jobView.pipeline.currentLabel")}
+                      stageLabel={t("board:jobView.pipeline.stageNumber", {
+                        n: String(index + 1),
+                      })}
+                    />
+                  );
+                })}
+                <DesktopAddNode
+                  isAdding={isAddingInline}
+                  placeholder={t(
+                    "board:jobView.pipeline.addStagePlaceholder",
+                  )}
+                  addAria={t("board:jobView.pipeline.addStage")}
+                  hasPrevious
+                  onStart={() => setIsAddingInline(true)}
+                  onCancel={() => setIsAddingInline(false)}
+                  onSubmit={(name) => {
+                    addStage(name);
+                    setIsAddingInline(false);
+                  }}
+                />
+              </ol>
+            </SortableContext>
+          </DndContext>
+        </ScrollableStepper>
         {selectedStage && (
-          <div className="border-t border-border pt-5 mt-4">
+          <div className="border-t border-border pt-5 mt-4 w-full">
             <DetailPanel
               stage={selectedStage}
               state={deriveState(selectedStage, currentStageId)}
@@ -331,36 +317,62 @@ export function PipelineEditor({
               onRename={(name) => renameStage(selectedStage.id, name)}
               onEditDate={(iso) => editStageDate(selectedStage.id, iso)}
               onEditNotes={(notes) => editStageNotes(selectedStage.id, notes)}
-              onRequestDelete={() => setPendingDeleteId(selectedStage.id)}
+              onDelete={() => deleteStage(selectedStage.id)}
               t={t}
             />
           </div>
         )}
       </div>
-
-      {pendingDeleteStage && (
-        <ConfirmationModal
-          title={t("board:jobView.pipeline.deleteStageTitle", {
-            name: pendingDeleteStage.name,
-          })}
-          description={t("board:jobView.pipeline.deleteStageDescription", {
-            name: pendingDeleteStage.name,
-          })}
-          primaryButtonText={t("buttons.delete")}
-          primaryButtonVariant="destructive"
-          secondaryButtonText={t("buttons.cancel")}
-          onConfirm={() => {
-            deleteStage(pendingDeleteStage.id);
-            setPendingDeleteId(null);
-          }}
-          onCancel={() => setPendingDeleteId(null)}
-        />
-      )}
     </div>
   );
 }
 
 type TFunction = ReturnType<typeof useT>["t"];
+
+function ScrollableStepper({ children }: { children: ReactNode }) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const [hasOverflow, setHasOverflow] = useState(false);
+
+  useLayoutEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const measure = () => {
+      setHasOverflow(el.scrollWidth > el.clientWidth + 1);
+    };
+    measure();
+    if (typeof ResizeObserver !== "undefined") {
+      const ro = new ResizeObserver(measure);
+      ro.observe(el);
+      const inner = el.firstElementChild;
+      if (inner) ro.observe(inner);
+      return () => ro.disconnect();
+    }
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, []);
+
+  return (
+    <div className="relative w-full">
+      <div ref={containerRef} className="overflow-x-auto pt-6 pb-2">
+        {children}
+      </div>
+      <span
+        aria-hidden
+        className={cn(
+          "pointer-events-none absolute left-0 top-0 bottom-0 w-6 bg-gradient-to-r from-surface to-transparent transition-opacity",
+          hasOverflow ? "opacity-100" : "opacity-0",
+        )}
+      />
+      <span
+        aria-hidden
+        className={cn(
+          "pointer-events-none absolute right-0 top-0 bottom-0 w-6 bg-gradient-to-l from-surface to-transparent transition-opacity",
+          hasOverflow ? "opacity-100" : "opacity-0",
+        )}
+      />
+    </div>
+  );
+}
 
 function StageCircle({
   state,
@@ -471,16 +483,9 @@ function DesktopStepperNode({
     opacity: isDragging ? 0.4 : 1,
   };
 
-  const labelTop =
-    state === "current" ? (
-      <span className="text-[10px] text-purple-soft uppercase tracking-wide">
-        {currentLabel}
-      </span>
-    ) : (
-      <span className="text-[10px] text-muted uppercase tracking-wide">
-        {stageLabel}
-      </span>
-    );
+  const labelToneClass =
+    state === "current" ? "text-purple-soft" : "text-muted";
+  const labelText = state === "current" ? currentLabel : stageLabel;
 
   const nameClass =
     state === "current"
@@ -499,6 +504,15 @@ function DesktopStepperNode({
         <div className="relative h-10 flex items-center">
           <button
             type="button"
+            aria-label={reorderAria}
+            className="absolute -top-5 left-1/2 -translate-x-1/2 text-muted opacity-0 group-hover:opacity-100 transition-opacity bg-transparent border-0 p-0.5 cursor-grab touch-none"
+            {...attributes}
+            {...listeners}
+          >
+            <GripVertical size={12} />
+          </button>
+          <button
+            type="button"
             onClick={onSelect}
             className="bg-transparent border-0 p-0 cursor-pointer"
           >
@@ -508,18 +522,9 @@ function DesktopStepperNode({
               isSelected={isSelected}
             />
           </button>
-          <button
-            type="button"
-            aria-label={reorderAria}
-            className="absolute -top-1 -right-2 text-muted opacity-0 group-hover:opacity-100 transition-opacity bg-transparent border-0 p-0.5 cursor-grab touch-none"
-            {...attributes}
-            {...listeners}
-          >
-            <GripVertical size={12} />
-          </button>
         </div>
         <div className="flex flex-col items-center gap-0.5 text-center max-w-[120px]">
-          {labelTop}
+          <span className={cn(LABEL_CLASS, labelToneClass)}>{labelText}</span>
           <span className={cn(nameClass, "leading-tight")}>{stage.name}</span>
         </div>
       </div>
@@ -539,6 +544,7 @@ function DesktopAddNode({
   isAdding,
   placeholder,
   addAria,
+  hasPrevious,
   onStart,
   onCancel,
   onSubmit,
@@ -546,14 +552,21 @@ function DesktopAddNode({
   isAdding: boolean;
   placeholder: string;
   addAria: string;
+  hasPrevious: boolean;
   onStart: () => void;
   onCancel: () => void;
   onSubmit: (name: string) => void;
 }) {
+  const { t } = useT("common");
   return (
     <li className="flex items-start flex-shrink-0">
+      {hasPrevious && (
+        <div className="flex items-center h-10 px-1">
+          <span aria-hidden className="h-px w-12 bg-border" />
+        </div>
+      )}
       <div className="flex flex-col items-center gap-2 px-1">
-        <div className="h-10 flex items-center">
+        <div className="h-10 flex items-center gap-1">
           {!isAdding ? (
             <button
               type="button"
@@ -564,11 +577,21 @@ function DesktopAddNode({
               <Plus size={14} />
             </button>
           ) : (
-            <InlineAddInput
-              placeholder={placeholder}
-              onCancel={onCancel}
-              onSubmit={onSubmit}
-            />
+            <>
+              <InlineAddInput
+                placeholder={placeholder}
+                onCancel={onCancel}
+                onSubmit={onSubmit}
+              />
+              <button
+                type="button"
+                onClick={onCancel}
+                aria-label={t("buttons.cancel")}
+                className="text-muted hover:text-primary transition-colors bg-transparent border-0 p-1 cursor-pointer"
+              >
+                <X size={14} />
+              </button>
+            </>
           )}
         </div>
       </div>
@@ -658,6 +681,52 @@ function StatusBadge({
   );
 }
 
+function StageDateRow({
+  stage,
+  state,
+  onEditDate,
+  t,
+}: {
+  stage: PipelineStage;
+  state: StageState;
+  onEditDate: (iso: string) => void;
+  t: TFunction;
+}) {
+  if (state === "upcoming") return null;
+
+  if (state === "passed" && stage.completedAt) {
+    return (
+      <div className="flex items-center gap-2 text-sm text-muted">
+        <span>
+          {t("board:jobView.pipeline.completedOn", {
+            date: format(new Date(stage.completedAt), "MMM d, yyyy"),
+          })}
+        </span>
+        <HistoryDateEditor
+          date={stage.completedAt}
+          onChange={onEditDate}
+          triggerLabel={t("board:jobView.editDate")}
+          disableFutureDates
+        />
+      </div>
+    );
+  }
+
+  if (state === "current") {
+    return (
+      <div className="flex items-center gap-2 text-sm text-muted">
+        <HistoryDateEditor
+          date={new Date().toISOString()}
+          onChange={onEditDate}
+          triggerLabel={t("board:jobView.pipeline.setDate")}
+        />
+      </div>
+    );
+  }
+
+  return null;
+}
+
 function DetailPanel({
   stage,
   state,
@@ -665,7 +734,7 @@ function DetailPanel({
   onRename,
   onEditDate,
   onEditNotes,
-  onRequestDelete,
+  onDelete,
   t,
 }: {
   stage: PipelineStage;
@@ -674,61 +743,53 @@ function DetailPanel({
   onRename: (name: string) => void;
   onEditDate: (iso: string) => void;
   onEditNotes: (notes: string) => void;
-  onRequestDelete: () => void;
+  onDelete: () => void;
   t: TFunction;
 }) {
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-2">
-        <StatusBadge
-          state={state}
-          passedLabel={t("board:jobView.pipeline.passed")}
-          currentLabel={t("board:jobView.pipeline.current")}
-          upcomingLabel={t("board:jobView.pipeline.upcoming")}
-        />
-        <EditableStageName
-          name={stage.name}
-          onRename={onRename}
-          renameAria={t("board:jobView.pipeline.renameStageAria")}
-          large
-        />
-        {state === "passed" && stage.completedAt && (
-          <div className="flex items-center gap-2 text-sm text-muted">
-            <span>
-              {t("board:jobView.pipeline.completedOn", {
-                date: format(new Date(stage.completedAt), "MMM d, yyyy"),
-              })}
-            </span>
-            <HistoryDateEditor
-              date={stage.completedAt}
-              onChange={onEditDate}
-              triggerLabel={t("board:jobView.editDate")}
-              disableFutureDates
-            />
-          </div>
-        )}
-      </div>
-      <NotesField
-        stageId={stage.id}
-        initialValue={stage.notes ?? ""}
-        label={t("board:jobView.pipeline.notesLabel")}
-        placeholder={t("board:jobView.pipeline.notesPlaceholder")}
-        onSave={onEditNotes}
-      />
-      <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-col gap-4 w-full">
+      <div className="flex items-center justify-between gap-3 flex-wrap">
+        <div className="flex items-center gap-3 flex-wrap">
+          <StatusBadge
+            state={state}
+            passedLabel={t("board:jobView.pipeline.passed")}
+            currentLabel={t("board:jobView.pipeline.current")}
+            upcomingLabel={t("board:jobView.pipeline.upcoming")}
+          />
+          <StageDateRow
+            stage={stage}
+            state={state}
+            onEditDate={onEditDate}
+            t={t}
+          />
+        </div>
         {state === "current" && (
           <Button type="button" onClick={onMarkComplete}>
             {t("board:jobView.pipeline.markComplete")}
           </Button>
         )}
-        <Button
-          type="button"
-          variant="outline"
-          onClick={onRequestDelete}
-          aria-label={t("board:jobView.pipeline.deleteStageAria")}
-        >
-          {t("board:jobView.pipeline.deleteAction")}
-        </Button>
+      </div>
+      <EditableStageName
+        name={stage.name}
+        onRename={onRename}
+        editAria={t("board:jobView.pipeline.editNameAria")}
+      />
+      <NotesField
+        stageId={stage.id}
+        initialValue={stage.notes ?? ""}
+        placeholder={t("board:jobView.pipeline.addNotes")}
+        notesPlaceholder={t("board:jobView.pipeline.notesPlaceholder")}
+        saveLabel={t("buttons.save")}
+        cancelLabel={t("buttons.cancel")}
+        onSave={onEditNotes}
+      />
+      <div className="flex items-center justify-end">
+        <DeleteButton
+          deleteLabel={t("board:jobView.pipeline.deleteAction")}
+          confirmLabel={t("board:jobView.pipeline.deleteConfirm")}
+          ariaLabel={t("board:jobView.pipeline.deleteStageAria")}
+          onConfirm={onDelete}
+        />
       </div>
     </div>
   );
@@ -737,13 +798,11 @@ function DetailPanel({
 function EditableStageName({
   name,
   onRename,
-  renameAria,
-  large,
+  editAria,
 }: {
   name: string;
   onRename: (name: string) => void;
-  renameAria: string;
-  large?: boolean;
+  editAria: string;
 }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(name);
@@ -783,76 +842,179 @@ function EditableStageName({
         onChange={(e) => setDraft(e.target.value)}
         onBlur={commit}
         onKeyDown={handleKey}
-        aria-label={renameAria}
-        className={large ? "text-2xl h-auto py-1" : "text-sm"}
+        aria-label={editAria}
+        className="text-2xl h-auto py-1"
       />
     );
   }
   return (
-    <button
-      type="button"
-      onClick={() => setEditing(true)}
-      aria-label={renameAria}
-      className={cn(
-        "self-start bg-transparent border-0 p-0 cursor-text text-left text-primary hover:text-secondary transition-colors",
-        large ? "text-2xl font-medium" : "text-sm font-medium",
-      )}
-    >
-      {name}
-    </button>
+    <div className="flex items-center gap-2">
+      <button
+        type="button"
+        onClick={() => setEditing(true)}
+        className="bg-transparent border-0 p-0 cursor-text text-left text-2xl font-medium text-primary hover:text-secondary transition-colors"
+      >
+        {name}
+      </button>
+      <button
+        type="button"
+        onClick={() => setEditing(true)}
+        aria-label={editAria}
+        className="text-muted hover:text-primary transition-colors bg-transparent border-0 p-0.5 cursor-pointer"
+      >
+        <Pencil size={14} />
+      </button>
+    </div>
   );
 }
 
 function NotesField({
   stageId,
   initialValue,
-  label,
   placeholder,
+  notesPlaceholder,
+  saveLabel,
+  cancelLabel,
   onSave,
 }: {
   stageId: string;
   initialValue: string;
-  label: string;
   placeholder: string;
+  notesPlaceholder: string;
+  saveLabel: string;
+  cancelLabel: string;
   onSave: (notes: string) => void;
 }) {
-  const [value, setValue] = useState(initialValue);
-  const lastSavedRef = useRef(initialValue);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(initialValue);
   const lastStageIdRef = useRef(stageId);
 
   useEffect(() => {
     if (lastStageIdRef.current !== stageId) {
       lastStageIdRef.current = stageId;
-      setValue(initialValue);
-      lastSavedRef.current = initialValue;
-      return;
-    }
-    if (initialValue !== lastSavedRef.current) {
-      setValue(initialValue);
-      lastSavedRef.current = initialValue;
+      setEditing(false);
+      setDraft(initialValue);
     }
   }, [stageId, initialValue]);
 
-  const handleBlur = () => {
-    if (value !== lastSavedRef.current) {
-      lastSavedRef.current = value;
-      onSave(value);
+  const save = () => {
+    if (draft !== initialValue) onSave(draft);
+    setEditing(false);
+  };
+
+  const cancel = () => {
+    setDraft(initialValue);
+    setEditing(false);
+  };
+
+  const handleKey = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+      e.preventDefault();
+      save();
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      cancel();
     }
   };
 
-  return (
-    <label className="flex flex-col gap-1.5">
-      <span className="text-xs text-secondary">{label}</span>
-      <div className="rounded-md border border-border bg-overlay focus-within:border-border-hover">
+  if (editing) {
+    return (
+      <div className="flex flex-col gap-2">
         <Textarea
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          onBlur={handleBlur}
-          placeholder={placeholder}
-          className="min-h-[88px] bg-transparent"
+          autoFocus
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={handleKey}
+          placeholder={notesPlaceholder}
+          className="min-h-[88px] bg-overlay border border-border focus-within:border-border-hover"
         />
+        <div className="flex items-center gap-2">
+          <Button type="button" size="sm" onClick={save}>
+            {saveLabel}
+          </Button>
+          <button
+            type="button"
+            onClick={cancel}
+            aria-label={cancelLabel}
+            className="text-muted hover:text-primary transition-colors bg-transparent border-0 p-1 cursor-pointer"
+          >
+            <X size={14} />
+          </button>
+        </div>
       </div>
-    </label>
+    );
+  }
+
+  const isEmpty = initialValue.trim().length === 0;
+  const startEditing = () => {
+    setDraft(initialValue);
+    setEditing(true);
+  };
+  return (
+    <button
+      type="button"
+      onClick={startEditing}
+      className={cn(
+        "text-left bg-transparent border-0 p-0 cursor-text w-full text-sm whitespace-pre-wrap",
+        isEmpty ? "text-muted italic" : "text-muted",
+      )}
+    >
+      {isEmpty ? placeholder : initialValue}
+    </button>
+  );
+}
+
+function DeleteButton({
+  deleteLabel,
+  confirmLabel,
+  ariaLabel,
+  onConfirm,
+}: {
+  deleteLabel: string;
+  confirmLabel: string;
+  ariaLabel: string;
+  onConfirm: () => void;
+}) {
+  const [confirming, setConfirming] = useState(false);
+  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (timeoutRef.current) clearTimeout(timeoutRef.current);
+    };
+  }, []);
+
+  const handleClick = () => {
+    if (!confirming) {
+      setConfirming(true);
+      timeoutRef.current = setTimeout(() => {
+        setConfirming(false);
+        timeoutRef.current = null;
+      }, 3000);
+      return;
+    }
+    if (timeoutRef.current) {
+      clearTimeout(timeoutRef.current);
+      timeoutRef.current = null;
+    }
+    setConfirming(false);
+    onConfirm();
+  };
+
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      onClick={handleClick}
+      aria-label={ariaLabel}
+      className={
+        confirming
+          ? "border-coral text-coral hover:text-coral hover:border-coral"
+          : ""
+      }
+    >
+      {confirming ? confirmLabel : deleteLabel}
+    </Button>
   );
 }
 
@@ -862,14 +1024,13 @@ function MobileRow({
   index,
   nextState,
   isLast,
-  isSelected,
   isExpanded,
   onToggle,
   onMarkComplete,
   onRename,
   onEditDate,
   onEditNotes,
-  onRequestDelete,
+  onDelete,
   t,
 }: {
   stage: PipelineStage;
@@ -877,14 +1038,13 @@ function MobileRow({
   index: number;
   nextState: StageState | null;
   isLast: boolean;
-  isSelected: boolean;
   isExpanded: boolean;
   onToggle: () => void;
   onMarkComplete: () => void;
   onRename: (name: string) => void;
   onEditDate: (iso: string) => void;
   onEditNotes: (notes: string) => void;
-  onRequestDelete: () => void;
+  onDelete: () => void;
   t: TFunction;
 }) {
   const {
@@ -902,18 +1062,14 @@ function MobileRow({
     opacity: isDragging ? 0.4 : 1,
   };
 
-  const labelTop =
-    state === "current" ? (
-      <span className="text-[10px] text-purple-soft uppercase tracking-wide">
-        {t("board:jobView.pipeline.currentLabel")}
-      </span>
-    ) : (
-      <span className="text-[10px] text-muted uppercase tracking-wide">
-        {t("board:jobView.pipeline.stageNumber", {
+  const labelToneClass =
+    state === "current" ? "text-purple-soft" : "text-muted";
+  const labelText =
+    state === "current"
+      ? t("board:jobView.pipeline.currentLabel")
+      : t("board:jobView.pipeline.stageNumber", {
           n: String(index + 1),
-        })}
-      </span>
-    );
+        });
 
   const nameClass =
     state === "current"
@@ -935,7 +1091,7 @@ function MobileRow({
             <StageCircle
               state={state}
               index={index}
-              isSelected={isSelected}
+              isSelected={isExpanded}
             />
           </button>
           {!isLast && nextState && (
@@ -948,16 +1104,33 @@ function MobileRow({
             />
           )}
         </div>
-        <div className="flex flex-col flex-1 pb-3">
-          <button
-            type="button"
-            onClick={onToggle}
-            aria-expanded={isExpanded}
-            className="flex flex-col items-start gap-0.5 text-left bg-transparent border-0 p-0 cursor-pointer"
-          >
-            {labelTop}
-            <span className={cn(nameClass, "leading-tight")}>{stage.name}</span>
-          </button>
+        <div className="flex flex-col flex-1 pb-3 min-w-0">
+          <div className="flex items-start justify-between gap-2">
+            <button
+              type="button"
+              onClick={onToggle}
+              aria-expanded={isExpanded}
+              className="flex flex-col items-start gap-0.5 text-left bg-transparent border-0 p-0 cursor-pointer flex-1 min-w-0"
+            >
+              <span className={cn(LABEL_CLASS, labelToneClass)}>
+                {labelText}
+              </span>
+              <span className={cn(nameClass, "leading-tight")}>
+                {stage.name}
+              </span>
+            </button>
+            {isExpanded && (
+              <button
+                type="button"
+                aria-label={t("board:jobView.pipeline.reorderStageAria")}
+                className="text-muted hover:text-primary transition-colors bg-transparent border-0 p-1 cursor-grab touch-none"
+                {...attributes}
+                {...listeners}
+              >
+                <GripVertical size={14} />
+              </button>
+            )}
+          </div>
           <AnimatePresence initial={false}>
             {isExpanded && (
               <motion.div
@@ -969,73 +1142,56 @@ function MobileRow({
                 className="overflow-hidden"
               >
                 <div className="pt-3 flex flex-col gap-3">
-                  <div className="flex items-center justify-between">
-                    <StatusBadge
-                      state={state}
-                      passedLabel={t("board:jobView.pipeline.passed")}
-                      currentLabel={t("board:jobView.pipeline.current")}
-                      upcomingLabel={t("board:jobView.pipeline.upcoming")}
-                    />
-                    <button
-                      type="button"
-                      aria-label={t(
-                        "board:jobView.pipeline.reorderStageAria",
-                      )}
-                      className="text-muted hover:text-primary transition-colors bg-transparent border-0 p-1 cursor-grab touch-none"
-                      {...attributes}
-                      {...listeners}
-                    >
-                      <GripVertical size={14} />
-                    </button>
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <StatusBadge
+                        state={state}
+                        passedLabel={t("board:jobView.pipeline.passed")}
+                        currentLabel={t("board:jobView.pipeline.current")}
+                        upcomingLabel={t("board:jobView.pipeline.upcoming")}
+                      />
+                      <StageDateRow
+                        stage={stage}
+                        state={state}
+                        onEditDate={onEditDate}
+                        t={t}
+                      />
+                    </div>
+                    {state === "current" && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={onMarkComplete}
+                      >
+                        {t("board:jobView.pipeline.markComplete")}
+                      </Button>
+                    )}
                   </div>
                   <EditableStageName
                     name={stage.name}
                     onRename={onRename}
-                    renameAria={t("board:jobView.pipeline.renameStageAria")}
+                    editAria={t("board:jobView.pipeline.editNameAria")}
                   />
-                  {state === "passed" && stage.completedAt && (
-                    <div className="flex items-center gap-2 text-sm text-muted">
-                      <span>
-                        {t("board:jobView.pipeline.completedOn", {
-                          date: format(
-                            new Date(stage.completedAt),
-                            "MMM d, yyyy",
-                          ),
-                        })}
-                      </span>
-                      <HistoryDateEditor
-                        date={stage.completedAt}
-                        onChange={onEditDate}
-                        triggerLabel={t("board:jobView.editDate")}
-                        disableFutureDates
-                      />
-                    </div>
-                  )}
                   <NotesField
                     stageId={stage.id}
                     initialValue={stage.notes ?? ""}
-                    label={t("board:jobView.pipeline.notesLabel")}
-                    placeholder={t(
+                    placeholder={t("board:jobView.pipeline.addNotes")}
+                    notesPlaceholder={t(
                       "board:jobView.pipeline.notesPlaceholder",
                     )}
+                    saveLabel={t("buttons.save")}
+                    cancelLabel={t("buttons.cancel")}
                     onSave={onEditNotes}
                   />
-                  <div className="flex flex-wrap items-center gap-2">
-                    {state === "current" && (
-                      <Button type="button" onClick={onMarkComplete}>
-                        {t("board:jobView.pipeline.markComplete")}
-                      </Button>
-                    )}
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={onRequestDelete}
-                      aria-label={t(
-                        "board:jobView.pipeline.deleteStageAria",
+                  <div className="flex items-center justify-end">
+                    <DeleteButton
+                      deleteLabel={t("board:jobView.pipeline.deleteAction")}
+                      confirmLabel={t(
+                        "board:jobView.pipeline.deleteConfirm",
                       )}
-                    >
-                      {t("board:jobView.pipeline.deleteAction")}
-                    </Button>
+                      ariaLabel={t("board:jobView.pipeline.deleteStageAria")}
+                      onConfirm={onDelete}
+                    />
                   </div>
                 </div>
               </motion.div>
@@ -1047,7 +1203,7 @@ function MobileRow({
   );
 }
 
-function AddInline({
+function MobileAddRow({
   isAdding,
   placeholder,
   addLabel,
@@ -1068,7 +1224,7 @@ function AddInline({
       <button
         type="button"
         onClick={onStart}
-        className="inline-flex items-center gap-2 text-sm text-purple-soft hover:text-purple-mid transition-colors bg-transparent border-0 p-0 cursor-pointer"
+        className="inline-flex items-center gap-3 text-sm text-purple-soft hover:text-purple-mid transition-colors bg-transparent border-0 p-0 cursor-pointer"
       >
         <span className="w-8 h-8 rounded-full border border-dashed border-muted bg-transparent flex items-center justify-center">
           <Plus size={14} />
@@ -1079,6 +1235,9 @@ function AddInline({
   }
   return (
     <div className="flex items-center gap-2">
+      <span className="w-8 h-8 rounded-full border border-dashed border-muted bg-transparent flex items-center justify-center text-muted">
+        <Plus size={14} />
+      </span>
       <InlineAddInput
         placeholder={placeholder}
         onCancel={onCancel}
@@ -1116,7 +1275,7 @@ function EmptyState({
   onSubmitAdd: (name: string) => void;
 }): ReactNode {
   return (
-    <div className="flex flex-col items-center gap-3 py-10 text-center">
+    <div className="flex flex-col items-center gap-3 py-10 text-center w-full">
       <Workflow size={28} className="text-muted" />
       <p className="text-sm text-primary font-medium">{title}</p>
       <p className="text-xs text-muted max-w-xs">{hint}</p>
