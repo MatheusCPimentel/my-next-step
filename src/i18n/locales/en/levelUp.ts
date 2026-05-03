@@ -19,6 +19,7 @@ export default {
     questionLabel: "Question",
     answerLabel: "Answer",
     fromPrefix: "from: {{source}}",
+    fromStage: "From {{stage}}",
     addedManually: "Added manually",
     masterAria: 'Mark "{{question}}" as mastered',
     unmasterAria: 'Mark "{{question}}" as not mastered',

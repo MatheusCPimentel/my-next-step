@@ -45,14 +45,14 @@ describe("Dashboard", () => {
       renderDashboard();
 
       const card = getStatCardByLabel("Applied");
-      expect(within(card).getByText("3")).toBeInTheDocument();
+      expect(within(card).getByText("2")).toBeInTheDocument();
     });
 
-    it("renders the Interviewing count as the sum of HR and Technical interviews", () => {
+    it("renders the Interviewing count from active jobs only", () => {
       renderDashboard();
 
       const card = getStatCardByLabel("Interviewing");
-      expect(within(card).getByText("3")).toBeInTheDocument();
+      expect(within(card).getByText("2")).toBeInTheDocument();
     });
 
     it("renders the Offers count from the Board mock data", () => {

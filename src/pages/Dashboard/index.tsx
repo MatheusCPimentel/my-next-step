@@ -24,15 +24,15 @@ const MOCK_USER = { name: "John" };
 const RECENT_ACTIVITY_LIMIT = 3;
 const LEVEL_UP_CATEGORIES_LIMIT = 4;
 
-const APPLIED_COUNT = INITIAL_JOBS.filter(
-  (job) => job.columnId === "applied",
+const ACTIVE_JOBS = INITIAL_JOBS.filter((job) => !job.rejection);
+const APPLIED_COUNT = ACTIVE_JOBS.filter(
+  (job) => job.status === "applied",
 ).length;
-const INTERVIEWING_COUNT = INITIAL_JOBS.filter(
-  (job) =>
-    job.columnId === "hr_interview" || job.columnId === "technical_interview",
+const INTERVIEWING_COUNT = ACTIVE_JOBS.filter(
+  (job) => job.status === "interviewing",
 ).length;
-const OFFERS_COUNT = INITIAL_JOBS.filter(
-  (job) => job.columnId === "offer",
+const OFFERS_COUNT = ACTIVE_JOBS.filter(
+  (job) => job.status === "offer",
 ).length;
 const WEAK_POINTS_TOTAL = INITIAL_WEAK_POINTS.length;
 const WEAK_POINTS_BY_CATEGORY = INITIAL_WEAK_POINTS.reduce<Map<string, number>>(

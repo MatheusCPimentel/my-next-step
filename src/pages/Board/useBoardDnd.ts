@@ -1,10 +1,4 @@
-import {
-  useCallback,
-  useMemo,
-  useState,
-  type Dispatch,
-  type SetStateAction,
-} from "react";
+import { useCallback, useState, type Dispatch, type SetStateAction } from "react";
 import {
   PointerSensor,
   TouchSensor,
@@ -13,287 +7,261 @@ import {
   type DragStartEvent,
   type DragOverEvent,
   type DragEndEvent,
+  type Over,
 } from "@dnd-kit/core";
-import { appendStageMove } from "@/pages/Board/stageHistory";
-import type { Column, Job } from "@/pages/Board/types";
-
-const MAX_COLUMNS = 20;
-
-type ActiveDrag =
-  | { type: "card"; id: string }
-  | { type: "column"; id: string }
-  | null;
-
-type DragPreview = {
-  activeJobId: string;
-  overColumnId: string;
-  overJobId: string | null;
-};
+import { arrayMove } from "@dnd-kit/sortable";
+import { BOARD_COLUMNS, type DragData, type Job, type JobStatus } from "@/pages/Board/types";
 
 interface UseBoardDndArgs {
-  columns: Column[];
   jobs: Job[];
-  setColumns: Dispatch<SetStateAction<Column[]>>;
   setJobs: Dispatch<SetStateAction<Job[]>>;
   onDiscard: (job: Job) => void;
+  onAppliedToInterviewingMove?: (job: Job) => void;
+}
+
+const STATUS_VALUES = new Set<JobStatus>(BOARD_COLUMNS.map((c) => c.status));
+
+function isJobStatus(value: unknown): value is JobStatus {
+  return typeof value === "string" && STATUS_VALUES.has(value as JobStatus);
+}
+
+function resolveOverStatus(over: Over | null, jobs: Job[]): JobStatus | null {
+  if (!over) return null;
+  const data = over.data.current as DragData | undefined;
+  if (data?.type === "column") return data.status;
+  if (data?.type === "card") return data.status;
+  const overId = String(over.id);
+  if (isJobStatus(overId)) return overId;
+  const job = jobs.find((j) => j.id === overId);
+  return job ? job.status : null;
+}
+
+function moveJobAcrossColumns(
+  prev: Job[],
+  activeId: string,
+  targetStatus: JobStatus,
+  overId: string,
+): Job[] {
+  const fromIdx = prev.findIndex((j) => j.id === activeId);
+  if (fromIdx === -1) return prev;
+  const moved = { ...prev[fromIdx], status: targetStatus };
+  const without = prev.filter((_, i) => i !== fromIdx);
+
+  if (isJobStatus(overId)) {
+    let lastTargetIdx = -1;
+    for (let i = 0; i < without.length; i++) {
+      if (without[i].status === targetStatus) lastTargetIdx = i;
+    }
+    const insertAt =
+      lastTargetIdx >= 0 ? lastTargetIdx + 1 : without.length;
+    return [...without.slice(0, insertAt), moved, ...without.slice(insertAt)];
+  }
+
+  const overIdxInWithout = without.findIndex((j) => j.id === overId);
+  if (overIdxInWithout === -1) return prev;
+  return [
+    ...without.slice(0, overIdxInWithout),
+    moved,
+    ...without.slice(overIdxInWithout),
+  ];
 }
 
 export function useBoardDnd({
-  columns,
   jobs,
-  setColumns,
   setJobs,
   onDiscard,
+  onAppliedToInterviewingMove,
 }: UseBoardDndArgs) {
-  const [activeDrag, setActiveDrag] = useState<ActiveDrag>(null);
-  const [dragPreview, setDragPreview] = useState<DragPreview | null>(null);
+  const [activeJobId, setActiveJobId] = useState<string | null>(null);
+  const [originalStatus, setOriginalStatus] = useState<JobStatus | null>(null);
+  const [overColumnStatus, setOverColumnStatus] = useState<JobStatus | null>(
+    null,
+  );
+  const [discardOver, setDiscardOver] = useState(false);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
-    useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 5 } }),
+    useSensor(TouchSensor, {
+      activationConstraint: { delay: 250, tolerance: 5 },
+    }),
   );
 
-  const sortableColumnIds = useMemo(
-    () => columns.filter((c) => !c.locked).map((c) => c.id),
-    [columns],
-  );
-
-  const baselineJobsByColumn = useMemo(() => {
-    const map = new Map<string, Job[]>();
-    columns.forEach((c) => map.set(c.id, []));
-    jobs.forEach((j) => {
-      const list = map.get(j.columnId);
-      if (list) list.push(j);
-      else map.set(j.columnId, [j]);
-    });
-    return map;
-  }, [columns, jobs]);
-
-  const jobsByColumn = useMemo(() => {
-    if (!dragPreview) return baselineJobsByColumn;
-
-    const draggedJob = jobs.find((j) => j.id === dragPreview.activeJobId);
-    if (!draggedJob) return baselineJobsByColumn;
-
-    const sourceColumnId = draggedJob.columnId;
-    const targetColumnId = dragPreview.overColumnId;
-
-    const map = new Map(baselineJobsByColumn);
-
-    const previewJob: Job = { ...draggedJob, columnId: targetColumnId };
-
-    if (sourceColumnId === targetColumnId) {
-      const baseList = baselineJobsByColumn.get(targetColumnId) ?? [];
-      const nextList = baseList.filter((j) => j.id !== dragPreview.activeJobId);
-      if (dragPreview.overJobId) {
-        const overIndex = nextList.findIndex(
-          (j) => j.id === dragPreview.overJobId,
-        );
-        if (overIndex === -1) nextList.push(previewJob);
-        else nextList.splice(overIndex, 0, previewJob);
-      } else {
-        nextList.push(previewJob);
-      }
-      map.set(targetColumnId, nextList);
-    } else {
-      const sourceBase = baselineJobsByColumn.get(sourceColumnId) ?? [];
-      const nextSource = sourceBase.filter(
-        (j) => j.id !== dragPreview.activeJobId,
-      );
-      map.set(sourceColumnId, nextSource);
-
-      const targetBase = baselineJobsByColumn.get(targetColumnId) ?? [];
-      const nextTarget = targetBase.slice();
-      if (dragPreview.overJobId) {
-        const overIndex = nextTarget.findIndex(
-          (j) => j.id === dragPreview.overJobId,
-        );
-        if (overIndex === -1) nextTarget.push(previewJob);
-        else nextTarget.splice(overIndex, 0, previewJob);
-      } else {
-        nextTarget.push(previewJob);
-      }
-      map.set(targetColumnId, nextTarget);
-    }
-
-    return map;
-  }, [baselineJobsByColumn, jobs, dragPreview]);
-
-  const activeJob = useMemo(
-    () =>
-      activeDrag?.type === "card"
-        ? (jobs.find((j) => j.id === activeDrag.id) ?? null)
-        : null,
-    [activeDrag, jobs],
-  );
-
-  const activeColumn = useMemo(
-    () =>
-      activeDrag?.type === "column"
-        ? (columns.find((c) => c.id === activeDrag.id) ?? null)
-        : null,
-    [activeDrag, columns],
-  );
-
-  const findColumnIdForOver = useCallback(
-    (overId: string): string | null => {
-      if (overId.startsWith("column-")) {
-        return overId.slice("column-".length);
-      }
-      const byJob = jobs.find((j) => j.id === overId);
-      if (byJob) return byJob.columnId;
-      const byColumn = columns.find((c) => c.id === overId);
-      if (byColumn) return byColumn.id;
-      return null;
+  const handleDragStart = useCallback(
+    (event: DragStartEvent) => {
+      const { active } = event;
+      const type = (active.data.current as DragData | undefined)?.type;
+      if (type !== "card") return;
+      const id = String(active.id);
+      setActiveJobId(id);
+      const job = jobs.find((j) => j.id === id);
+      setOriginalStatus(job?.status ?? null);
     },
-    [jobs, columns],
+    [jobs],
   );
-
-  const ghostInsertAt = useMemo(
-    () =>
-      columns[columns.length - 1]?.locked ? columns.length - 1 : columns.length,
-    [columns],
-  );
-
-  const handleDragStart = useCallback((event: DragStartEvent) => {
-    const { active } = event;
-    const type = active.data.current?.type as "card" | "column" | undefined;
-    if (type === "card") {
-      setActiveDrag({ type: "card", id: String(active.id) });
-    } else if (type === "column") {
-      setActiveDrag({ type: "column", id: String(active.id) });
-    }
-  }, []);
 
   const handleDragOver = useCallback(
     (event: DragOverEvent) => {
       const { active, over } = event;
-      if (!over) return;
-      const activeType = active.data.current?.type;
-      if (activeType !== "card") return;
-      if (over.id === "discard") return;
+      if (!over) {
+        setOverColumnStatus(null);
+        setDiscardOver(false);
+        return;
+      }
+      if (over.id === "discard") {
+        setDiscardOver(true);
+        setOverColumnStatus(null);
+        return;
+      }
+      setDiscardOver(false);
+      const targetStatus = resolveOverStatus(over, jobs);
+      setOverColumnStatus(targetStatus);
 
+      const activeType = (active.data.current as DragData | undefined)?.type;
+      if (activeType !== "card" || !targetStatus) return;
       const activeId = String(active.id);
-      const overId = String(over.id);
-      if (overId === activeId) return;
-      const targetColumnId = findColumnIdForOver(overId);
-      if (!targetColumnId) return;
+      const activeJob = jobs.find((j) => j.id === activeId);
+      if (!activeJob || activeJob.status === targetStatus) return;
 
-      const overIsJob = jobs.some((j) => j.id === overId);
-      const overJobId = overIsJob ? overId : null;
-
-      setDragPreview((prev) => {
-        if (
-          prev &&
-          prev.activeJobId === activeId &&
-          prev.overColumnId === targetColumnId &&
-          prev.overJobId === overJobId
-        ) {
-          return prev;
-        }
-        return {
-          activeJobId: activeId,
-          overColumnId: targetColumnId,
-          overJobId,
-        };
-      });
+      setJobs((prev) =>
+        moveJobAcrossColumns(prev, activeId, targetStatus, String(over.id)),
+      );
     },
-    [jobs, findColumnIdForOver],
+    [jobs, setJobs],
   );
 
   const handleDragEnd = useCallback(
     (event: DragEndEvent) => {
       const { active, over } = event;
-      const activeType = active.data.current?.type;
+      const activeType = (active.data.current as DragData | undefined)?.type;
 
-      if (activeType === "card") {
-        if (over?.id === "discard") {
-          const job = jobs.find((j) => j.id === active.id);
-          if (job) {
-            onDiscard(job);
-          }
-        } else if (dragPreview) {
-          setJobs((prev) => {
-            const activeIndex = prev.findIndex(
-              (j) => j.id === dragPreview.activeJobId,
-            );
-            if (activeIndex === -1) return prev;
-            const activeJob = prev[activeIndex];
-            const copy = prev.slice();
-            copy.splice(activeIndex, 1);
+      const reset = () => {
+        setActiveJobId(null);
+        setOriginalStatus(null);
+        setOverColumnStatus(null);
+        setDiscardOver(false);
+      };
 
-            const sourceColumnId = activeJob.columnId;
-            const targetColumnId = dragPreview.overColumnId;
-            const movedJob: Job =
-              sourceColumnId === targetColumnId
-                ? { ...activeJob, columnId: targetColumnId }
-                : appendStageMove(
-                    { ...activeJob, columnId: targetColumnId },
-                    columns.find((c) => c.id === targetColumnId)?.label ?? targetColumnId,
-                    new Date().toISOString(),
-                  );
+      const revertOptimisticMove = (id: string) => {
+        if (originalStatus === null) return;
+        const current = jobs.find((j) => j.id === id);
+        if (!current || current.status === originalStatus) return;
+        setJobs((prev) =>
+          prev.map((j) =>
+            j.id === id ? { ...j, status: originalStatus } : j,
+          ),
+        );
+      };
 
-            if (dragPreview.overJobId) {
-              const overIndex = copy.findIndex(
-                (j) => j.id === dragPreview.overJobId,
-              );
-              if (overIndex === -1) {
-                copy.push(movedJob);
-              } else {
-                copy.splice(overIndex, 0, movedJob);
-              }
-            } else {
-              copy.push(movedJob);
-            }
-
-            return copy;
-          });
-        }
-      } else if (activeType === "column" && over) {
-        const activeId = String(active.id);
-        const overId = String(over.id);
-        if (activeId !== overId) {
-          const activeCol = columns.find((c) => c.id === activeId);
-          const overCol = columns.find((c) => c.id === overId);
-          if (activeCol && overCol && !activeCol.locked && !overCol.locked) {
-            setColumns((prev) => {
-              const activeIndex = prev.findIndex((c) => c.id === activeId);
-              const overIndex = prev.findIndex((c) => c.id === overId);
-              if (activeIndex === -1 || overIndex === -1) return prev;
-              const copy = [...prev];
-              const [moved] = copy.splice(activeIndex, 1);
-              copy.splice(overIndex, 0, moved);
-              return copy;
-            });
-          }
-        }
+      if (activeType !== "card") {
+        reset();
+        return;
       }
 
-      setActiveDrag(null);
-      setDragPreview(null);
+      const activeId = String(active.id);
+
+      if (discardOver || over?.id === "discard") {
+        revertOptimisticMove(activeId);
+        const job = jobs.find((j) => j.id === activeId);
+        if (job) {
+          onDiscard(
+            originalStatus !== null ? { ...job, status: originalStatus } : job,
+          );
+        }
+        reset();
+        return;
+      }
+
+      const targetStatus = resolveOverStatus(over, jobs);
+      if (!targetStatus) {
+        revertOptimisticMove(activeId);
+        reset();
+        return;
+      }
+
+      const activeJob = jobs.find((j) => j.id === activeId);
+      if (!activeJob) {
+        reset();
+        return;
+      }
+
+      const sourceStatus = originalStatus ?? activeJob.status;
+
+      if (sourceStatus === targetStatus) {
+        const overId = over ? String(over.id) : null;
+        if (overId && overId !== activeId && !isJobStatus(overId)) {
+          setJobs((prev) => {
+            const fromIndex = prev.findIndex((j) => j.id === activeId);
+            const toIndex = prev.findIndex((j) => j.id === overId);
+            if (fromIndex === -1 || toIndex === -1) return prev;
+            return arrayMove(prev, fromIndex, toIndex);
+          });
+        }
+        reset();
+        return;
+      }
+
+      const newCurrentStageId =
+        targetStatus === "interviewing" && activeJob.pipeline.length > 0
+          ? (activeJob.pipeline.find((s) => !s.completedAt)?.id ?? null)
+          : activeJob.currentStageId;
+
+      const movedJob: Job = {
+        ...activeJob,
+        status: targetStatus,
+        currentStageId: newCurrentStageId,
+        updatedAt: new Date().toISOString(),
+      };
+
+      setJobs((prev) =>
+        prev.map((j) => (j.id === activeId ? movedJob : j)),
+      );
+
+      if (sourceStatus === "applied" && targetStatus === "interviewing") {
+        onAppliedToInterviewingMove?.(movedJob);
+      }
+
+      reset();
     },
-    [jobs, columns, dragPreview, onDiscard, setColumns, setJobs],
+    [
+      jobs,
+      discardOver,
+      onDiscard,
+      onAppliedToInterviewingMove,
+      setJobs,
+      originalStatus,
+    ],
   );
 
   const handleDragCancel = useCallback(() => {
-    setActiveDrag(null);
-    setDragPreview(null);
-  }, []);
+    if (activeJobId !== null && originalStatus !== null) {
+      const id = activeJobId;
+      const status = originalStatus;
+      const current = jobs.find((j) => j.id === id);
+      if (current && current.status !== status) {
+        setJobs((prev) =>
+          prev.map((j) => (j.id === id ? { ...j, status } : j)),
+        );
+      }
+    }
+    setActiveJobId(null);
+    setOriginalStatus(null);
+    setOverColumnStatus(null);
+    setDiscardOver(false);
+  }, [activeJobId, originalStatus, jobs, setJobs]);
 
-  const addDisabled = columns.length >= MAX_COLUMNS;
+  const activeJob = activeJobId
+    ? (jobs.find((j) => j.id === activeJobId) ?? null)
+    : null;
 
   return {
     sensors,
-    sortableColumnIds,
-    jobsByColumn,
+    activeJobId,
     activeJob,
-    activeColumn,
-    activeDrag,
+    overColumnStatus,
+    discardOver,
     handleDragStart,
     handleDragOver,
     handleDragEnd,
     handleDragCancel,
-    ghostInsertAt,
-    addDisabled,
   } as const;
 }

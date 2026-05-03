@@ -28,6 +28,7 @@ export default {
     delete: "Delete",
     close: "Close",
     remove: "Remove",
+    discard: "Discard",
   },
   dialog: {
     closeSrOnly: "Close",
@@ -70,6 +71,7 @@ export default {
       jobUrl: "Job URL",
       benefits: "Benefits",
       history: "History",
+      pipeline: "Pipeline",
     },
     placeholders: {
       company: "Company name",

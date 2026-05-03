@@ -1,42 +1,70 @@
-import type { Column, Job } from "@/pages/Board/types";
+import { genId } from "@/lib/utils";
+import type { Job, PipelineStage } from "@/pages/Board/types";
 
-export { genId as newColumnId } from "@/lib/utils";
+const anthropicPipeline: PipelineStage[] = [
+  {
+    id: genId(),
+    name: "Recruiter call",
+    completedAt: "2026-04-10T15:00:00.000Z",
+  },
+  {
+    id: genId(),
+    name: "Coding round",
+    completedAt: "2026-04-18T17:30:00.000Z",
+    notes:
+      "Solved both problems with clean state machines. Interviewer asked about scaling streaming token rendering — got positive signal.",
+  },
+  {
+    id: genId(),
+    name: "System design",
+    startedAt: "2026-04-25T15:00:00.000Z",
+  },
+  { id: genId(), name: "Behavioral" },
+];
 
-export const INITIAL_COLUMNS: Column[] = [
-  { id: "applied", label: "Applied", locked: true },
-  { id: "hr_interview", label: "HR Interview", locked: false },
-  { id: "technical_interview", label: "Technical Interview", locked: false },
-  { id: "offer", label: "Offer", locked: true },
+const figmaPipeline: PipelineStage[] = [
+  { id: genId(), name: "Technical screen" },
+  { id: genId(), name: "Onsite" },
+  { id: genId(), name: "Team match" },
+];
+
+const stripePipeline: PipelineStage[] = [
+  { id: genId(), name: "Apply", completedAt: "2026-02-28T11:00:00.000Z" },
+  {
+    id: genId(),
+    name: "Technical",
+    completedAt: "2026-03-25T16:00:00.000Z",
+  },
+  {
+    id: genId(),
+    name: "Behavioral",
+    completedAt: "2026-04-21T17:00:00.000Z",
+  },
+];
+
+const notionPipeline: PipelineStage[] = [
+  {
+    id: genId(),
+    name: "Recruiter call",
+    completedAt: "2026-03-10T13:00:00.000Z",
+  },
+  {
+    id: genId(),
+    name: "Take-home",
+    completedAt: "2026-03-22T18:00:00.000Z",
+    notes:
+      "Spent ~6 hours on the take-home (block editor with undo/redo). Reviewer feedback was positive on architecture, light on test coverage.",
+  },
+  { id: genId(), name: "System design" },
 ];
 
 export const INITIAL_JOBS: Job[] = [
   {
-    id: "1",
-    company: "Stripe",
-    title: "Senior Frontend Engineer",
-    description: "Build payments UI for Stripe's dashboard at scale.",
-    requiredSkills: [
-      { name: "React", variant: "neutral" },
-      { name: "TypeScript", variant: "neutral" },
-      { name: "CSS", variant: "neutral" },
-      { name: "REST APIs", variant: "neutral" },
-    ],
-    niceToHaveSkills: [
-      { name: "Ruby", variant: "neutral" },
-      { name: "Stripe API", variant: "neutral" },
-    ],
-    columnId: "applied",
-    createdAt: "2026-04-22T09:00:00.000Z",
-    updatedAt: "2026-04-22T09:00:00.000Z",
-    stageHistory: [{ stage: "Applied", date: "2026-04-22T09:00:00.000Z" }],
-    fromJobMatch: false,
-  },
-  {
-    id: "2",
+    id: genId(),
     company: "Linear",
     title: "Product Engineer",
     description:
-      "Ship product features end-to-end across web and desktop. You'll own surfaces from spec to release, work directly with design, and pair with a tight team that ships every week. The role spans the editor, sync engine, and integrations layer.",
+      "Ship product features end-to-end across web and desktop. You'll own surfaces from spec to release, work directly with design, and pair with a tight team that ships every week.",
     requiredSkills: [
       { name: "React", variant: "success" },
       { name: "TypeScript", variant: "success" },
@@ -49,61 +77,21 @@ export const INITIAL_JOBS: Job[] = [
       { name: "Rust", variant: "neutral" },
       { name: "GraphQL", variant: "neutral" },
       { name: "WebSockets", variant: "neutral" },
-      { name: "Vitest", variant: "neutral" },
-      { name: "Storybook", variant: "neutral" },
     ],
-    matchVerdict:
-      "Strong fit on the frontend stack. Electron exposure is light but the rest aligns well with your last two roles.",
     contractType: "Full-time",
     salary: "$180k–$220k + equity",
-    benefits:
-      "Remote-first, unlimited PTO, $1k home office stipend, full health/dental/vision, 401k match.",
     jobUrl: "https://linear.app/careers/product-engineer",
     notes:
-      "Recruiter (Sam) reached out via LinkedIn on Apr 14. Prefers async written interviews. Mentioned a take-home pairing exercise for round 2.",
-    fromJobMatch: true,
-    fitScore: 92,
-    jobMatch: {
-      fitScore: 92,
-      opportunityScore: 84,
-      environmentScore: 78,
-      verdict:
-        "Strong fit overall. React, TypeScript, and Node align tightly with your last two roles, and the team's async-written culture matches how you operate. Main gap is Electron — expect a learning curve on packaging, native menus, and IPC.",
-      environmentBullets: [
-        {
-          text: "Remote-first with a strong written-async culture.",
-          type: "positive",
-        },
-        {
-          text: "Compensation aligns with the upper end of your target range.",
-          type: "positive",
-        },
-        {
-          text: "Small team — fewer mentors, more ownership pressure.",
-          type: "warning",
-        },
-      ],
-      skillBreakdown: [
-        { name: "React", score: 95, required: true },
-        { name: "TypeScript", score: 92, required: true },
-        { name: "Tailwind", score: 88, required: true },
-        { name: "Node.js", score: 80, required: true },
-        { name: "PostgreSQL", score: 55, required: true },
-        { name: "Electron", score: 35, required: true },
-        { name: "Rust", score: 20, required: false },
-        { name: "GraphQL", score: 60, required: false },
-        { name: "WebSockets", score: 70, required: false },
-        { name: "Vitest", score: 85, required: false },
-        { name: "Storybook", score: 75, required: false },
-      ],
-    },
-    columnId: "applied",
-    createdAt: "2026-04-15T14:30:00.000Z",
-    updatedAt: "2026-04-15T14:30:00.000Z",
-    stageHistory: [{ stage: "Applied", date: "2026-04-15T14:30:00.000Z" }],
+      "Recruiter (Sam) reached out via LinkedIn on Apr 22. Prefers async written interviews.",
+    fromJobMatch: false,
+    status: "applied",
+    pipeline: [],
+    currentStageId: null,
+    createdAt: "2026-04-22T14:30:00.000Z",
+    updatedAt: "2026-04-22T14:30:00.000Z",
   },
   {
-    id: "3",
+    id: genId(),
     company: "Vercel",
     title: "Software Engineer",
     description:
@@ -119,123 +107,23 @@ export const INITIAL_JOBS: Job[] = [
       { name: "Turborepo", variant: "neutral" },
       { name: "Edge Functions", variant: "neutral" },
       { name: "Terraform", variant: "neutral" },
-      { name: "AWS", variant: "neutral" },
     ],
     contractType: "Full-time",
     salary: "$170k–$200k",
     jobUrl: "https://vercel.com/careers",
     fromJobMatch: false,
-    columnId: "applied",
-    createdAt: "2026-04-08T11:15:00.000Z",
-    updatedAt: "2026-04-08T11:15:00.000Z",
-    stageHistory: [{ stage: "Applied", date: "2026-04-08T11:15:00.000Z" }],
+    status: "applied",
+    pipeline: [],
+    currentStageId: null,
+    createdAt: "2026-04-02T11:15:00.000Z",
+    updatedAt: "2026-04-02T11:15:00.000Z",
   },
   {
-    id: "4",
-    company: "GitHub",
-    title: "Senior Software Engineer",
-    description:
-      "Build developer-facing features on github.com. The team owns the code review experience: PRs, diffs, suggested changes, and the new AI-assisted review tooling. Expect to move across Ruby on Rails (backend), React/TypeScript (frontend), and a bit of Go for shared services.",
-    requiredSkills: [
-      { name: "Ruby", variant: "warning" },
-      { name: "React", variant: "success" },
-      { name: "TypeScript", variant: "success" },
-      { name: "Rails", variant: "warning" },
-      { name: "PostgreSQL", variant: "success" },
-      { name: "Redis", variant: "success" },
-      { name: "MySQL", variant: "neutral" },
-    ],
-    niceToHaveSkills: [
-      { name: "GraphQL", variant: "neutral" },
-      { name: "Sidekiq", variant: "neutral" },
-      { name: "Go", variant: "neutral" },
-      { name: "Kafka", variant: "neutral" },
-      { name: "Elasticsearch", variant: "neutral" },
-    ],
-    matchVerdict:
-      "Frontend skills are a strong match. Ruby/Rails will need a brush-up — they explicitly said it's a learn-on-the-job role.",
-    contractType: "Full-time",
-    salary: "$195k–$235k + RSUs",
-    benefits:
-      "Fully remote, 12 weeks parental leave, $5k learning budget, generous equity refresh.",
-    jobUrl: "https://github.com/about/careers",
-    notes:
-      "HR call went well — Mariana said the team is 8 engineers, mix of US + EU. Next step: a 90-min systems design discussion focused on PR rendering performance. She'll send the calendar invite this week.",
-    fromJobMatch: false,
-    fitScore: 78,
-    columnId: "hr_interview",
-    createdAt: "2026-03-28T10:00:00.000Z",
-    updatedAt: "2026-04-12T16:45:00.000Z",
-    stageHistory: [
-      { stage: "Applied", date: "2026-03-28T10:00:00.000Z" },
-      { stage: "HR Interview", date: "2026-04-12T16:45:00.000Z" },
-    ],
-  },
-  {
-    id: "5",
-    company: "Notion",
-    title: "Frontend Engineer",
-    description:
-      "Improve the editor experience for Notion users. Focus on block-level performance and collaborative editing.",
-    requiredSkills: [
-      { name: "React", variant: "success" },
-      { name: "TypeScript", variant: "success" },
-      { name: "ProseMirror", variant: "danger" },
-      { name: "CSS", variant: "success" },
-      { name: "IndexedDB", variant: "warning" },
-    ],
-    niceToHaveSkills: [
-      { name: "CRDTs", variant: "neutral" },
-      { name: "Web Workers", variant: "neutral" },
-      { name: "Yjs", variant: "neutral" },
-      { name: "WebAssembly", variant: "neutral" },
-    ],
-    contractType: "Full-time",
-    salary: "$165k–$195k",
-    jobUrl: "https://notion.so/careers",
-    notes: "ProseMirror gap is real — flagged it on the HR call.",
-    fromJobMatch: false,
-    fitScore: 65,
-    columnId: "hr_interview",
-    createdAt: "2026-03-20T08:30:00.000Z",
-    updatedAt: "2026-04-05T13:00:00.000Z",
-    stageHistory: [
-      { stage: "Applied", date: "2026-03-20T08:30:00.000Z" },
-      { stage: "HR Interview", date: "2026-04-05T13:00:00.000Z" },
-    ],
-  },
-  {
-    id: "6",
-    company: "Figma",
-    title: "Software Engineer",
-    description: "Work on Figma's rendering and design tooling.",
-    requiredSkills: [
-      { name: "TypeScript", variant: "neutral" },
-      { name: "WebGL", variant: "neutral" },
-      { name: "C++", variant: "danger" },
-      { name: "Canvas API", variant: "warning" },
-    ],
-    niceToHaveSkills: [
-      { name: "Rust", variant: "neutral" },
-      { name: "WebAssembly", variant: "neutral" },
-    ],
-    fromJobMatch: false,
-    fitScore: 55,
-    columnId: "technical_interview",
-    createdAt: "2026-03-05T12:00:00.000Z",
-    updatedAt: "2026-04-18T15:30:00.000Z",
-    stageHistory: [
-      { stage: "Applied", date: "2026-03-05T12:00:00.000Z" },
-      { stage: "HR Interview", date: "2026-03-15T10:00:00.000Z" },
-      { stage: "Technical Interview", date: "2026-04-18T15:30:00.000Z" },
-    ],
-  },
-  {
-    id: "7",
+    id: genId(),
     company: "Anthropic",
     title: "Frontend Engineer",
     description:
-      "Build product surfaces for Anthropic's Claude apps — claude.ai web, the Claude Code CLI's renderer, and internal tooling for the alignment team. The team is small, ships fast, and works closely with research.",
+      "Build product surfaces for Anthropic's Claude apps — claude.ai web, the Claude Code CLI's renderer, and internal tooling. The team is small, ships fast, and works closely with research.",
     requiredSkills: [
       { name: "React", variant: "success" },
       { name: "TypeScript", variant: "success" },
@@ -250,17 +138,16 @@ export const INITIAL_JOBS: Job[] = [
       { name: "Streaming UIs", variant: "neutral" },
       { name: "Anthropic SDK", variant: "neutral" },
       { name: "Server-Sent Events", variant: "neutral" },
-      { name: "PostgreSQL", variant: "neutral" },
     ],
     matchVerdict:
-      "Excellent frontend match and the Python ask is light (mostly for prototyping internal tools). Team explicitly liked your past streaming UI work.",
+      "Excellent frontend match and the Python ask is light. Team explicitly liked your past streaming UI work.",
     contractType: "Full-time",
     salary: "$210k–$255k base + equity + signing bonus",
     benefits:
-      "Hybrid (SF, 3 days/week), full health/dental/vision, $2k wellness stipend, 4 weeks PTO, generous equity grant with a 4-year vest.",
+      "Hybrid (SF, 3 days/week), full health/dental/vision, $2k wellness stipend, 4 weeks PTO.",
     jobUrl: "https://anthropic.com/careers/frontend-engineer",
     notes:
-      "Offer call with hiring manager (Priya) on Apr 21 — verbal offer of $230k base, 0.08% equity, $25k signing. Written offer arrives Monday. Decision deadline: 10 business days. Need to weigh against the GitHub process if they move fast.",
+      "Coding round went well per recruiter. Next up: 90-min system design focused on streaming UI architecture.",
     fromJobMatch: true,
     fitScore: 88,
     jobMatch: {
@@ -268,14 +155,14 @@ export const INITIAL_JOBS: Job[] = [
       opportunityScore: 91,
       environmentScore: 82,
       verdict:
-        "Excellent match. Frontend stack (React, TypeScript, Tailwind, Next.js) is daily-driver territory and the hiring manager flagged your streaming UI work as a key reason they're moving fast. Python ask is light — mostly for internal tooling — so the gap is comfortable rather than blocking.",
+        "Excellent match. Frontend stack (React, TypeScript, Tailwind, Next.js) is daily-driver territory and the hiring manager flagged your streaming UI work as a key reason they're moving fast. Python ask is light — mostly for internal tooling.",
       environmentBullets: [
         {
           text: "Compensation is well above your target with strong equity grant.",
           type: "positive",
         },
         {
-          text: "Hybrid (3 days SF) — relocation cost not addressed in offer letter.",
+          text: "Hybrid (3 days SF) — relocation cost not addressed.",
           type: "warning",
         },
         {
@@ -295,17 +182,105 @@ export const INITIAL_JOBS: Job[] = [
         { name: "Streaming UIs", score: 78, required: false },
         { name: "Anthropic SDK", score: 30, required: false },
         { name: "Server-Sent Events", score: 65, required: false },
-        { name: "PostgreSQL", score: 55, required: false },
       ],
     },
-    columnId: "offer",
+    status: "interviewing",
+    pipeline: anthropicPipeline,
+    currentStageId: anthropicPipeline[2].id,
+    createdAt: "2026-04-01T11:00:00.000Z",
+    updatedAt: "2026-04-18T17:30:00.000Z",
+  },
+  {
+    id: genId(),
+    company: "Figma",
+    title: "Software Engineer",
+    description:
+      "Work on Figma's rendering and design tooling. The team owns the canvas runtime and is investing in WebGL2/WebGPU performance improvements.",
+    requiredSkills: [
+      { name: "TypeScript", variant: "success" },
+      { name: "WebGL", variant: "neutral" },
+      { name: "C++", variant: "danger" },
+      { name: "Canvas API", variant: "warning" },
+    ],
+    niceToHaveSkills: [
+      { name: "Rust", variant: "neutral" },
+      { name: "WebAssembly", variant: "neutral" },
+    ],
+    contractType: "Full-time",
+    salary: "$190k–$230k",
+    fromJobMatch: false,
+    fitScore: 55,
+    status: "interviewing",
+    pipeline: figmaPipeline,
+    currentStageId: figmaPipeline[0].id,
+    createdAt: "2026-04-12T12:00:00.000Z",
+    updatedAt: "2026-04-12T12:00:00.000Z",
+  },
+  {
+    id: genId(),
+    company: "Stripe",
+    title: "Senior Frontend Engineer",
+    description:
+      "Build payments UI for Stripe's dashboard at scale. Focus on the merchant-facing checkout configuration surfaces.",
+    requiredSkills: [
+      { name: "React", variant: "success" },
+      { name: "TypeScript", variant: "success" },
+      { name: "CSS", variant: "success" },
+      { name: "REST APIs", variant: "success" },
+    ],
+    niceToHaveSkills: [
+      { name: "Ruby", variant: "neutral" },
+      { name: "Stripe API", variant: "neutral" },
+    ],
+    contractType: "Full-time",
+    salary: "$200k–$240k + equity",
+    benefits:
+      "Hybrid (SF/NYC), full health/dental/vision, generous parental leave, 401k match.",
+    jobUrl: "https://stripe.com/jobs",
+    notes:
+      "Verbal offer extended Apr 21 — written offer expected Monday. Decision deadline 10 business days.",
+    fromJobMatch: false,
+    fitScore: 90,
+    status: "offer",
+    pipeline: stripePipeline,
+    currentStageId: null,
     createdAt: "2026-02-28T11:00:00.000Z",
     updatedAt: "2026-04-21T17:00:00.000Z",
-    stageHistory: [
-      { stage: "Applied", date: "2026-02-28T11:00:00.000Z" },
-      { stage: "HR Interview", date: "2026-03-10T14:00:00.000Z" },
-      { stage: "Technical Interview", date: "2026-03-25T16:00:00.000Z" },
-      { stage: "Offer", date: "2026-04-21T17:00:00.000Z" },
+  },
+  {
+    id: genId(),
+    company: "Notion",
+    title: "Frontend Engineer",
+    description:
+      "Improve the editor experience for Notion users. Focus on block-level performance and collaborative editing.",
+    requiredSkills: [
+      { name: "React", variant: "success" },
+      { name: "TypeScript", variant: "success" },
+      { name: "ProseMirror", variant: "danger" },
+      { name: "CSS", variant: "success" },
+      { name: "IndexedDB", variant: "warning" },
     ],
+    niceToHaveSkills: [
+      { name: "CRDTs", variant: "neutral" },
+      { name: "Web Workers", variant: "neutral" },
+      { name: "Yjs", variant: "neutral" },
+    ],
+    contractType: "Full-time",
+    salary: "$165k–$195k",
+    jobUrl: "https://notion.so/careers",
+    notes:
+      "System design round didn't land — interviewer pushed hard on CRDT internals and ProseMirror plugin model.",
+    fromJobMatch: false,
+    fitScore: 65,
+    status: "interviewing",
+    pipeline: notionPipeline,
+    currentStageId: notionPipeline[2].id,
+    rejection: {
+      stageId: notionPipeline[2].id,
+      rejectedAt: "2026-04-05T19:00:00.000Z",
+      sentToLevelUp: true,
+    },
+    createdAt: "2026-03-01T08:30:00.000Z",
+    updatedAt: "2026-04-05T19:00:00.000Z",
   },
 ];

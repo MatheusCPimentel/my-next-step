@@ -23,13 +23,13 @@ To add a shadcn component: pnpm dlx shadcn add <component> (uses radix-nova styl
 
 ## Tech stack
 
-React 19 + Vite + TypeScript · React Router v7 · Tailwind CSS v4 · Shadcn/ui (radix-nova preset) · React Hook Form + Zod · TanStack Query · Framer Motion · Lucide icons · dnd-kit · Vitest + React Testing Library
+React 19 + Vite + TypeScript · React Router v7 · Tailwind CSS v4 · Shadcn/ui (radix-nova preset) · React Hook Form + Zod · TanStack Query · Framer Motion · Lucide icons · dnd-kit · date-fns · react-day-picker · Sonner (toasts) · i18next + react-i18next · Vitest + React Testing Library
 
 ## Architecture
 
 ### Routing
 
-All routes are nested under <Layout> in src/App.tsx using React Router's layout route pattern. Layout renders <Outlet /> — adding a new page means adding a <Route> inside the existing layout route, never wrapping pages individually.
+All routes are nested under <Layout> in src/App.tsx using React Router's layout route pattern. Layout renders <Outlet /> — adding a new page means adding a <Route> inside the existing layout route, never wrapping pages individually. App.tsx wraps everything in `<TooltipProvider>` from shadcn so any component can use Tooltip without its own provider.
 
 ### Layout + Sidebar
 
@@ -39,25 +39,36 @@ Sidebar (src/components/Sidebar/) owns its own collapsed state. It animates its 
 
 SidebarItem uses a fixed w-10 h-10 icon wrapper with mx-auto for centering. Labels are always in the DOM — collapse is achieved by animating maxWidth (0 → 200) and opacity on a motion.span with flex-1. This prevents the label from pushing the icon during animation. AnimatePresence is not used for nav labels.
 
+Sidebar/CollapsibleLabel.tsx houses the maxWidth/opacity collapse animation shared by SidebarItem and the footer rows.
+
+Sidebar/LanguageSwitcher/ is the footer dropdown that lets the user pick `en | pt | es`. Uses shadcn DropdownMenu and writes through `i18n.changeLanguage`.
+
 ### Page structure
 
 Pages live in src/pages/<PageName>/index.tsx. Sub-components used only by that page nest under src/pages/<PageName>/components/<ComponentName>/index.tsx, with a co-located index.test.tsx when it exists. Shared page data/types stay at the page root (e.g. types.ts, mockData.ts).
 
-Helpers shared across multiple sub-components of a single page (but not generic enough to live in src/components/) go under src/pages/<PageName>/components/_shared/<HelperName>/index.tsx. ResumeAnalyzer uses this for BulletList and SectionCard. Don't promote these to src/components/ unless another page needs them.
+Helpers shared across multiple sub-components of a single page (but not generic enough to live in src/components/) go under src/pages/<PageName>/components/_shared/<HelperName>/index.tsx (or a flat .ts file when there's no JSX). Don't promote these to src/components/ unless another page needs them.
+
+Current Dashboard layout:
+src/pages/Dashboard/
+index.tsx
+index.test.tsx
+(stats and quick-actions cards are local to the page; LevelUp summary pulls from `LevelUp/_shared/colorMap.ts`)
 
 Current Board layout:
 src/pages/Board/
 components/
-AddColumnButton/{index.tsx, index.test.tsx}
 BoardColumn/{index.tsx, index.test.tsx}
-DiscardDialog/{index.tsx, index.test.tsx}
+DiscardDialog/{index.tsx, index.test.tsx} (3-step modal: prompt → stage → debrief; emits a `DiscardOutcome` discriminated union — `removed` or `rejected` with stageId + Q&A questions sent to LevelUp)
 DiscardZone/index.tsx
-JobCard/index.tsx
+JobCard/{index.tsx, index.test.tsx}
 index.tsx
+index.test.tsx
 mockData.ts
-stageHistory.ts
-types.ts
-useBoardDnd.ts (page-scoped hook owning all dnd-kit state, sensors, and drag handlers; the page wires `onDiscard` to its discard dialog)
+types.ts (Job carries `pipeline: PipelineStage[]` + `currentStageId: string | null`; PipelineStage has `id`, `name`, optional `completedAt`, `startedAt`, `notes`)
+useBoardDnd.ts + useBoardDnd.test.ts (page-scoped hook owning all dnd-kit state, sensors, and drag handlers; the page wires `onDiscard` to its discard dialog)
+
+Columns are fixed: `applied`, `interviewing`, `offer`. Add/rename/delete-column features were removed — per-company process fidelity now lives in each job's pipeline. Dragging from Applied → Interviewing optimistically moves the card and opens JobDialog on the Pipeline tab so the user can immediately add stages.
 
 Current ResumeAnalyzer layout:
 src/pages/ResumeAnalyzer/
@@ -86,7 +97,7 @@ Explainer/index.tsx
 JobMatchForm/index.tsx
 JobMatchResult/index.tsx
 ScoreBar/index.tsx
-ScoreCard/{index.tsx, index.test.tsx}
+ScoreCard/{index.tsx, index.test.tsx} (consumes the shared ScoreRing for the opportunity ring)
 StaggerItem/index.tsx (page-scoped motion helper for the result-view stagger; transition differs from ResumeAnalyzer's SectionCard)
 helpers.ts
 index.tsx
@@ -97,9 +108,13 @@ types.ts (jobMatchSchema + FormValues — shared between page and JobMatchForm)
 Current LevelUp layout:
 src/pages/LevelUp/
 components/
-CategoryCard/index.tsx (owns the COLOR_DOT map)
+AddQuestionForm/index.tsx
+CategoryCard/index.tsx
+ColorPicker/index.tsx
 StatCard/index.tsx
 WeakPointItem/index.tsx
+_shared/
+colorMap.ts (COLOR_DOT map — consumed by CategoryCard and Dashboard's LevelUp summary)
 index.tsx
 index.test.tsx
 mockData.ts
@@ -107,16 +122,47 @@ types.ts
 
 Shared components live in src/components/<ComponentName>/index.tsx:
 src/components/
-AIVerdictCard/{index.tsx, index.test.tsx} (used by Resume Analyzer + Job Match)
+AIVerdictCard/{index.tsx, index.test.tsx} (used by Resume Analyzer + Job Match + JobDialog)
 ConfirmationModal/{index.tsx, index.test.tsx}
 ExpandableValue/index.tsx
-FeatureSteps/index.tsx
-JobDialog/{index.tsx, index.test.tsx}
+FeatureSteps/{index.tsx, index.test.tsx}
+JobDialog/ (see "JobDialog architecture" below)
+PipelineEditor/{index.tsx, index.test.tsx} (job-level interview pipeline editor; consumed by JobDialog's Pipeline tab — see "PipelineEditor architecture" below)
+ScoreRing/index.tsx (radial-progress ring; consumed by JobMatch ScoreCard and other score visuals — accepts `score`, `colorClass`, optional `subLabel`)
 SectionLabel/index.tsx (polymorphic `as`; tone="secondary" | "muted"; standardizes the `text-xs uppercase tracking-widest` label pattern)
 TagInput/{index.tsx, index.test.tsx}
-Layout/
-Sidebar/ (CollapsibleLabel.tsx houses the maxWidth/opacity collapse animation shared by SidebarItem and the footer rows)
-ui/ (shadcn primitives)
+Layout/index.tsx
+Sidebar/ (see "Layout + Sidebar" above)
+ui/ (shadcn primitives — button, calendar, dialog, dropdown-menu, input, popover, select, sonner, textarea, tooltip)
+
+### JobDialog architecture
+
+src/components/JobDialog/
+index.tsx (the orchestrator; switches between create / view / edit modes)
+index.test.tsx
+components/
+HistoryDateEditor/{index.tsx, index.test.tsx} (nested sub-component for editing a single stage's date — desktop uses Popover + react-day-picker Calendar, mobile uses a visually hidden `<input type="date">` with `showPicker()` triggered on click; accepts a `children` prop so consumers can supply their own click target)
+
+View mode renders three sibling tabs via a 3-state ViewToggle: **Job** (default — description, skills, contract, salary, benefits, URL, notes, AI verdict), **My fit** (Fit/Opportunity/Environment MetricCards, AI verdict, environment signals, skills breakdown via SkillSection — disabled with a Tooltip when no `jobMatch` is provided), **Pipeline** (renders `<PipelineEditor>` with the job's `pipeline`, `currentStageId`, and `jobCreatedAt`; always editable inline). Edit mode shows only the Job form — the Pipeline tab is unavailable in edit mode.
+
+The view-mode DialogContent uses `max-w-[calc(100vw-2rem)] sm:max-w-3xl max-h-[90dvh] overflow-y-auto overflow-x-hidden`; create/edit mode uses `min-h-[500px] md:max-w-2xl lg:max-w-3xl max-h-[90dvh] ... content-start` so the Job/Pipeline toggle in create mode stays anchored at the top. The header restructures responsively: title block stacked above the toggle on mobile (with the dropdown + close action cluster `absolute top-0 right-0`), inline on `sm:` and above.
+
+Edit mode is opened from a MoreVertical (⋮) DropdownMenu on the view header — never an inline Edit button. The dropdown trigger is hidden when the active tab is My fit or Pipeline.
+
+### PipelineEditor architecture
+
+`src/components/PipelineEditor/index.tsx` is the per-job interview pipeline editor. Renders a single horizontal stepper at all viewport sizes (mobile scrolls horizontally on touch via `ScrollableStepper`), a detail panel for the selected stage, and a "Process insights" card.
+
+Stage state is derived: `passed` (has `completedAt`), `current` (id matches `currentStageId`), `upcoming` (otherwise). Drag-to-reorder uses dnd-kit's `horizontalListSortingStrategy` with a `PointerSensor` (4px distance) and `TouchSensor` (250ms delay, 5px tolerance). Reorders are validated through the exported `isValidStageOrder(pipeline, currentStageId)` helper, which enforces `passed* current? upcoming*` — invalid drops are aborted and dnd-kit snaps back.
+
+Detail panel (per state):
+- **CURRENT**: status badge + Mark complete (text on desktop, Check icon on mobile next to trash); editable name with pencil; date row with Calendar icon — "Started on" or "Scheduled for" (auto-detected from `startedAt > now`), or italic "No date set" when unset. The displayed date IS the click target (dashed underline) — there is no separate "Edit date" link. Future dates are allowed on CURRENT.
+- **PASSED**: status badge + (on the most recent passed stage only) Reopen action (text on desktop, RotateCcw icon on mobile) + trash icon; "Completed on" date row with `disableFutureDates` on the picker.
+- **UPCOMING**: status badge + trash icon; no date row.
+
+Notes are click-to-edit via the bare-Textarea pattern (cursor-pointer on the placeholder/value, swap to Textarea on click, save/cancel buttons; `NOTES_MAX = 500` chars).
+
+Shared label constants: `LABEL_CLASS` for badges/headings, `STEPPER_LABEL_CLASS` (`text-[10px] md:text-[11px] uppercase ...`) for in-stepper labels (smaller on mobile).
 
 ### CSS / Design tokens
 
@@ -124,18 +170,18 @@ src/index.css uses a single @theme block (Tailwind v4) that registers all design
 
 bg-background / text-background — #0f0f0d (darkest, body bg)
 bg-page — #111110 (main content area)
-bg-surface — #141412 (sidebar)
+bg-surface — #141412 (sidebar, dialog content)
 bg-overlay — #1a1a18 (cards, pills, inputs)
 text-primary — #F1EFE8
 text-secondary — #B4B2A9
 text-muted — #888780
 bg-purple / text-purple — #534AB7 (primary action)
 text-purple-mid — #7B6FD4 (accent icon)
-text-purple-soft — #A89FE8 (active nav text)
-bg-teal / text-teal — #1D9E75 (progress/success)
+text-purple-soft — #A89FE8 (active nav text, link/secondary action text)
+bg-teal / text-teal — #1D9E75 (progress/success, fit score)
 bg-coral / text-coral — #D85A30 (weaknesses, algorithms category)
 bg-amber / text-amber — #EF9F27 (attention points, warnings, system-design category)
-bg-blue / text-blue — #378ADD (general-purpose category dot)
+bg-blue / text-blue — #378ADD (general-purpose category dot, environment score)
 border-border — rgba(255,255,255,0.08)
 border-border-hover — rgba(255,255,255,0.15)
 --board-col-width — 272px (consume via `w-(--board-col-width)` / `min-w-(--board-col-width)`)
@@ -151,10 +197,14 @@ Never use inline style for colors — always use Tailwind classes from the token
 
 - Named exports only — no default exports (except App.tsx which Vite requires)
 - Each page and component lives in its own folder with index.tsx
-- Server state → TanStack Query. Forms → React Hook Form + Zod. Never call fetch directly from a component — go through src/services/
-- All UI strings go through i18n. Use `useT()` from `@/i18n/hooks`. The English locale at `src/i18n/locales/en/` is the source of truth for the type shape — add a key there first; TypeScript will require it across pt and es.
+- Server state → TanStack Query. Forms → React Hook Form + Zod. When real fetches land, route them through `src/services/` — components never call fetch directly. (No services folder exists yet because all data is mocked.)
+- All UI strings go through i18n. Use `useT(<namespace>)` or `useT([<ns>, <ns>])` from `@/i18n/hooks`. The English locale at `src/i18n/locales/en/` is the source of truth for the type shape — add a key there first; TypeScript will require it across pt and es. Plurals use the `_one` / `_other` suffix and pass `count` as a number (see `dashboard.pointsToReview_one`).
+- Namespaces (must match `src/i18n/config.ts` `NAMESPACES`): `common`, `board`, `jobMatch`, `resumeAnalyzer`, `levelUp`, `dashboard`. Spanish locale stubs are intentionally empty — i18next falls back to English.
+- Toasts use `sonner` (shadcn `<Toaster>` is mounted via `src/components/ui/sonner.tsx`). Prefer inline feedback over toasts when in-place UI can carry the message.
 - No comments unless logic is genuinely non-obvious
 - Dark mode only; design reference: Linear, Perplexity
+- Mobile-first responsive: default styles target mobile, layer `sm:` / `md:` / `lg:` for larger viewports. Dialogs that override shadcn defaults must constrain mobile width explicitly (e.g. `max-w-[calc(100vw-2rem)] sm:max-w-3xl`) and add `overflow-x-hidden` to prevent action clusters from forcing horizontal scroll.
+- Tests that render components which use shadcn Tooltip primitives must wrap the render in `<TooltipProvider>` (App.tsx provides it at runtime, but `render()` from RTL doesn't include it). The JobDialog test file does this via a local `render()` wrapper.
 - When changes affect project structure, stack, or conventions, update this file
 - Before building any feature, read PRODUCT.md to understand the full product context, feature rules, and what is already done
 
@@ -183,6 +233,12 @@ NestJS + TypeScript + PostgreSQL · JWT auth with refresh tokens · Anthropic AP
 - No external library needed for Resume Analyzer upload
 - Use native HTML input[type=file] with drag and drop events
 - PDF validation: check file.type === 'application/pdf' and file.size <= 10MB
+
+### Date editing
+
+- Desktop: shadcn Popover + react-day-picker Calendar
+- Mobile: visually hidden `<input type="date">` triggered programmatically via `el.showPicker()` on a tap of the trigger button. The hidden input is `sr-only` (NOT `display: none`, otherwise `showPicker()` fails) and is always present in the DOM — there's no edit-mode state on mobile.
+- Date storage: ISO strings normalized to noon UTC (`YYYY-MM-DDT12:00:00.000Z`) so timezone shifts don't bump the displayed day.
 
 ### AI Integration
 

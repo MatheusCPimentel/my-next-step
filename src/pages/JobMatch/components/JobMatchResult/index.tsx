@@ -75,7 +75,7 @@ export function JobMatchResult({
             <Info size={16} />
           </button>
         </TooltipTrigger>
-        <TooltipContent sideOffset={8}>
+        <TooltipContent>
           <p>{t("jobMatch:result.pitch.tooltipText")}</p>
         </TooltipContent>
       </Tooltip>

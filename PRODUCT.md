@@ -25,7 +25,7 @@ When a feature ships, remove its entry — git history is the record of what was
 
 #### Card behavior
 
-- Rejected flow: currently removes the card after capturing the stage. Wrong-stage re-routing and the LevelUp interview debrief flow are deferred until LevelUp ships.
+- Rejected flow: wrong-stage re-routing is still deferred. (Per-stage capture and the LevelUp interview debrief Q&A flow are shipped.)
 
 #### Mobile
 

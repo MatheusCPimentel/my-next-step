@@ -2,14 +2,7 @@ import { useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import {
-  CheckCircle2,
-  ChevronDown,
-  ExternalLink,
-  MoreVertical,
-  X,
-} from "lucide-react";
-import { format } from "date-fns";
+import { ChevronDown, ExternalLink, MoreVertical, X } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -36,7 +29,7 @@ import { TagInput } from "@/components/TagInput";
 import { ExpandableValue } from "@/components/ExpandableValue";
 import { SectionLabel } from "@/components/SectionLabel";
 import { AIVerdictCard } from "@/components/AIVerdictCard";
-import { HistoryDateEditor } from "@/components/JobDialog/components/HistoryDateEditor";
+import { PipelineEditor } from "@/components/PipelineEditor";
 import { useT } from "@/i18n/hooks";
 import { genId } from "@/lib/utils";
 import type {
@@ -50,20 +43,31 @@ import type {
 
 type Mode = "create" | "view" | "edit";
 
+type ViewState = "job" | "myFit" | "pipeline";
+type FormViewState = "job" | "pipeline";
+
+export type JobDialogInitialView = ViewState;
+
 interface JobDialogProps {
   mode: Mode;
   job?: Job;
   jobMatch?: JobMatch;
-  columnId?: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSubmit: (job: Job) => void;
   onJobUpdate?: (job: Job) => void;
+  initialView?: ViewState;
 }
 
 const skillSchema = z.object({
   name: z.string(),
   variant: z.enum(["neutral", "success", "warning", "danger"]),
+});
+
+const pipelineStageSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  completedAt: z.string().optional(),
 });
 
 type Translate = ReturnType<typeof useT>["t"];
@@ -83,6 +87,8 @@ function makeJobSchema(t: Translate) {
     benefits: z.string().optional(),
     jobUrl: z.string().optional(),
     notes: z.string().optional(),
+    pipeline: z.array(pipelineStageSchema),
+    currentStageId: z.string().nullable(),
   });
 }
 
@@ -101,6 +107,8 @@ function defaultsFromJob(job?: Job): FormValues {
     benefits: job?.benefits ?? "",
     jobUrl: job?.jobUrl ?? "",
     notes: job?.notes ?? "",
+    pipeline: job?.pipeline ?? [],
+    currentStageId: job?.currentStageId ?? null,
   };
 }
 
@@ -263,32 +271,30 @@ function MetricCard({
   );
 }
 
-type ViewState = "job" | "myFit" | "history";
-
-interface ViewSegment {
-  value: ViewState;
+interface ViewSegment<T extends string> {
+  value: T;
   label: string;
   disabled?: boolean;
   disabledReason?: string;
 }
 
-function ViewToggle({
+function ViewToggle<T extends string>({
   active,
   onChange,
   segments,
 }: {
-  active: ViewState;
-  onChange: (next: ViewState) => void;
-  segments: ViewSegment[];
+  active: T;
+  onChange: (next: T) => void;
+  segments: ViewSegment<T>[];
 }) {
   return (
     <div
       role="tablist"
-      className="inline-flex items-center bg-overlay border border-border rounded-full p-0.5 text-xs font-medium w-fit"
+      className="inline-flex items-center bg-overlay border border-border rounded-full p-0.5 text-[10px] sm:text-xs font-medium w-fit max-w-full overflow-x-auto"
     >
       {segments.map((seg) => {
         const isActive = active === seg.value;
-        const baseClass = `px-3 py-1 rounded-full transition-colors ${
+        const baseClass = `px-3 py-1 rounded-full transition-colors whitespace-nowrap ${
           isActive
             ? "bg-purple text-primary"
             : seg.disabled
@@ -309,10 +315,7 @@ function ViewToggle({
                   {seg.label}
                 </span>
               </TooltipTrigger>
-              <TooltipContent
-                sideOffset={8}
-                className="max-w-[220px] text-center"
-              >
+              <TooltipContent className="max-w-[220px] text-center">
                 <p>{seg.disabledReason}</p>
               </TooltipContent>
             </Tooltip>
@@ -339,86 +342,24 @@ function EmptyValue({ label }: { label: string }) {
   return <p className="text-sm text-muted italic">{label}</p>;
 }
 
-function HistoryTimeline({
-  job,
-  onDateChange,
-}: {
-  job: Job;
-  onDateChange: (storedIndex: number, iso: string) => void;
-}) {
-  const { t } = useT(["common", "board"]);
-  const sorted = job.stageHistory
-    .map((entry, storedIndex) => ({ entry, storedIndex }))
-    .sort(
-      (a, b) =>
-        new Date(b.entry.date).getTime() - new Date(a.entry.date).getTime(),
-    );
-
-  return (
-    <div className="flex flex-col min-h-[540px] mt-5">
-      <SectionLabel as="label">{t("jobDialog.fields.history")}</SectionLabel>
-      <ol className="relative">
-        <span
-          aria-hidden
-          className="absolute left-[11px] top-4 bottom-3 w-px bg-border"
-        />
-        {sorted.map(({ entry, storedIndex }, i) => {
-          const upper =
-            i === 0 ? Date.now() : new Date(sorted[i - 1].entry.date).getTime();
-          const lower = new Date(entry.date).getTime();
-          const days = Math.max(0, Math.floor((upper - lower) / 86400000));
-          const timeLabel =
-            days === 0
-              ? t("board:jobView.lessThanADayInStage")
-              : t("board:jobView.daysInStage", { count: days });
-          return (
-            <li
-              key={`${entry.stage}-${entry.date}`}
-              className="relative flex items-start gap-3 py-3 pl-8"
-            >
-              <span
-                aria-hidden
-                className={`absolute left-[5px] top-4 w-3 h-3 rounded-full ring-4 ring-surface ${i === 0 ? "bg-purple" : "bg-muted/90"}`}
-              />
-              <div className="flex flex-1 flex-col gap-1 md:flex-row md:justify-between md:items-start md:gap-3">
-                <div className="flex flex-col">
-                  <span className="text-sm text-primary font-medium">
-                    {entry.stage}
-                  </span>
-                  <span className="text-xs text-muted">{timeLabel}</span>
-                </div>
-                <div className="flex flex-col items-start md:items-end">
-                  <span className="text-sm text-muted">
-                    {format(new Date(entry.date), "MMM d, yyyy")}
-                  </span>
-                  <HistoryDateEditor
-                    date={entry.date}
-                    onChange={(iso) => onDateChange(storedIndex, iso)}
-                    triggerLabel={t("board:jobView.editDate")}
-                    disableFutureDates
-                  />
-                </div>
-              </div>
-            </li>
-          );
-        })}
-      </ol>
-      <div className="mt-auto pt-6 pb-2 flex flex-col items-center gap-2 text-muted">
-        <CheckCircle2 size={18} />
-        <p className="text-xs">{t("board:jobView.noMoreHistory")}</p>
-      </div>
-    </div>
-  );
-}
-
 export function JobDialog(props: JobDialogProps) {
-  const { mode, job, jobMatch, open, onOpenChange, onSubmit } = props;
+  const {
+    mode,
+    job,
+    jobMatch,
+    open,
+    onOpenChange,
+    onSubmit,
+    onJobUpdate,
+    initialView,
+  } = props;
   const { t } = useT(["common", "board"]);
 
   const [internalMode, setInternalMode] = useState<Mode>(mode);
   const [prevOpen, setPrevOpen] = useState(open);
   const [prevInternalMode, setPrevInternalMode] = useState<Mode>(mode);
-  const [view, setView] = useState<ViewState>("job");
+  const [view, setView] = useState<ViewState>(initialView ?? "job");
+  const [formView, setFormView] = useState<FormViewState>("job");
 
   const schema = useMemo(() => makeJobSchema(t), [t]);
 
@@ -427,6 +368,8 @@ export function JobDialog(props: JobDialogProps) {
     control,
     handleSubmit,
     reset,
+    setValue,
+    watch,
     formState: { errors },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -439,13 +382,15 @@ export function JobDialog(props: JobDialogProps) {
       setInternalMode(mode);
       setPrevInternalMode(mode);
       reset(defaultsFromJob(job));
-      setView("job");
+      setView(initialView ?? "job");
+      setFormView("job");
     }
   }
 
   if (prevInternalMode !== internalMode) {
     setPrevInternalMode(internalMode);
     reset(defaultsFromJob(job));
+    setFormView("job");
   }
 
   const isEditable = internalMode !== "view";
@@ -469,10 +414,9 @@ export function JobDialog(props: JobDialogProps) {
       submitted = {
         ...(props.job ?? {}),
         id: genId(),
-        columnId: props.columnId!,
+        status: "applied",
         createdAt: now,
         updatedAt: now,
-        stageHistory: [{ stage: "Applied", date: now }],
         ...values,
       };
     } else {
@@ -480,14 +424,6 @@ export function JobDialog(props: JobDialogProps) {
     }
     onSubmit(submitted);
     onOpenChange(false);
-  };
-
-  const handleHistoryDateChange = (index: number, newIso: string) => {
-    if (!props.job) return;
-    const nextHistory = props.job.stageHistory.map((entry, i) =>
-      i === index ? { ...entry, date: newIso } : entry,
-    );
-    props.onJobUpdate?.({ ...props.job, stageHistory: nextHistory });
   };
 
   const handleCancel = () => {
@@ -511,8 +447,7 @@ export function JobDialog(props: JobDialogProps) {
     const noInfo = t("board:jobView.noInformation");
     const hasJobVerdict = !!job.matchVerdict?.trim();
     const hasMyFitVerdict = !!jobMatch?.verdict?.trim();
-    const hasHistory = job.stageHistory.length > 0;
-    const segments: ViewSegment[] = [
+    const segments: ViewSegment<ViewState>[] = [
       { value: "job", label: t("board:jobView.job") },
       {
         value: "myFit",
@@ -522,16 +457,13 @@ export function JobDialog(props: JobDialogProps) {
           ? t("board:jobView.myFitDisabledTooltip")
           : undefined,
       },
+      {
+        value: "pipeline",
+        label: t("board:jobView.pipeline.pipeline"),
+      },
     ];
-    if (hasHistory) {
-      segments.push({ value: "history", label: t("board:jobView.history") });
-    }
     const effectiveView: ViewState =
-      view === "myFit" && !jobMatch
-        ? "job"
-        : view === "history" && !hasHistory
-          ? "job"
-          : view;
+      view === "myFit" && !jobMatch ? "job" : view;
     const showMoreLabel = (count: number) =>
       t("board:jobView.showMore", { count });
     const showLessLabel = t("board:jobView.showLess");
@@ -540,7 +472,7 @@ export function JobDialog(props: JobDialogProps) {
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent
           showCloseButton={false}
-          className="w-full md:max-w-2xl lg:max-w-3xl min-h-[640px] max-h-[90dvh] overflow-y-auto overflow-x-hidden pb-[max(1rem,env(safe-area-inset-bottom))]"
+          className="w-full min-h-[500px] md:max-w-2xl lg:max-w-3xl max-h-[90dvh] overflow-y-auto overflow-x-hidden content-start pb-[max(1rem,env(safe-area-inset-bottom))]"
         >
           <DialogHeader className="sr-only">
             <DialogTitle>{titleForMode("view")}</DialogTitle>
@@ -649,8 +581,22 @@ export function JobDialog(props: JobDialogProps) {
             </div>
           )}
 
-          {effectiveView === "history" && hasHistory && (
-            <HistoryTimeline job={job} onDateChange={handleHistoryDateChange} />
+          {effectiveView === "pipeline" && (
+            <div className="flex flex-col min-w-0 h-full">
+              <PipelineEditor
+                pipeline={job.pipeline}
+                currentStageId={job.currentStageId}
+                jobCreatedAt={job.createdAt}
+                onChange={({ pipeline, currentStageId }) =>
+                  onJobUpdate?.({
+                    ...job,
+                    pipeline,
+                    currentStageId,
+                    updatedAt: new Date().toISOString(),
+                  })
+                }
+              />
+            </div>
           )}
 
           {effectiveView === "job" && (
@@ -743,169 +689,215 @@ export function JobDialog(props: JobDialogProps) {
     );
   }
 
+  const formSegments: ViewSegment<FormViewState>[] = [
+    { value: "job", label: t("board:jobView.job") },
+    { value: "pipeline", label: t("board:jobView.pipeline.pipeline") },
+  ];
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-[calc(100vw-2rem)] sm:max-w-3xl max-h-[90dvh] overflow-y-auto overflow-x-hidden pb-[max(1rem,env(safe-area-inset-bottom))]">
-        <DialogHeader>
-          <DialogTitle>{titleForMode(internalMode)}</DialogTitle>
-          <DialogDescription>
-            {descriptionForMode(internalMode)}
-          </DialogDescription>
+        <DialogHeader className="mb-2 sm:mb-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+            <div className="flex flex-col gap-2 min-w-0">
+              <DialogTitle>{titleForMode(internalMode)}</DialogTitle>
+              <DialogDescription>
+                {descriptionForMode(internalMode)}
+              </DialogDescription>
+            </div>
+            {internalMode === "create" && (
+              <div className="sm:shrink-0">
+                <ViewToggle
+                  active={formView}
+                  onChange={setFormView}
+                  segments={formSegments}
+                />
+              </div>
+            )}
+          </div>
         </DialogHeader>
 
-        <div className="flex flex-col md:flex-row gap-6">
-          <div className="flex-1 flex flex-col gap-4">
-            <div className="flex flex-col gap-1">
-              <label className={fieldLabel}>
-                {t("jobDialog.fields.company")}{" "}
-                <span className="text-muted">*</span>
-              </label>
-              <Input
-                {...register("company")}
-                placeholder={t("jobDialog.placeholders.company")}
-              />
-              {errors.company && (
-                <p className={errorText}>{errors.company.message}</p>
-              )}
-            </div>
-
-            <div className="flex flex-col gap-1">
-              <label className={fieldLabel}>
-                {t("jobDialog.fields.title")}{" "}
-                <span className="text-muted">*</span>
-              </label>
-              <Input
-                {...register("title")}
-                placeholder={t("jobDialog.placeholders.title")}
-              />
-              {errors.title && (
-                <p className={errorText}>{errors.title.message}</p>
-              )}
-            </div>
-
-            <div className="flex flex-col gap-1">
-              <label className={fieldLabel}>
-                {t("jobDialog.fields.description")}{" "}
-                <span className="text-muted">*</span>
-              </label>
-              <Textarea
-                {...register("description")}
-                placeholder={t("jobDialog.placeholders.description")}
-                className="min-h-[200px] border border-border rounded-lg"
-              />
-              {errors.description && (
-                <p className={errorText}>{errors.description.message}</p>
-              )}
-            </div>
-
-            <div className="flex flex-col gap-1">
-              <label className={fieldLabel}>
-                {t("jobDialog.fields.matchVerdict")}
-              </label>
-              <Textarea
-                {...register("matchVerdict")}
-                placeholder={t("jobDialog.placeholders.matchVerdict")}
-                className="min-h-[80px] border border-border rounded-lg"
-              />
-            </div>
-
-            <div className="flex flex-col gap-1">
-              <label className={fieldLabel}>
-                {t("jobDialog.fields.notes")}
-              </label>
-              <Textarea
-                {...register("notes")}
-                placeholder={t("jobDialog.placeholders.notes")}
-                className="min-h-[80px] border border-border rounded-lg"
-              />
-            </div>
-          </div>
-
-          <div className="flex-1 flex flex-col gap-4">
-            <div className="flex flex-col gap-1">
-              <label className={fieldLabel}>
-                {t("jobDialog.fields.requiredSkills")}{" "}
-                <span className="text-muted">*</span>
-              </label>
-              <Controller
-                name="requiredSkills"
-                control={control}
-                render={({ field }) => (
-                  <TagInput
-                    value={field.value}
-                    onChange={field.onChange}
-                    isEditable={isEditable}
-                    defaultVariant="neutral"
-                  />
+        <div
+          className={
+            internalMode !== "create" || formView === "job" ? "block" : "hidden"
+          }
+        >
+          <div className="flex flex-col md:flex-row gap-6">
+            <div className="flex-1 flex flex-col gap-4">
+              <div className="flex flex-col gap-1">
+                <label className={fieldLabel}>
+                  {t("jobDialog.fields.company")}{" "}
+                  <span className="text-muted">*</span>
+                </label>
+                <Input
+                  {...register("company")}
+                  placeholder={t("jobDialog.placeholders.company")}
+                />
+                {errors.company && (
+                  <p className={errorText}>{errors.company.message}</p>
                 )}
-              />
-              {errors.requiredSkills && (
-                <p className={errorText}>{errors.requiredSkills.message}</p>
-              )}
-            </div>
+              </div>
 
-            <div className="flex flex-col gap-1">
-              <label className={fieldLabel}>
-                {t("jobDialog.fields.niceToHaveSkills")}
-              </label>
-              <Controller
-                name="niceToHaveSkills"
-                control={control}
-                render={({ field }) => (
-                  <TagInput
-                    value={field.value}
-                    onChange={field.onChange}
-                    isEditable={isEditable}
-                    defaultVariant="neutral"
-                  />
+              <div className="flex flex-col gap-1">
+                <label className={fieldLabel}>
+                  {t("jobDialog.fields.title")}{" "}
+                  <span className="text-muted">*</span>
+                </label>
+                <Input
+                  {...register("title")}
+                  placeholder={t("jobDialog.placeholders.title")}
+                />
+                {errors.title && (
+                  <p className={errorText}>{errors.title.message}</p>
                 )}
-              />
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <label className={fieldLabel}>
+                  {t("jobDialog.fields.description")}{" "}
+                  <span className="text-muted">*</span>
+                </label>
+                <Textarea
+                  {...register("description")}
+                  placeholder={t("jobDialog.placeholders.description")}
+                  className="min-h-[200px] border border-border rounded-lg"
+                />
+                {errors.description && (
+                  <p className={errorText}>{errors.description.message}</p>
+                )}
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <label className={fieldLabel}>
+                  {t("jobDialog.fields.matchVerdict")}
+                </label>
+                <Textarea
+                  {...register("matchVerdict")}
+                  placeholder={t("jobDialog.placeholders.matchVerdict")}
+                  className="min-h-[80px] border border-border rounded-lg"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <label className={fieldLabel}>
+                  {t("jobDialog.fields.notes")}
+                </label>
+                <Textarea
+                  {...register("notes")}
+                  placeholder={t("jobDialog.placeholders.notes")}
+                  className="min-h-[80px] border border-border rounded-lg"
+                />
+              </div>
             </div>
 
-            <div className="flex flex-col gap-1">
-              <label className={fieldLabel}>
-                {t("jobDialog.fields.contractType")}
-              </label>
-              <Input
-                {...register("contractType")}
-                placeholder={t("jobDialog.placeholders.contractType")}
-              />
-            </div>
+            <div className="flex-1 flex flex-col gap-4">
+              <div className="flex flex-col gap-1">
+                <label className={fieldLabel}>
+                  {t("jobDialog.fields.requiredSkills")}{" "}
+                  <span className="text-muted">*</span>
+                </label>
+                <Controller
+                  name="requiredSkills"
+                  control={control}
+                  render={({ field }) => (
+                    <TagInput
+                      value={field.value}
+                      onChange={field.onChange}
+                      isEditable={isEditable}
+                      defaultVariant="neutral"
+                    />
+                  )}
+                />
+                {errors.requiredSkills && (
+                  <p className={errorText}>{errors.requiredSkills.message}</p>
+                )}
+              </div>
 
-            <div className="flex flex-col gap-1">
-              <label className={fieldLabel}>
-                {t("jobDialog.fields.salary")}
-              </label>
-              <Input
-                {...register("salary")}
-                placeholder={t("jobDialog.placeholders.salary")}
-              />
-            </div>
+              <div className="flex flex-col gap-1">
+                <label className={fieldLabel}>
+                  {t("jobDialog.fields.niceToHaveSkills")}
+                </label>
+                <Controller
+                  name="niceToHaveSkills"
+                  control={control}
+                  render={({ field }) => (
+                    <TagInput
+                      value={field.value}
+                      onChange={field.onChange}
+                      isEditable={isEditable}
+                      defaultVariant="neutral"
+                    />
+                  )}
+                />
+              </div>
 
-            <div className="flex flex-col gap-1">
-              <label className={fieldLabel}>
-                {t("jobDialog.fields.jobUrl")}
-              </label>
-              <Input
-                {...register("jobUrl")}
-                placeholder={t("jobDialog.placeholders.jobUrl")}
-              />
-            </div>
+              <div className="flex flex-col gap-1">
+                <label className={fieldLabel}>
+                  {t("jobDialog.fields.contractType")}
+                </label>
+                <Input
+                  {...register("contractType")}
+                  placeholder={t("jobDialog.placeholders.contractType")}
+                />
+              </div>
 
-            <div className="flex flex-col gap-1">
-              <label className={fieldLabel}>
-                {t("jobDialog.fields.benefits")}
-              </label>
-              <Textarea
-                {...register("benefits")}
-                placeholder={t("jobDialog.placeholders.benefits")}
-                className="min-h-[80px] border border-border rounded-lg"
-              />
+              <div className="flex flex-col gap-1">
+                <label className={fieldLabel}>
+                  {t("jobDialog.fields.salary")}
+                </label>
+                <Input
+                  {...register("salary")}
+                  placeholder={t("jobDialog.placeholders.salary")}
+                />
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <label className={fieldLabel}>
+                  {t("jobDialog.fields.jobUrl")}
+                </label>
+                <Input
+                  {...register("jobUrl")}
+                  placeholder={t("jobDialog.placeholders.jobUrl")}
+                />
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <label className={fieldLabel}>
+                  {t("jobDialog.fields.benefits")}
+                </label>
+                <Textarea
+                  {...register("benefits")}
+                  placeholder={t("jobDialog.placeholders.benefits")}
+                  className="min-h-[80px] border border-border rounded-lg"
+                />
+              </div>
             </div>
           </div>
         </div>
 
-        <DialogFooter className="border-t-0 bg-transparent mx-0 mb-0 p-0 sm:items-center">
+        {internalMode === "create" && (
+          <div className={formView === "pipeline" ? "block" : "hidden"}>
+            <Controller
+              name="pipeline"
+              control={control}
+              render={({ field }) => {
+                const csid = watch("currentStageId");
+                return (
+                  <PipelineEditor
+                    pipeline={field.value}
+                    currentStageId={csid}
+                    onChange={({ pipeline, currentStageId }) => {
+                      field.onChange(pipeline);
+                      setValue("currentStageId", currentStageId);
+                    }}
+                  />
+                );
+              }}
+            />
+          </div>
+        )}
+
+        <DialogFooter className="bg-transparent mx-0 mb-0 mt-6 p-0 pt-4 border-t border-border sm:items-center">
           <span className="text-muted text-xs sm:mr-auto">
             {t("jobDialog.requiredFields")}
           </span>

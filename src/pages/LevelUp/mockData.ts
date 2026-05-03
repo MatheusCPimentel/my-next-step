@@ -16,6 +16,7 @@ export const INITIAL_WEAK_POINTS: WeakPoint[] = [
     answer:
       "Use a sliding window with a Set or Map. Track the start of the window and move it forward when you hit a duplicate. Update the max length on each iteration. O(n) time, O(min(m, n)) space where m is the charset size.",
     sourceJob: "Senior Frontend @ Nubank",
+    sourceStage: { id: "stg-nubank-coding", name: "Coding round" },
     mastered: false,
   },
   {
@@ -45,6 +46,7 @@ export const INITIAL_WEAK_POINTS: WeakPoint[] = [
     answer:
       "Generate short keys via base62 encoding of an auto-incrementing ID or a hash of the URL. Store the mapping in a key-value store like Redis for hot reads, with Postgres as the source of truth. Use a CDN for redirects, rate-limit per IP, and shard by key prefix for horizontal scale.",
     sourceJob: "Staff Engineer @ Cloudflare",
+    sourceStage: { id: "stg-cloudflare-system", name: "System design" },
     mastered: false,
   },
   {

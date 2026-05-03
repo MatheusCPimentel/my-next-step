@@ -30,10 +30,11 @@ const makeJob = (overrides: Partial<Job> = {}): Job => ({
   description: "",
   requiredSkills: [],
   niceToHaveSkills: [],
-  columnId: "col-1",
+  status: "applied",
+  pipeline: [],
+  currentStageId: null,
   createdAt: "2026-04-01T00:00:00.000Z",
   updatedAt: "2026-04-01T00:00:00.000Z",
-  stageHistory: [{ stage: "Applied", date: "2026-04-01T00:00:00.000Z" }],
   fromJobMatch: false,
   ...overrides,
 });
@@ -51,160 +52,180 @@ function renderCard(job: Job, onClick?: () => void, dragging?: boolean) {
 }
 
 describe("JobCard", () => {
-  it("renders the title and company", () => {
-    renderCard(
-      makeJob({ company: "Stripe", title: "Senior Frontend Engineer" }),
-    );
-
-    expect(screen.getByText("Stripe")).toBeInTheDocument();
-    expect(screen.getByText("Senior Frontend Engineer")).toBeInTheDocument();
-  });
-
-  it("shows the fit score pill when fitScore is set", () => {
-    renderCard(makeJob({ fitScore: 78 }));
-
-    expect(screen.getByText("78% fit")).toBeInTheDocument();
-    expect(screen.queryByText("Not analyzed")).not.toBeInTheDocument();
-  });
-
-  it("renders '0% fit' (not 'Not analyzed') when fitScore is exactly 0", () => {
-    renderCard(makeJob({ fitScore: 0 }));
-
-    expect(screen.getByText("0% fit")).toBeInTheDocument();
-    expect(screen.queryByText("Not analyzed")).not.toBeInTheDocument();
-  });
-
-  it("shows the Not analyzed pill when fitScore is missing", () => {
-    renderCard(makeJob({ fitScore: undefined }));
-
-    expect(screen.getByText("Not analyzed")).toBeInTheDocument();
-    expect(screen.queryByText(/% fit/)).not.toBeInTheDocument();
-  });
-
-  it("calls onClick when the card body is clicked", () => {
-    const onClick = vi.fn();
-    renderCard(makeJob(), onClick);
-
-    fireEvent.click(screen.getByText("Acme"));
-
-    expect(onClick).toHaveBeenCalledTimes(1);
-  });
-
-  it("renders a short month-day date derived from updatedAt", () => {
-    renderCard(
-      makeJob({
-        updatedAt: "2026-04-15T12:00:00.000Z",
-        // Override default stageHistory so the latest entry doesn't dominate.
-        stageHistory: [{ stage: "Applied", date: "2026-04-15T12:00:00.000Z" }],
-        createdAt: "2026-04-15T12:00:00.000Z",
-      }),
-    );
-
-    expect(screen.getByText("Apr 15")).toBeInTheDocument();
-  });
-
-  it("falls back to createdAt when updatedAt is missing", () => {
-    const job = makeJob({
-      createdAt: "2026-03-08T12:00:00.000Z",
-      stageHistory: [],
-    });
-    delete (job as Partial<Job>).updatedAt;
-
-    renderCard(job);
-
-    expect(screen.getByText("Mar 8")).toBeInTheDocument();
-  });
-
-  it("renders all skills when there are 4 or fewer", () => {
-    renderCard(
-      makeJob({
-        requiredSkills: [
-          { name: "React", variant: "neutral" },
-          { name: "TypeScript", variant: "neutral" },
-          { name: "CSS", variant: "neutral" },
-          { name: "Testing", variant: "neutral" },
-        ],
-      }),
-    );
-
-    expect(screen.getByText("React")).toBeInTheDocument();
-    expect(screen.getByText("TypeScript")).toBeInTheDocument();
-    expect(screen.getByText("CSS")).toBeInTheDocument();
-    expect(screen.getByText("Testing")).toBeInTheDocument();
-    expect(screen.queryByText(/^\+/)).not.toBeInTheDocument();
-  });
-
-  it("caps the visible skills at 4 and appends a +N pill for the rest", () => {
-    renderCard(
-      makeJob({
-        requiredSkills: [
-          { name: "React", variant: "neutral" },
-          { name: "TypeScript", variant: "neutral" },
-          { name: "CSS", variant: "neutral" },
-          { name: "Testing", variant: "neutral" },
-          { name: "Node", variant: "neutral" },
-          { name: "GraphQL", variant: "neutral" },
-          { name: "Docker", variant: "neutral" },
-        ],
-      }),
-    );
-
-    expect(screen.getByText("React")).toBeInTheDocument();
-    expect(screen.getByText("TypeScript")).toBeInTheDocument();
-    expect(screen.getByText("CSS")).toBeInTheDocument();
-    expect(screen.getByText("Testing")).toBeInTheDocument();
-    expect(screen.queryByText("Node")).not.toBeInTheDocument();
-    expect(screen.queryByText("GraphQL")).not.toBeInTheDocument();
-    expect(screen.queryByText("Docker")).not.toBeInTheDocument();
-    expect(screen.getByText("+3")).toBeInTheDocument();
-  });
-
-  it("shows a +1 pill when there are exactly 5 skills", () => {
-    renderCard(
-      makeJob({
-        requiredSkills: [
-          { name: "React", variant: "neutral" },
-          { name: "TypeScript", variant: "neutral" },
-          { name: "CSS", variant: "neutral" },
-          { name: "Testing", variant: "neutral" },
-          { name: "Node", variant: "neutral" },
-        ],
-      }),
-    );
-
-    expect(screen.getByText("React")).toBeInTheDocument();
-    expect(screen.getByText("TypeScript")).toBeInTheDocument();
-    expect(screen.getByText("CSS")).toBeInTheDocument();
-    expect(screen.getByText("Testing")).toBeInTheDocument();
-    expect(screen.queryByText("Node")).not.toBeInTheDocument();
-    expect(screen.getByText("+1")).toBeInTheDocument();
-  });
-
-  describe("ghosting alert", () => {
-    it("shows the ghosting alert when the latest stage date is older than 7 days", () => {
-      const eightDaysAgo = new Date(
-        Date.now() - 8 * 86_400_000,
-      ).toISOString();
+  describe("compact variant (status = applied)", () => {
+    it("renders company and title only", () => {
       renderCard(
         makeJob({
-          columnId: "phone-screen",
-          stageHistory: [{ stage: "Applied", date: eightDaysAgo }],
+          company: "Stripe",
+          title: "Senior Frontend Engineer",
+          requiredSkills: [{ name: "React", variant: "neutral" }],
         }),
       );
 
-      expect(
-        screen.getByLabelText(/hasn't moved/i),
-      ).toBeInTheDocument();
+      expect(screen.getByText("Stripe")).toBeInTheDocument();
+      expect(screen.getByText("Senior Frontend Engineer")).toBeInTheDocument();
+      expect(screen.queryByText("React")).not.toBeInTheDocument();
     });
 
-    it("does not show the ghosting alert when the latest stage date is within the last 7 days", () => {
-      const threeDaysAgo = new Date(
-        Date.now() - 3 * 86_400_000,
+    it("does not render the fit pill", () => {
+      renderCard(makeJob({ fitScore: 78 }));
+
+      expect(screen.queryByText(/% fit/)).not.toBeInTheDocument();
+      expect(screen.queryByText("Not analyzed")).not.toBeInTheDocument();
+    });
+
+    it("does not render a date", () => {
+      const { container } = renderCard(
+        makeJob({ updatedAt: "2026-04-15T12:00:00.000Z" }),
+      );
+
+      expect(container.querySelector("time")).toBeNull();
+    });
+
+    it("does not render the pipeline progress block", () => {
+      renderCard(
+        makeJob({
+          pipeline: [{ id: "s1", name: "Recruiter" }],
+          currentStageId: "s1",
+        }),
+      );
+
+      expect(screen.queryByText(/Round/i)).not.toBeInTheDocument();
+      expect(screen.queryByText(/No pipeline defined/i)).not.toBeInTheDocument();
+      expect(
+        screen.queryByText(/All stages complete/i),
+      ).not.toBeInTheDocument();
+    });
+
+    it("calls onClick when the card body is clicked", () => {
+      const onClick = vi.fn();
+      renderCard(makeJob(), onClick);
+
+      fireEvent.click(screen.getByText("Acme"));
+
+      expect(onClick).toHaveBeenCalledTimes(1);
+    });
+
+  });
+
+  describe("full variant (status = interviewing)", () => {
+    const baseInterviewing = (overrides: Partial<Job> = {}): Job =>
+      makeJob({
+        status: "interviewing",
+        pipeline: [
+          { id: "s1", name: "Recruiter", completedAt: "2026-04-10T00:00:00.000Z" },
+          { id: "s2", name: "Coding round" },
+          { id: "s3", name: "System design" },
+        ],
+        currentStageId: "s2",
+        updatedAt: "2026-04-15T12:00:00.000Z",
+        createdAt: "2026-04-15T12:00:00.000Z",
+        ...overrides,
+      });
+
+    it("renders the round-of-total label and current stage name", () => {
+      renderCard(baseInterviewing());
+
+      expect(screen.getByText(/Round 2 of 3: Coding round/)).toBeInTheDocument();
+    });
+
+    it("renders one dot per pipeline stage", () => {
+      const { container } = renderCard(baseInterviewing());
+
+      const dots = container.querySelectorAll(
+        "span.w-1\\.5.h-1\\.5.rounded-full[aria-hidden='true']",
+      );
+      expect(dots).toHaveLength(3);
+    });
+
+    it("renders the fit pill on the full variant", () => {
+      renderCard(baseInterviewing({ fitScore: 78 }));
+
+      expect(screen.getByText("78% fit")).toBeInTheDocument();
+    });
+
+    it("renders a date in the bottom right", () => {
+      const { container } = renderCard(baseInterviewing());
+
+      expect(container.querySelector("time")).not.toBeNull();
+    });
+
+    it("renders 'No pipeline defined' when pipeline is empty", () => {
+      const { container } = renderCard(
+        baseInterviewing({ pipeline: [], currentStageId: null }),
+      );
+
+      expect(screen.getByText("No pipeline defined")).toBeInTheDocument();
+      const dots = container.querySelectorAll(
+        "span.w-1\\.5.h-1\\.5.rounded-full[aria-hidden='true']",
+      );
+      expect(dots).toHaveLength(0);
+    });
+
+    it("renders 'All stages complete' header when currentStageId is null and pipeline has stages", () => {
+      const { container } = renderCard(
+        baseInterviewing({
+          pipeline: [
+            { id: "s1", name: "Recruiter", completedAt: "2026-04-10T00:00:00.000Z" },
+            { id: "s2", name: "Coding round", completedAt: "2026-04-12T00:00:00.000Z" },
+          ],
+          currentStageId: null,
+        }),
+      );
+
+      expect(screen.getByText("All stages complete")).toBeInTheDocument();
+      const dots = container.querySelectorAll(
+        "span.w-1\\.5.h-1\\.5.rounded-full[aria-hidden='true']",
+      );
+      expect(dots).toHaveLength(2);
+    });
+  });
+
+  describe("full variant (status = offer)", () => {
+    it("renders the pipeline progress block", () => {
+      renderCard(
+        makeJob({
+          status: "offer",
+          pipeline: [
+            { id: "s1", name: "Recruiter", completedAt: "2026-04-10T00:00:00.000Z" },
+            { id: "s2", name: "Coding", completedAt: "2026-04-12T00:00:00.000Z" },
+          ],
+          currentStageId: null,
+        }),
+      );
+
+      expect(screen.getByText("All stages complete")).toBeInTheDocument();
+    });
+  });
+
+  describe("ghosting alert", () => {
+    it("shows the ghosting alert when createdAt is older than 7 days and pipeline has no completed stages", () => {
+      const eightDaysAgo = new Date(Date.now() - 8 * 86_400_000).toISOString();
+      const today = new Date().toISOString();
+      renderCard(
+        makeJob({
+          status: "interviewing",
+          pipeline: [],
+          createdAt: eightDaysAgo,
+          updatedAt: today,
+        }),
+      );
+
+      expect(screen.getByLabelText(/hasn't moved/i)).toBeInTheDocument();
+    });
+
+    it("does not show the ghosting alert when latest completedAt is recent even if createdAt is old", () => {
+      const today = new Date().toISOString();
+      const thirtyDaysAgo = new Date(
+        Date.now() - 30 * 86_400_000,
       ).toISOString();
       renderCard(
         makeJob({
-          columnId: "phone-screen",
-          stageHistory: [{ stage: "Applied", date: threeDaysAgo }],
+          status: "interviewing",
+          pipeline: [{ id: "s1", name: "Recruiter", completedAt: today }],
+          currentStageId: null,
+          createdAt: thirtyDaysAgo,
+          updatedAt: thirtyDaysAgo,
         }),
       );
 
@@ -213,14 +234,18 @@ describe("JobCard", () => {
       ).not.toBeInTheDocument();
     });
 
-    it("does not show the ghosting alert when the column is 'offer'", () => {
+    it("does not show the ghosting alert when status is 'offer'", () => {
       const thirtyDaysAgo = new Date(
         Date.now() - 30 * 86_400_000,
       ).toISOString();
       renderCard(
         makeJob({
-          columnId: "offer",
-          stageHistory: [{ stage: "Applied", date: thirtyDaysAgo }],
+          status: "offer",
+          createdAt: thirtyDaysAgo,
+          updatedAt: thirtyDaysAgo,
+          pipeline: [
+            { id: "s1", name: "Recruiter", completedAt: thirtyDaysAgo },
+          ],
         }),
       );
 
@@ -235,8 +260,12 @@ describe("JobCard", () => {
       ).toISOString();
       renderCard(
         makeJob({
-          columnId: "phone-screen",
-          stageHistory: [{ stage: "Applied", date: thirtyDaysAgo }],
+          status: "interviewing",
+          createdAt: thirtyDaysAgo,
+          updatedAt: thirtyDaysAgo,
+          pipeline: [
+            { id: "s1", name: "Recruiter", completedAt: thirtyDaysAgo },
+          ],
         }),
         undefined,
         true,

@@ -4,7 +4,6 @@ import {
   act,
   render as rtlRender,
   screen,
-  within,
   type RenderResult,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -33,39 +32,6 @@ afterEach(async () => {
   await i18n.changeLanguage("en");
 });
 
-type MatchMediaFn = (query: string) => MediaQueryList;
-const ORIGINAL_MATCH_MEDIA = window.matchMedia as MatchMediaFn | undefined;
-
-function setMatchMediaDesktop() {
-  Object.defineProperty(window, "matchMedia", {
-    configurable: true,
-    writable: true,
-    value: (query: string) =>
-      ({
-        matches: true,
-        media: query,
-        onchange: null,
-        addListener: () => {},
-        removeListener: () => {},
-        addEventListener: () => {},
-        removeEventListener: () => {},
-        dispatchEvent: () => false,
-      }) as unknown as MediaQueryList,
-  });
-}
-
-function restoreMatchMedia() {
-  if (ORIGINAL_MATCH_MEDIA) {
-    Object.defineProperty(window, "matchMedia", {
-      configurable: true,
-      writable: true,
-      value: ORIGINAL_MATCH_MEDIA,
-    });
-  } else {
-    Reflect.deleteProperty(window, "matchMedia");
-  }
-}
-
 const makeJob = (overrides: Partial<Job> = {}): Job => ({
   id: "job-1",
   company: "Acme",
@@ -79,10 +45,11 @@ const makeJob = (overrides: Partial<Job> = {}): Job => ({
   benefits: "Health, PTO",
   jobUrl: "https://example.com/job",
   notes: "Recruiter is friendly",
-  columnId: "applied",
+  status: "applied",
+  pipeline: [],
+  currentStageId: null,
   createdAt: "2026-04-01T00:00:00.000Z",
   updatedAt: "2026-04-01T00:00:00.000Z",
-  stageHistory: [{ stage: "Applied", date: "2026-04-01T00:00:00.000Z" }],
   ...overrides,
 });
 
@@ -122,7 +89,7 @@ function Harness({
   mode,
   job,
   jobMatch,
-  columnId,
+  columnId: _columnId,
   onSubmit = vi.fn(),
 }: HarnessProps) {
   const [open, setOpen] = useState(initialOpen);
@@ -138,7 +105,6 @@ function Harness({
         mode={mode}
         job={job}
         jobMatch={jobMatch}
-        columnId={columnId}
         open={open}
         onOpenChange={setOpen}
         onSubmit={onSubmit}
@@ -267,9 +233,90 @@ describe("JobDialog", () => {
       expect(submitted.requiredSkills).toEqual([
         { name: "React", variant: "neutral" },
       ]);
-      expect(submitted.columnId).toBe("phone");
+      expect(submitted.status).toBe("applied");
       expect(submitted.id).toEqual(expect.any(String));
       expect(submitted.id.length).toBeGreaterThan(0);
+    });
+  });
+
+  describe("create mode pipeline", () => {
+    it("includes the typed pipeline stage and sets currentStageId to it on the submitted Job", async () => {
+      const user = userEvent.setup();
+      const onSubmit = vi.fn();
+      render(<Harness mode="create" columnId="applied" onSubmit={onSubmit} />);
+
+      await user.type(screen.getByPlaceholderText("Company name"), "Acme");
+      await user.type(
+        screen.getByPlaceholderText("Job title"),
+        "Senior Engineer",
+      );
+      await user.type(
+        screen.getByPlaceholderText("What is the role about?"),
+        "Build great products",
+      );
+      const skillInputs = screen.getAllByPlaceholderText("Add a skill");
+      await user.type(skillInputs[0], "React{Enter}");
+
+      await user.click(screen.getByRole("tab", { name: /^pipeline$/i }));
+
+      const addStageButtons = screen.getAllByRole("button", {
+        name: /^add stage$/i,
+      });
+      await user.click(addStageButtons[0]);
+      const stageInputs = await screen.findAllByPlaceholderText(
+        "New stage name",
+      );
+      await user.type(stageInputs[0], "Phone screen{Enter}");
+
+      await user.click(screen.getByRole("button", { name: /^save$/i }));
+
+      expect(onSubmit).toHaveBeenCalledTimes(1);
+      const submitted = onSubmit.mock.calls[0][0] as Job;
+      expect(submitted.pipeline).toHaveLength(1);
+      expect(submitted.pipeline[0].name).toBe("Phone screen");
+      expect(submitted.currentStageId).toBe(submitted.pipeline[0].id);
+    });
+
+    it("renders the Job/Pipeline toggle in create mode and switches the visible body when the Pipeline tab is clicked", async () => {
+      const user = userEvent.setup();
+      render(<Harness mode="create" columnId="applied" />);
+
+      const jobTab = screen.getByRole("tab", { name: /^job$/i });
+      const pipelineTab = screen.getByRole("tab", { name: /^pipeline$/i });
+      expect(jobTab).toBeInTheDocument();
+      expect(pipelineTab).toBeInTheDocument();
+      expect(jobTab).toHaveAttribute("aria-selected", "true");
+
+      const companyInput = screen.getByPlaceholderText("Company name");
+      const formPanel = companyInput.closest("div.block, div.hidden");
+      expect(formPanel).toHaveClass("block");
+
+      await user.click(pipelineTab);
+
+      expect(pipelineTab).toHaveAttribute("aria-selected", "true");
+      expect(formPanel).toHaveClass("hidden");
+      expect(
+        screen.getAllByRole("button", { name: /^add stage$/i }).length,
+      ).toBeGreaterThan(0);
+    });
+
+    it("preserves form values when switching from Job to Pipeline and back", async () => {
+      const user = userEvent.setup();
+      render(<Harness mode="create" columnId="applied" />);
+
+      const companyInput = screen.getByPlaceholderText(
+        "Company name",
+      ) as HTMLInputElement;
+      await user.type(companyInput, "Stripe");
+      expect(companyInput.value).toBe("Stripe");
+
+      await user.click(screen.getByRole("tab", { name: /^pipeline$/i }));
+      await user.click(screen.getByRole("tab", { name: /^job$/i }));
+
+      const reopened = screen.getByPlaceholderText(
+        "Company name",
+      ) as HTMLInputElement;
+      expect(reopened.value).toBe("Stripe");
     });
   });
 
@@ -334,62 +381,51 @@ describe("JobDialog", () => {
     });
   });
 
-  describe("stage history in view mode", () => {
-    it("renders each stage history entry with its label after switching to the History tab", async () => {
-      const user = userEvent.setup();
-      const job = makeJob({
-        stageHistory: [
-          { stage: "Applied", date: "2026-04-01T10:00:00.000Z" },
-          { stage: "HR Interview", date: "2026-04-15T14:00:00.000Z" },
-          { stage: "Tech Interview", date: "2026-04-22T09:00:00.000Z" },
-        ],
-      });
-      render(<Harness mode="view" job={job} />);
-
-      await user.click(screen.getByRole("tab", { name: /^history$/i }));
-
-      expect(screen.getByText("Applied")).toBeInTheDocument();
-      expect(screen.getByText("HR Interview")).toBeInTheDocument();
-      expect(screen.getByText("Tech Interview")).toBeInTheDocument();
-    });
-
-    it("renders the 'No more history to show' empty-state copy when the History tab is active", async () => {
-      const user = userEvent.setup();
-      const job = makeJob({
-        stageHistory: [
-          { stage: "Applied", date: "2026-04-01T10:00:00.000Z" },
-        ],
-      });
-      render(<Harness mode="view" job={job} />);
-
-      await user.click(screen.getByRole("tab", { name: /^history$/i }));
-
-      expect(screen.getByText(/no more history to show/i)).toBeInTheDocument();
-    });
-
-    it("does not render the History tab when stageHistory is empty", () => {
-      const job = makeJob({ stageHistory: [] });
-      render(<Harness mode="view" job={job} />);
+  describe("pipeline tab in view mode", () => {
+    it("renders the Pipeline tab even when the pipeline is empty", () => {
+      render(<Harness mode="view" job={makeJob()} />);
 
       expect(
-        screen.queryByRole("tab", { name: /^history$/i }),
-      ).not.toBeInTheDocument();
+        screen.getByRole("tab", { name: /^pipeline$/i }),
+      ).toBeInTheDocument();
     });
 
-    it("does not render the History tab in edit mode", async () => {
+    it("renders the editor's empty-state copy when switching to the Pipeline tab with no stages", async () => {
       const user = userEvent.setup();
-      const job = makeJob({
-        stageHistory: [
-          { stage: "Applied", date: "2026-04-01T10:00:00.000Z" },
-        ],
-      });
-      render(<Harness mode="view" job={job} />);
+      render(<Harness mode="view" job={makeJob()} />);
+
+      await user.click(screen.getByRole("tab", { name: /^pipeline$/i }));
+
+      expect(screen.getByText(/no stages yet/i)).toBeInTheDocument();
+    });
+
+    it("does not render the Pipeline tab in edit mode", async () => {
+      const user = userEvent.setup();
+      render(<Harness mode="view" job={makeJob()} />);
 
       await openEdit(user);
 
       expect(
-        screen.queryByRole("tab", { name: /^history$/i }),
+        screen.queryByRole("tab", { name: /^pipeline$/i }),
       ).not.toBeInTheDocument();
+    });
+
+    it("renders the Pipeline tab as the active view when initialView is 'pipeline'", () => {
+      const job = makeJob();
+      render(
+        <JobDialog
+          mode="view"
+          job={job}
+          open
+          onOpenChange={vi.fn()}
+          onSubmit={vi.fn()}
+          initialView="pipeline"
+        />,
+      );
+
+      const pipelineTab = screen.getByRole("tab", { name: /^pipeline$/i });
+      expect(pipelineTab).toHaveAttribute("aria-selected", "true");
+      expect(screen.getByText(/no stages yet/i)).toBeInTheDocument();
     });
   });
 
@@ -577,7 +613,7 @@ describe("JobDialog", () => {
       const job = makeJob({
         id: "job-42",
         title: "Original Title",
-        columnId: "phone",
+        status: "interviewing",
       });
 
       render(
@@ -603,7 +639,7 @@ describe("JobDialog", () => {
       expect(onSubmit).toHaveBeenCalledTimes(1);
       const submitted = onSubmit.mock.calls[0][0] as Job;
       expect(submitted.id).toBe("job-42");
-      expect(submitted.columnId).toBe("phone");
+      expect(submitted.status).toBe("interviewing");
       expect(submitted.title).toBe("Updated Title");
       expect(submitted.description).toBe(job.description);
 
@@ -656,104 +692,6 @@ describe("JobDialog", () => {
       expect(onSubmit).toHaveBeenCalledTimes(1);
       const submitted = onSubmit.mock.calls[0][0] as Job;
       expect(submitted.company).toBe("Stripe");
-    });
-  });
-
-  describe("history date editing wiring", () => {
-    beforeEach(() => {
-      setMatchMediaDesktop();
-    });
-
-    afterEach(() => {
-      restoreMatchMedia();
-    });
-
-    it("calls onJobUpdate with a job whose stageHistory entry is updated to the picked ISO date", async () => {
-      const user = userEvent.setup();
-      const onJobUpdate = vi.fn();
-      const job = makeJob({
-        stageHistory: [
-          { stage: "Applied", date: "2026-04-15T12:00:00.000Z" },
-        ],
-      });
-
-      render(
-        <JobDialog
-          mode="view"
-          job={job}
-          open
-          onOpenChange={() => {}}
-          onSubmit={() => {}}
-          onJobUpdate={onJobUpdate}
-        />,
-      );
-
-      await user.click(screen.getByRole("tab", { name: /^history$/i }));
-      await user.click(screen.getByRole("button", { name: /edit date/i }));
-      const grid = await screen.findByRole("grid");
-      await user.click(
-        within(grid).getByRole("button", { name: /April 20th, 2026/ }),
-      );
-
-      expect(onJobUpdate).toHaveBeenCalledTimes(1);
-      const updated = onJobUpdate.mock.calls[0][0] as Job;
-      expect(updated.id).toBe(job.id);
-      expect(updated.stageHistory).toHaveLength(1);
-      expect(updated.stageHistory[0].stage).toBe("Applied");
-      expect(updated.stageHistory[0].date).toMatch(
-        /^2026-04-20T12:00:00\.000Z$/,
-      );
-    });
-
-    it("renders history entries sorted descending by date and updates the original stored index when the first row is edited", async () => {
-      const user = userEvent.setup();
-      const onJobUpdate = vi.fn();
-      // Stored order: newer date first, older date second.
-      const job = makeJob({
-        stageHistory: [
-          { stage: "HR Interview", date: "2026-04-25T12:00:00.000Z" },
-          { stage: "Applied", date: "2026-04-10T12:00:00.000Z" },
-        ],
-      });
-
-      render(
-        <JobDialog
-          mode="view"
-          job={job}
-          open
-          onOpenChange={() => {}}
-          onSubmit={() => {}}
-          onJobUpdate={onJobUpdate}
-        />,
-      );
-
-      await user.click(screen.getByRole("tab", { name: /^history$/i }));
-
-      // The History list should render the newest date first.
-      const stageLabels = screen.getAllByText(/^(Applied|HR Interview)$/);
-      expect(stageLabels[0]).toHaveTextContent("HR Interview");
-      expect(stageLabels[1]).toHaveTextContent("Applied");
-
-      // Clicking the first row's edit-date button targets the newest entry,
-      // which lives at stored index 0 (HR Interview).
-      const editButtons = screen.getAllByRole("button", {
-        name: /edit date/i,
-      });
-      await user.click(editButtons[0]);
-
-      const grid = await screen.findByRole("grid");
-      await user.click(
-        within(grid).getByRole("button", { name: /April 22nd, 2026/ }),
-      );
-
-      expect(onJobUpdate).toHaveBeenCalledTimes(1);
-      const updated = onJobUpdate.mock.calls[0][0] as Job;
-      // Stored index 0 (HR Interview) should be the one updated.
-      expect(updated.stageHistory[0].stage).toBe("HR Interview");
-      expect(updated.stageHistory[0].date).toBe("2026-04-22T12:00:00.000Z");
-      // Stored index 1 (Applied) is unchanged.
-      expect(updated.stageHistory[1].stage).toBe("Applied");
-      expect(updated.stageHistory[1].date).toBe("2026-04-10T12:00:00.000Z");
     });
   });
 
@@ -853,7 +791,7 @@ describe("JobDialog", () => {
       expect(screen.queryByText(/^environment$/i)).not.toBeInTheDocument();
     });
 
-    it("renders the editable form fields (and no tablist) after picking Edit while jobMatch is provided", async () => {
+    it("renders the editable form fields after picking Edit while jobMatch is provided", async () => {
       const user = userEvent.setup();
       const jobMatch = makeJobMatch();
       render(<Harness mode="view" job={makeJob()} jobMatch={jobMatch} />);
@@ -865,7 +803,9 @@ describe("JobDialog", () => {
       expect(
         screen.getByPlaceholderText("What is the role about?"),
       ).toBeInTheDocument();
-      expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("tab", { name: /^my fit$/i }),
+      ).not.toBeInTheDocument();
     });
   });
 });

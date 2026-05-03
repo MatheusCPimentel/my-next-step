@@ -1,8 +1,24 @@
-export interface Column {
+export type JobStatus = "applied" | "interviewing" | "offer";
+
+export type PipelineStage = {
   id: string;
-  label: string;
-  locked: boolean;
-}
+  name: string;
+  startedAt?: string;
+  completedAt?: string;
+  notes?: string;
+};
+
+export type Rejection = {
+  stageId: string | null;
+  rejectedAt: string;
+  sentToLevelUp: boolean;
+};
+
+export const BOARD_COLUMNS: { status: JobStatus; labelKey: string }[] = [
+  { status: "applied", labelKey: "board:status.applied" },
+  { status: "interviewing", labelKey: "board:status.interviewing" },
+  { status: "offer", labelKey: "board:status.offer" },
+];
 
 export type SkillVariant = "neutral" | "success" | "warning" | "danger";
 
@@ -40,6 +56,10 @@ export interface Job {
   description: string;
   requiredSkills: Skill[];
   niceToHaveSkills: Skill[];
+  status: JobStatus;
+  pipeline: PipelineStage[];
+  currentStageId: string | null;
+  rejection?: Rejection;
   matchVerdict?: string;
   contractType?: string;
   salary?: string;
@@ -49,12 +69,10 @@ export interface Job {
   fromJobMatch?: boolean;
   fitScore?: number;
   jobMatch?: JobMatch;
-  columnId: string;
   createdAt: string;
   updatedAt: string;
-  stageHistory: { stage: string; date: string }[];
 }
 
 export type DragData =
-  | { type: "column"; columnId: string }
-  | { type: "card"; columnId: string };
+  | { type: "card"; status: JobStatus }
+  | { type: "column"; status: JobStatus };
