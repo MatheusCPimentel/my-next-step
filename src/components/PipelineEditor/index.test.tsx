@@ -10,7 +10,10 @@ import {
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import i18n from "@/i18n";
-import { PipelineEditor } from "@/components/PipelineEditor";
+import {
+  PipelineEditor,
+  isPassedFirstOrder,
+} from "@/components/PipelineEditor";
 import type { PipelineStage } from "@/pages/Board/types";
 
 type MatchMediaFn = (query: string) => MediaQueryList;
@@ -651,5 +654,38 @@ describe("PipelineEditor", () => {
       expect(screen.getAllByText(/5\s*\/\s*500/).length).toBeGreaterThan(0);
     });
   });
+});
 
+describe("isPassedFirstOrder", () => {
+  const passed = (id: string) =>
+    makeStage({ id, name: id, completedAt: "2026-03-01T12:00:00.000Z" });
+  const open = (id: string) => makeStage({ id, name: id });
+
+  it("returns true when all PASSED stages come before all non-PASSED", () => {
+    expect(isPassedFirstOrder([passed("a"), passed("b"), open("c")])).toBe(
+      true,
+    );
+  });
+
+  it("returns true for an all-PASSED pipeline", () => {
+    expect(isPassedFirstOrder([passed("a"), passed("b")])).toBe(true);
+  });
+
+  it("returns true for an all-non-PASSED pipeline", () => {
+    expect(isPassedFirstOrder([open("a"), open("b")])).toBe(true);
+  });
+
+  it("returns true for an empty pipeline", () => {
+    expect(isPassedFirstOrder([])).toBe(true);
+  });
+
+  it("returns false when a PASSED stage sits after a non-PASSED stage", () => {
+    expect(isPassedFirstOrder([passed("a"), open("b"), passed("c")])).toBe(
+      false,
+    );
+  });
+
+  it("returns false when a non-PASSED stage is followed by a PASSED stage", () => {
+    expect(isPassedFirstOrder([open("a"), passed("b")])).toBe(false);
+  });
 });

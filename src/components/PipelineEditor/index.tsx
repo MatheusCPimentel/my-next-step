@@ -58,6 +58,19 @@ const STEPPER_LABEL_CLASS =
   "text-[10px] md:text-[11px] uppercase tracking-wide font-bold";
 const NOTES_MAX = 500;
 
+export function isPassedFirstOrder(pipeline: PipelineStage[]): boolean {
+  let seenNonPassed = false;
+  for (const stage of pipeline) {
+    const isPassed = Boolean(stage.completedAt);
+    if (!isPassed) {
+      seenNonPassed = true;
+    } else if (seenNonPassed) {
+      return false;
+    }
+  }
+  return true;
+}
+
 function deriveState(
   stage: PipelineStage,
   currentStageId: string | null,
@@ -213,6 +226,7 @@ export function PipelineEditor({
     const toIndex = stageIds.indexOf(String(over.id));
     if (fromIndex === -1 || toIndex === -1) return;
     const nextPipeline = arrayMove(pipeline, fromIndex, toIndex);
+    if (!isPassedFirstOrder(nextPipeline)) return;
     onChange({ pipeline: nextPipeline, currentStageId });
   };
 
