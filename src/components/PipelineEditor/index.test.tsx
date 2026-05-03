@@ -7,11 +7,44 @@ import {
   beforeEach,
   afterEach,
 } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import i18n from "@/i18n";
 import { PipelineEditor } from "@/components/PipelineEditor";
 import type { PipelineStage } from "@/pages/Board/types";
+
+type MatchMediaFn = (query: string) => MediaQueryList;
+const ORIGINAL_MATCH_MEDIA = window.matchMedia as MatchMediaFn | undefined;
+
+function setMatchMedia(matches: boolean) {
+  Object.defineProperty(window, "matchMedia", {
+    configurable: true,
+    writable: true,
+    value: (query: string) =>
+      ({
+        matches,
+        media: query,
+        onchange: null,
+        addListener: () => {},
+        removeListener: () => {},
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        dispatchEvent: () => false,
+      }) as unknown as MediaQueryList,
+  });
+}
+
+function restoreMatchMedia() {
+  if (ORIGINAL_MATCH_MEDIA) {
+    Object.defineProperty(window, "matchMedia", {
+      configurable: true,
+      writable: true,
+      value: ORIGINAL_MATCH_MEDIA,
+    });
+  } else {
+    Reflect.deleteProperty(window, "matchMedia");
+  }
+}
 
 beforeAll(async () => {
   if (!i18n.isInitialized) {
@@ -75,7 +108,7 @@ describe("PipelineEditor", () => {
   });
 
   describe("state derivation", () => {
-    it("renders the In progress badge for the current stage in the desktop detail panel", () => {
+    it("renders the CURRENT STAGE badge for the current stage in the desktop detail panel", () => {
       const pipeline: PipelineStage[] = [
         makeStage({
           id: "a",
@@ -92,11 +125,11 @@ describe("PipelineEditor", () => {
         />,
       );
 
-      expect(screen.getAllByText(/in progress/i).length).toBeGreaterThan(0);
+      expect(screen.getAllByText("CURRENT STAGE").length).toBeGreaterThan(0);
       expect(screen.getAllByText("CURRENT").length).toBeGreaterThan(0);
     });
 
-    it("renders the Completed badge once a passed stage is selected", async () => {
+    it("renders the PASSED badge once a passed stage is selected", async () => {
       const user = userEvent.setup();
       const pipeline: PipelineStage[] = [
         makeStage({
@@ -117,10 +150,10 @@ describe("PipelineEditor", () => {
       const stageButtons = screen.getAllByText("Recruiter call");
       await user.click(stageButtons[0]);
 
-      expect(screen.getAllByText(/completed/i).length).toBeGreaterThan(0);
+      expect(screen.getAllByText("PASSED").length).toBeGreaterThan(0);
     });
 
-    it("renders the Upcoming badge once a future stage is selected", async () => {
+    it("renders the UPCOMING badge once a future stage is selected", async () => {
       const user = userEvent.setup();
       const pipeline: PipelineStage[] = [
         makeStage({ id: "a", name: "Tech screen" }),
@@ -137,7 +170,7 @@ describe("PipelineEditor", () => {
       const onsite = screen.getAllByText("Onsite");
       await user.click(onsite[0]);
 
-      expect(screen.getAllByText(/^upcoming$/i).length).toBeGreaterThan(0);
+      expect(screen.getAllByText("UPCOMING").length).toBeGreaterThan(0);
     });
 
     it("numbers stages 1, 2, 3 in the rendered order", () => {
@@ -469,7 +502,7 @@ describe("PipelineEditor", () => {
       ).toBeGreaterThan(0);
     });
 
-    it("renders a Set date trigger for a current stage with no completedAt", () => {
+    it("renders a Set date trigger for a current stage with no startedAt", () => {
       const pipeline: PipelineStage[] = [
         makeStage({ id: "a", name: "Tech screen" }),
       ];
@@ -484,6 +517,124 @@ describe("PipelineEditor", () => {
       expect(screen.getAllByText(/^set date$/i).length).toBeGreaterThan(0);
     });
 
+    describe("date wiring per state (mobile/native input path)", () => {
+      beforeEach(() => {
+        setMatchMedia(false);
+      });
+
+      afterEach(() => {
+        restoreMatchMedia();
+      });
+
+      it("setting a date on a CURRENT stage writes to startedAt and leaves completedAt and currentStageId untouched", () => {
+        const onChange = vi.fn();
+        const pipeline: PipelineStage[] = [
+          makeStage({ id: "a", name: "Tech screen" }),
+          makeStage({ id: "b", name: "Onsite" }),
+        ];
+        render(
+          <PipelineEditor
+            pipeline={pipeline}
+            currentStageId="a"
+            onChange={onChange}
+          />,
+        );
+
+        const dateInputs = document.querySelectorAll(
+          'input[type="date"]',
+        ) as NodeListOf<HTMLInputElement>;
+        // Both desktop and mobile subtrees mount in JSDOM; pick the first.
+        expect(dateInputs.length).toBeGreaterThan(0);
+        fireEvent.change(dateInputs[0], { target: { value: "2026-04-30" } });
+
+        expect(onChange).toHaveBeenCalled();
+        const arg = onChange.mock.calls[0][0] as ChangeArg;
+        const stage = arg.pipeline.find((s) => s.id === "a");
+        expect(stage?.startedAt).toBe("2026-04-30T12:00:00.000Z");
+        expect(stage?.completedAt).toBeUndefined();
+        expect(arg.currentStageId).toBe("a");
+      });
+
+      it("setting a date on a PASSED stage writes to completedAt", () => {
+        const onChange = vi.fn();
+        const pipeline: PipelineStage[] = [
+          makeStage({
+            id: "a",
+            name: "Tech screen",
+            completedAt: "2026-03-15T12:00:00.000Z",
+          }),
+        ];
+        render(
+          <PipelineEditor
+            pipeline={pipeline}
+            currentStageId={null}
+            onChange={onChange}
+          />,
+        );
+
+        const dateInputs = document.querySelectorAll(
+          'input[type="date"]',
+        ) as NodeListOf<HTMLInputElement>;
+        expect(dateInputs.length).toBeGreaterThan(0);
+        fireEvent.change(dateInputs[0], { target: { value: "2026-04-01" } });
+
+        expect(onChange).toHaveBeenCalled();
+        const arg = onChange.mock.calls[0][0] as ChangeArg;
+        const stage = arg.pipeline.find((s) => s.id === "a");
+        expect(stage?.completedAt).toBe("2026-04-01T12:00:00.000Z");
+      });
+    });
+  });
+
+  describe("notes textarea counter", () => {
+    it("disables the Save button when the draft exceeds 500 characters", async () => {
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      const pipeline: PipelineStage[] = [
+        makeStage({ id: "a", name: "Onsite" }),
+      ];
+      render(
+        <PipelineEditor
+          pipeline={pipeline}
+          currentStageId="a"
+          onChange={onChange}
+        />,
+      );
+
+      const placeholders = screen.getAllByText(/add notes for this stage/i);
+      await user.click(placeholders[0]);
+
+      const textareas = await screen.findAllByPlaceholderText(
+        /what happened in this stage/i,
+      );
+      const textarea = textareas[0] as HTMLTextAreaElement;
+      // The Textarea component clamps via maxLength on the DOM, so user.type
+      // would stop at 500. Force a longer value to verify the over-limit
+      // disabled state behavior.
+      fireEvent.change(textarea, { target: { value: "x".repeat(501) } });
+
+      const saveButtons = screen.getAllByRole("button", { name: /^save$/i });
+      expect(saveButtons[0]).toBeDisabled();
+    });
+
+    it("renders an X / 500 counter while editing notes", async () => {
+      const user = userEvent.setup();
+      const pipeline: PipelineStage[] = [
+        makeStage({ id: "a", name: "Onsite", notes: "hello" }),
+      ];
+      render(
+        <PipelineEditor
+          pipeline={pipeline}
+          currentStageId="a"
+          onChange={vi.fn()}
+        />,
+      );
+
+      const notesButtons = screen.getAllByText(/^hello$/);
+      await user.click(notesButtons[0]);
+
+      expect(screen.getAllByText(/5\s*\/\s*500/).length).toBeGreaterThan(0);
+    });
   });
 
   describe("responsive subtrees", () => {

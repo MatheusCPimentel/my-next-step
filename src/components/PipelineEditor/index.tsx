@@ -44,7 +44,8 @@ interface PipelineEditorProps {
 
 type StageState = "passed" | "current" | "upcoming";
 
-const LABEL_CLASS = "text-[10px] uppercase tracking-wide font-bold";
+const LABEL_CLASS = "text-[11px] uppercase tracking-wide font-bold";
+const NOTES_MAX = 500;
 
 function deriveState(
   stage: PipelineStage,
@@ -154,9 +155,16 @@ export function PipelineEditor({
     onChange({ pipeline: nextPipeline, currentStageId: nextCurrentStageId });
   };
 
-  const editStageDate = (stageId: string, iso: string) => {
+  const editStageCompletedAt = (stageId: string, iso: string) => {
     const nextPipeline = pipeline.map((s) =>
       s.id === stageId ? { ...s, completedAt: iso } : s,
+    );
+    onChange({ pipeline: nextPipeline, currentStageId });
+  };
+
+  const editStageStartedAt = (stageId: string, iso: string) => {
+    const nextPipeline = pipeline.map((s) =>
+      s.id === stageId ? { ...s, startedAt: iso } : s,
     );
     onChange({ pipeline: nextPipeline, currentStageId });
   };
@@ -230,7 +238,12 @@ export function PipelineEditor({
                     onToggle={() => handleToggleExpanded(stage.id)}
                     onMarkComplete={() => markComplete(stage.id)}
                     onRename={(name) => renameStage(stage.id, name)}
-                    onEditDate={(iso) => editStageDate(stage.id, iso)}
+                    onEditCompletedAt={(iso) =>
+                      editStageCompletedAt(stage.id, iso)
+                    }
+                    onEditStartedAt={(iso) =>
+                      editStageStartedAt(stage.id, iso)
+                    }
                     onEditNotes={(notes) => editStageNotes(stage.id, notes)}
                     onDelete={() => deleteStage(stage.id)}
                     t={t}
@@ -309,13 +322,18 @@ export function PipelineEditor({
           </DndContext>
         </ScrollableStepper>
         {selectedStage && (
-          <div className="border-t border-border pt-5 mt-4 w-full">
-            <DetailPanel
+          <div className="mt-4 w-full">
+            <DetailContent
               stage={selectedStage}
               state={deriveState(selectedStage, currentStageId)}
               onMarkComplete={() => markComplete(selectedStage.id)}
               onRename={(name) => renameStage(selectedStage.id, name)}
-              onEditDate={(iso) => editStageDate(selectedStage.id, iso)}
+              onEditCompletedAt={(iso) =>
+                editStageCompletedAt(selectedStage.id, iso)
+              }
+              onEditStartedAt={(iso) =>
+                editStageStartedAt(selectedStage.id, iso)
+              }
               onEditNotes={(notes) => editStageNotes(selectedStage.id, notes)}
               onDelete={() => deleteStage(selectedStage.id)}
               t={t}
@@ -654,7 +672,12 @@ function StatusBadge({
 }) {
   if (state === "passed") {
     return (
-      <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-teal/15 text-teal">
+      <span
+        className={cn(
+          "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-teal/15 text-teal",
+          LABEL_CLASS,
+        )}
+      >
         <Check size={12} />
         {passedLabel}
       </span>
@@ -662,20 +685,24 @@ function StatusBadge({
   }
   if (state === "current") {
     return (
-      <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-purple/15 text-purple-soft">
-        <span className="relative inline-flex w-2 h-2">
-          <motion.span
-            className="absolute inset-0 rounded-full bg-purple-soft"
-            animate={{ opacity: [0.3, 1, 0.3] }}
-            transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
-          />
-        </span>
+      <span
+        className={cn(
+          "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-purple/15 text-purple-soft",
+          LABEL_CLASS,
+        )}
+      >
+        <span className="w-1.5 h-1.5 rounded-full bg-purple animate-pulse" />
         {currentLabel}
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-overlay text-muted">
+    <span
+      className={cn(
+        "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-overlay text-muted",
+        LABEL_CLASS,
+      )}
+    >
       {upcomingLabel}
     </span>
   );
@@ -684,12 +711,14 @@ function StatusBadge({
 function StageDateRow({
   stage,
   state,
-  onEditDate,
+  onEditCompletedAt,
+  onEditStartedAt,
   t,
 }: {
   stage: PipelineStage;
   state: StageState;
-  onEditDate: (iso: string) => void;
+  onEditCompletedAt: (iso: string) => void;
+  onEditStartedAt: (iso: string) => void;
   t: TFunction;
 }) {
   if (state === "upcoming") return null;
@@ -704,7 +733,7 @@ function StageDateRow({
         </span>
         <HistoryDateEditor
           date={stage.completedAt}
-          onChange={onEditDate}
+          onChange={onEditCompletedAt}
           triggerLabel={t("board:jobView.editDate")}
           disableFutureDates
         />
@@ -713,12 +742,33 @@ function StageDateRow({
   }
 
   if (state === "current") {
+    if (stage.startedAt) {
+      return (
+        <div className="flex items-center gap-2 text-sm text-muted">
+          <span>
+            {t("board:jobView.pipeline.startedOn", {
+              date: format(new Date(stage.startedAt), "MMM d, yyyy"),
+            })}
+          </span>
+          <HistoryDateEditor
+            date={stage.startedAt}
+            onChange={onEditStartedAt}
+            triggerLabel={t("board:jobView.editDate")}
+            disableFutureDates
+          />
+        </div>
+      );
+    }
     return (
-      <div className="flex items-center gap-2 text-sm text-muted">
+      <div className="flex items-center gap-2 text-sm">
+        <span className="italic text-muted">
+          {t("board:jobView.pipeline.noDateSet")}
+        </span>
         <HistoryDateEditor
           date={new Date().toISOString()}
-          onChange={onEditDate}
+          onChange={onEditStartedAt}
           triggerLabel={t("board:jobView.pipeline.setDate")}
+          disableFutureDates
         />
       </div>
     );
@@ -727,12 +777,13 @@ function StageDateRow({
   return null;
 }
 
-function DetailPanel({
+function DetailContent({
   stage,
   state,
   onMarkComplete,
   onRename,
-  onEditDate,
+  onEditCompletedAt,
+  onEditStartedAt,
   onEditNotes,
   onDelete,
   t,
@@ -741,39 +792,49 @@ function DetailPanel({
   state: StageState;
   onMarkComplete: () => void;
   onRename: (name: string) => void;
-  onEditDate: (iso: string) => void;
+  onEditCompletedAt: (iso: string) => void;
+  onEditStartedAt: (iso: string) => void;
   onEditNotes: (notes: string) => void;
   onDelete: () => void;
   t: TFunction;
 }) {
   return (
-    <div className="flex flex-col gap-4 w-full">
+    <div className="bg-overlay rounded-lg p-4 flex flex-col gap-3 w-full min-w-0">
       <div className="flex items-center justify-between gap-3 flex-wrap">
-        <div className="flex items-center gap-3 flex-wrap">
-          <StatusBadge
-            state={state}
-            passedLabel={t("board:jobView.pipeline.passed")}
-            currentLabel={t("board:jobView.pipeline.current")}
-            upcomingLabel={t("board:jobView.pipeline.upcoming")}
-          />
-          <StageDateRow
-            stage={stage}
-            state={state}
-            onEditDate={onEditDate}
-            t={t}
+        <StatusBadge
+          state={state}
+          passedLabel={t("board:jobView.pipeline.passedBadge")}
+          currentLabel={t("board:jobView.pipeline.currentStageBadge")}
+          upcomingLabel={t("board:jobView.pipeline.upcomingBadge")}
+        />
+        <div className="flex items-center gap-2">
+          {state === "current" && (
+            <Button type="button" size="sm" onClick={onMarkComplete}>
+              {t("board:jobView.pipeline.markComplete")}
+            </Button>
+          )}
+          <DeleteButton
+            deleteLabel={t("board:jobView.pipeline.deleteAction")}
+            confirmLabel={t("board:jobView.pipeline.deleteConfirm")}
+            ariaLabel={t("board:jobView.pipeline.deleteStageAria")}
+            onConfirm={onDelete}
           />
         </div>
-        {state === "current" && (
-          <Button type="button" onClick={onMarkComplete}>
-            {t("board:jobView.pipeline.markComplete")}
-          </Button>
-        )}
       </div>
       <EditableStageName
         name={stage.name}
         onRename={onRename}
         editAria={t("board:jobView.pipeline.editNameAria")}
       />
+      {state !== "upcoming" && (
+        <StageDateRow
+          stage={stage}
+          state={state}
+          onEditCompletedAt={onEditCompletedAt}
+          onEditStartedAt={onEditStartedAt}
+          t={t}
+        />
+      )}
       <NotesField
         stageId={stage.id}
         initialValue={stage.notes ?? ""}
@@ -783,14 +844,6 @@ function DetailPanel({
         cancelLabel={t("buttons.cancel")}
         onSave={onEditNotes}
       />
-      <div className="flex items-center justify-end">
-        <DeleteButton
-          deleteLabel={t("board:jobView.pipeline.deleteAction")}
-          confirmLabel={t("board:jobView.pipeline.deleteConfirm")}
-          ariaLabel={t("board:jobView.pipeline.deleteStageAria")}
-          onConfirm={onDelete}
-        />
-      </div>
     </div>
   );
 }
@@ -843,7 +896,7 @@ function EditableStageName({
         onBlur={commit}
         onKeyDown={handleKey}
         aria-label={editAria}
-        className="text-2xl h-auto py-1"
+        className="text-xl h-auto py-1"
       />
     );
   }
@@ -852,7 +905,7 @@ function EditableStageName({
       <button
         type="button"
         onClick={() => setEditing(true)}
-        className="bg-transparent border-0 p-0 cursor-text text-left text-2xl font-medium text-primary hover:text-secondary transition-colors"
+        className="bg-transparent border-0 p-0 cursor-text text-left text-xl font-medium text-primary hover:text-secondary transition-colors"
       >
         {name}
       </button>
@@ -897,7 +950,10 @@ function NotesField({
     }
   }, [stageId, initialValue]);
 
+  const overLimit = draft.length > NOTES_MAX;
+
   const save = () => {
+    if (overLimit) return;
     if (draft !== initialValue) onSave(draft);
     setEditing(false);
   };
@@ -919,27 +975,28 @@ function NotesField({
 
   if (editing) {
     return (
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-2 min-w-0">
         <Textarea
           autoFocus
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={handleKey}
           placeholder={notesPlaceholder}
-          className="min-h-[88px] bg-overlay border border-border focus-within:border-border-hover"
+          maxLength={NOTES_MAX}
+          className="bg-background border border-border focus-within:border-border-hover rounded-md min-h-[120px]"
         />
         <div className="flex items-center gap-2">
-          <Button type="button" size="sm" onClick={save}>
+          <Button type="button" size="sm" onClick={save} disabled={overLimit}>
             {saveLabel}
           </Button>
-          <button
+          <Button
             type="button"
+            size="sm"
+            variant="ghost"
             onClick={cancel}
-            aria-label={cancelLabel}
-            className="text-muted hover:text-primary transition-colors bg-transparent border-0 p-1 cursor-pointer"
           >
-            <X size={14} />
-          </button>
+            {cancelLabel}
+          </Button>
         </div>
       </div>
     );
@@ -956,7 +1013,7 @@ function NotesField({
       onClick={startEditing}
       className={cn(
         "text-left bg-transparent border-0 p-0 cursor-text w-full text-sm whitespace-pre-wrap",
-        isEmpty ? "text-muted italic" : "text-muted",
+        isEmpty ? "text-muted italic" : "text-secondary",
       )}
     >
       {isEmpty ? placeholder : initialValue}
@@ -1005,6 +1062,7 @@ function DeleteButton({
     <Button
       type="button"
       variant="outline"
+      size="sm"
       onClick={handleClick}
       aria-label={ariaLabel}
       className={
@@ -1028,7 +1086,8 @@ function MobileRow({
   onToggle,
   onMarkComplete,
   onRename,
-  onEditDate,
+  onEditCompletedAt,
+  onEditStartedAt,
   onEditNotes,
   onDelete,
   t,
@@ -1042,7 +1101,8 @@ function MobileRow({
   onToggle: () => void;
   onMarkComplete: () => void;
   onRename: (name: string) => void;
-  onEditDate: (iso: string) => void;
+  onEditCompletedAt: (iso: string) => void;
+  onEditStartedAt: (iso: string) => void;
   onEditNotes: (notes: string) => void;
   onDelete: () => void;
   t: TFunction;
@@ -1139,60 +1199,20 @@ function MobileRow({
                 animate={{ height: "auto", opacity: 1 }}
                 exit={{ height: 0, opacity: 0 }}
                 transition={{ duration: 0.2 }}
-                className="overflow-hidden"
+                className="overflow-hidden min-w-0"
               >
-                <div className="pt-3 flex flex-col gap-3">
-                  <div className="flex items-center justify-between gap-2 flex-wrap">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <StatusBadge
-                        state={state}
-                        passedLabel={t("board:jobView.pipeline.passed")}
-                        currentLabel={t("board:jobView.pipeline.current")}
-                        upcomingLabel={t("board:jobView.pipeline.upcoming")}
-                      />
-                      <StageDateRow
-                        stage={stage}
-                        state={state}
-                        onEditDate={onEditDate}
-                        t={t}
-                      />
-                    </div>
-                    {state === "current" && (
-                      <Button
-                        type="button"
-                        size="sm"
-                        onClick={onMarkComplete}
-                      >
-                        {t("board:jobView.pipeline.markComplete")}
-                      </Button>
-                    )}
-                  </div>
-                  <EditableStageName
-                    name={stage.name}
+                <div className="pt-3 min-w-0">
+                  <DetailContent
+                    stage={stage}
+                    state={state}
+                    onMarkComplete={onMarkComplete}
                     onRename={onRename}
-                    editAria={t("board:jobView.pipeline.editNameAria")}
+                    onEditCompletedAt={onEditCompletedAt}
+                    onEditStartedAt={onEditStartedAt}
+                    onEditNotes={onEditNotes}
+                    onDelete={onDelete}
+                    t={t}
                   />
-                  <NotesField
-                    stageId={stage.id}
-                    initialValue={stage.notes ?? ""}
-                    placeholder={t("board:jobView.pipeline.addNotes")}
-                    notesPlaceholder={t(
-                      "board:jobView.pipeline.notesPlaceholder",
-                    )}
-                    saveLabel={t("buttons.save")}
-                    cancelLabel={t("buttons.cancel")}
-                    onSave={onEditNotes}
-                  />
-                  <div className="flex items-center justify-end">
-                    <DeleteButton
-                      deleteLabel={t("board:jobView.pipeline.deleteAction")}
-                      confirmLabel={t(
-                        "board:jobView.pipeline.deleteConfirm",
-                      )}
-                      ariaLabel={t("board:jobView.pipeline.deleteStageAria")}
-                      onConfirm={onDelete}
-                    />
-                  </div>
                 </div>
               </motion.div>
             )}

@@ -14,7 +14,11 @@ const anthropicPipeline: PipelineStage[] = [
     notes:
       "Solved both problems with clean state machines. Interviewer asked about scaling streaming token rendering — got positive signal.",
   },
-  { id: genId(), name: "System design" },
+  {
+    id: genId(),
+    name: "System design",
+    startedAt: "2026-04-25T15:00:00.000Z",
+  },
   { id: genId(), name: "Behavioral" },
 ];
 

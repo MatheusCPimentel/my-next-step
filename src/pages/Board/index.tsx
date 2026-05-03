@@ -17,11 +17,7 @@ import {
 import { JobDialog } from "@/components/JobDialog";
 import { ConfirmationModal } from "@/components/ConfirmationModal";
 import { INITIAL_JOBS } from "@/pages/Board/mockData";
-import {
-  BOARD_COLUMNS,
-  type Job,
-  type JobStatus,
-} from "@/pages/Board/types";
+import { BOARD_COLUMNS, type Job, type JobStatus } from "@/pages/Board/types";
 import { useBoardDnd } from "@/pages/Board/useBoardDnd";
 import { useT } from "@/i18n/hooks";
 import type { ParseKeys } from "i18next";
@@ -44,7 +40,9 @@ const APPLIED_RECENT_WINDOW_MS = APPLIED_RECENT_WINDOW_DAYS * 86_400_000;
 
 function isOlderHiddenApplied(job: Job): boolean {
   if (job.pipeline.length > 0) return false;
-  return Date.now() - new Date(job.createdAt).getTime() > APPLIED_RECENT_WINDOW_MS;
+  return (
+    Date.now() - new Date(job.createdAt).getTime() > APPLIED_RECENT_WINDOW_MS
+  );
 }
 
 export function Board() {
@@ -202,9 +200,7 @@ export function Board() {
                   emptyMessage={t(EMPTY_MESSAGE_KEY[status] as ParseKeys)}
                   onJobClick={handleJobClick}
                   searchEnabled={status === "applied"}
-                  searchValue={
-                    status === "applied" ? appliedSearch : undefined
-                  }
+                  searchValue={status === "applied" ? appliedSearch : undefined}
                   onSearchChange={
                     status === "applied" ? setAppliedSearch : undefined
                   }

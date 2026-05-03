@@ -3,6 +3,7 @@ export type JobStatus = "applied" | "interviewing" | "offer";
 export type PipelineStage = {
   id: string;
   name: string;
+  startedAt?: string;
   completedAt?: string;
   notes?: string;
 };
