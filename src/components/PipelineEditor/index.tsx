@@ -761,61 +761,54 @@ function StageDateRow({
 }) {
   if (state === "upcoming") return null;
 
-  const inlineEditableClass =
-    "border-b border-dashed border-muted text-muted hover:text-primary transition-colors";
-
-  const rowClass =
-    "group inline-flex items-center gap-1.5 text-sm text-muted";
-  const iconClass =
-    "text-muted group-hover:text-primary transition-colors flex-shrink-0";
+  const rowInnerClass =
+    "inline-flex items-center gap-1.5 text-sm text-muted hover:text-primary transition-colors";
+  const dateClass = "border-b border-dashed border-current";
 
   if (state === "passed" && stage.completedAt) {
     return (
-      <div className={rowClass}>
-        <Calendar size={14} className={iconClass} />
-        <span>{t("board:jobView.pipeline.completedOnLabel")}</span>
-        <HistoryDateEditor
-          date={stage.completedAt}
-          onChange={onEditCompletedAt}
-          disableFutureDates
-        >
-          <span className={inlineEditableClass}>
+      <HistoryDateEditor
+        date={stage.completedAt}
+        onChange={onEditCompletedAt}
+        disableFutureDates
+      >
+        <span className={rowInnerClass}>
+          <Calendar size={14} className="flex-shrink-0" />
+          <span>{t("board:jobView.pipeline.completedOnLabel")}</span>
+          <span className={dateClass}>
             {format(new Date(stage.completedAt), "MMM d, yyyy")}
           </span>
-        </HistoryDateEditor>
-      </div>
+        </span>
+      </HistoryDateEditor>
     );
   }
 
   if (state === "current") {
     if (stage.startedAt) {
       return (
-        <div className={rowClass}>
-          <Calendar size={14} className={iconClass} />
-          <span>{t("board:jobView.pipeline.startedOnLabel")}</span>
-          <HistoryDateEditor
-            date={stage.startedAt}
-            onChange={onEditStartedAt}
-          >
-            <span className={inlineEditableClass}>
+        <HistoryDateEditor date={stage.startedAt} onChange={onEditStartedAt}>
+          <span className={rowInnerClass}>
+            <Calendar size={14} className="flex-shrink-0" />
+            <span>{t("board:jobView.pipeline.startedOnLabel")}</span>
+            <span className={dateClass}>
               {format(new Date(stage.startedAt), "MMM d, yyyy")}
             </span>
-          </HistoryDateEditor>
-        </div>
+          </span>
+        </HistoryDateEditor>
       );
     }
     return (
-      <div className={rowClass}>
-        <Calendar size={14} className={iconClass} />
-        <HistoryDateEditor
-          date={new Date().toISOString()}
-          onChange={onEditStartedAt}
-        >
-          <span className={cn(inlineEditableClass, "italic")}>
+      <HistoryDateEditor
+        date={new Date().toISOString()}
+        onChange={onEditStartedAt}
+      >
+        <span className={rowInnerClass}>
+          <Calendar size={14} className="flex-shrink-0" />
+          <span className={cn(dateClass, "italic")}>
             {t("board:jobView.pipeline.noDateSet")}
           </span>
-        </HistoryDateEditor>
-      </div>
+        </span>
+      </HistoryDateEditor>
     );
   }
 
