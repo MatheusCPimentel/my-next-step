@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   AlertCircle,
   Check,
@@ -32,6 +32,7 @@ import { COLOR_DOT } from "@/pages/LevelUp/components/_shared/colorMap";
 import type { Job } from "@/pages/Board/types";
 
 const NO_CATEGORY = "__none__";
+const MAX_QUESTIONS = 10;
 
 export type InterviewQuestion = {
   question: string;
@@ -87,6 +88,7 @@ export function DiscardDialog({
   const [expandedIndices, setExpandedIndices] = useState<Set<number>>(
     new Set(),
   );
+  const questionsListRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setStep("prompt");
@@ -103,7 +105,7 @@ export function DiscardDialog({
   };
 
   const addQuestion = () => {
-    if (questions.length >= 8) return;
+    if (questions.length >= MAX_QUESTIONS) return;
     const newIndex = questions.length;
     setQuestions((prev) => [
       ...prev,
@@ -112,6 +114,10 @@ export function DiscardDialog({
         : { question: "", answer: "" },
     ]);
     setExpandedIndices(new Set([newIndex]));
+    window.setTimeout(() => {
+      const el = questionsListRef.current;
+      if (el) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+    }, 240);
   };
 
   const toggleExpanded = (index: number) => {
@@ -329,7 +335,10 @@ export function DiscardDialog({
               </div>
             ) : (
               <div className="flex flex-col gap-3 mt-3">
-                <div className="flex flex-col gap-3 max-h-[360px] overflow-y-auto pr-1">
+                <div
+                  ref={questionsListRef}
+                  className="flex flex-col gap-3 max-h-[360px] overflow-y-auto pr-1"
+                >
                   {questions.map((q, index) => {
                     const isExpanded = expandedIndices.has(index);
                     const collapsedCategory =
@@ -534,7 +543,7 @@ export function DiscardDialog({
                     );
                   })}
                 </div>
-                {questions.length < 8 && (
+                {questions.length < MAX_QUESTIONS && (
                   <button
                     type="button"
                     onClick={addQuestion}
