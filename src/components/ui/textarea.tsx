@@ -3,7 +3,7 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 const BASE_CLASSES =
-  "w-full min-w-0 bg-transparent px-2.5 py-1.5 text-sm transition-colors outline-none resize-none placeholder:text-muted disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50";
+  "w-full min-w-0 bg-transparent py-1.5 text-sm transition-colors outline-none resize-none placeholder:text-muted disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50";
 
 function PlainTextarea({
   className,
@@ -64,7 +64,7 @@ function CountedTextarea({
       />
       <div
         className={cn(
-          "flex items-center text-xs px-2.5 py-1",
+          "flex items-center text-xs px-1 py-1",
           error || counterCompanionNode ? "justify-between" : "justify-end",
         )}
       >
