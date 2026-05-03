@@ -50,6 +50,15 @@ export default {
   datePicker: {
     openAria: "Abrir seletor de data",
   },
+  timePicker: {
+    openAria: "Abrir seletor de hora",
+    label: "Hora",
+    helper: "Sua hora local",
+    hoursAria: "Horas",
+    minutesAria: "Minutos",
+    clearAria: "Limpar hora",
+    pickDateFirst: "Selecione uma data primeiro",
+  },
   jobDialog: {
     title: {
       create: "Criar vaga",

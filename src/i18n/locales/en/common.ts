@@ -50,6 +50,15 @@ export default {
   datePicker: {
     openAria: "Open date picker",
   },
+  timePicker: {
+    openAria: "Open time picker",
+    label: "Time",
+    helper: "Your local time",
+    hoursAria: "Hours",
+    minutesAria: "Minutes",
+    clearAria: "Clear time",
+    pickDateFirst: "Pick a date first",
+  },
   jobDialog: {
     title: {
       create: "Create job",
