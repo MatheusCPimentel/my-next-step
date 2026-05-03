@@ -472,7 +472,7 @@ export function JobDialog(props: JobDialogProps) {
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent
           showCloseButton={false}
-          className="w-full md:max-w-2xl lg:max-w-3xl max-h-[90dvh] overflow-y-auto overflow-x-hidden pb-[max(1rem,env(safe-area-inset-bottom))]"
+          className="w-full min-h-[500px] md:max-w-2xl lg:max-w-3xl max-h-[90dvh] overflow-y-auto overflow-x-hidden pb-[max(1rem,env(safe-area-inset-bottom))]"
         >
           <DialogHeader className="sr-only">
             <DialogTitle>{titleForMode("view")}</DialogTitle>
@@ -586,6 +586,7 @@ export function JobDialog(props: JobDialogProps) {
               <PipelineEditor
                 pipeline={job.pipeline}
                 currentStageId={job.currentStageId}
+                jobCreatedAt={job.createdAt}
                 onChange={({ pipeline, currentStageId }) =>
                   onJobUpdate?.({
                     ...job,

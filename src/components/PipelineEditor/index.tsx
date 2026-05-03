@@ -21,7 +21,7 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { format } from "date-fns";
+import { differenceInDays, format } from "date-fns";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   Check,
@@ -47,6 +47,7 @@ interface PipelineEditorProps {
     pipeline: PipelineStage[];
     currentStageId: string | null;
   }) => void;
+  jobCreatedAt?: string;
 }
 
 type StageState = "passed" | "current" | "upcoming";
@@ -77,6 +78,7 @@ export function PipelineEditor({
   pipeline,
   currentStageId,
   onChange,
+  jobCreatedAt,
 }: PipelineEditorProps) {
   const { t } = useT(["common", "board"]);
 
@@ -271,6 +273,16 @@ export function PipelineEditor({
             }}
           />
         </div>
+        {jobCreatedAt && pipeline.some((s) => s.completedAt) && (
+          <div className="mt-4">
+            <ProcessInsights
+              pipeline={pipeline}
+              currentStageId={currentStageId}
+              jobCreatedAt={jobCreatedAt}
+              t={t}
+            />
+          </div>
+        )}
       </div>
 
       {/* Desktop horizontal stepper + detail panel */}
@@ -342,12 +354,105 @@ export function PipelineEditor({
             />
           </div>
         )}
+        {jobCreatedAt && (
+          <div className="mt-4 w-full">
+            <ProcessInsights
+              pipeline={pipeline}
+              currentStageId={currentStageId}
+              jobCreatedAt={jobCreatedAt}
+              t={t}
+            />
+          </div>
+        )}
       </div>
     </div>
   );
 }
 
 type TFunction = ReturnType<typeof useT>["t"];
+
+function ProcessInsights({
+  pipeline,
+  currentStageId,
+  jobCreatedAt,
+  t,
+}: {
+  pipeline: PipelineStage[];
+  currentStageId: string | null;
+  jobCreatedAt: string;
+  t: TFunction;
+}) {
+  if (pipeline.length === 0) return null;
+
+  const now = new Date();
+  const completedTimes = pipeline
+    .map((s) => (s.completedAt ? new Date(s.completedAt).getTime() : null))
+    .filter((x): x is number => x !== null);
+  const earliestCompletedMs =
+    completedTimes.length > 0 ? Math.min(...completedTimes) : null;
+  const startedReference = earliestCompletedMs
+    ? new Date(earliestCompletedMs)
+    : new Date(jobCreatedAt);
+  const startedDays = Math.max(0, differenceInDays(now, startedReference));
+
+  const currentStage = currentStageId
+    ? (pipeline.find((s) => s.id === currentStageId) ?? null)
+    : null;
+  let currentDays: number | null = null;
+  if (currentStage) {
+    const idx = pipeline.findIndex((s) => s.id === currentStage.id);
+    let reference: Date;
+    if (currentStage.startedAt) {
+      reference = new Date(currentStage.startedAt);
+    } else {
+      const previousCompleted = pipeline
+        .slice(0, idx)
+        .reverse()
+        .find((s) => s.completedAt);
+      reference = previousCompleted?.completedAt
+        ? new Date(previousCompleted.completedAt)
+        : new Date(jobCreatedAt);
+    }
+    currentDays = Math.max(0, differenceInDays(now, reference));
+  }
+
+  const completedCount = completedTimes.length;
+  const totalCount = pipeline.length;
+
+  const startedLabel =
+    startedDays === 0
+      ? t("board:jobView.pipeline.processInsights.startedToday")
+      : t("board:jobView.pipeline.processInsights.startedDaysAgo", {
+          count: startedDays,
+        });
+  const currentLabel =
+    currentDays === null
+      ? null
+      : currentDays === 0
+        ? t("board:jobView.pipeline.processInsights.atCurrentToday")
+        : t("board:jobView.pipeline.processInsights.atCurrentForDays", {
+            count: currentDays,
+          });
+
+  return (
+    <div className="bg-overlay rounded-lg p-4 flex flex-col gap-2">
+      <span className={cn(LABEL_CLASS, "text-muted")}>
+        {t("board:jobView.pipeline.processInsights.title")}
+      </span>
+      <ul className="flex flex-col gap-1.5 text-sm text-secondary">
+        <li>{startedLabel}</li>
+        {currentLabel && <li>{currentLabel}</li>}
+        <li>
+          {t(
+            "board:jobView.pipeline.processInsights.stagesCompleted",
+            "{{completed}} of {{count}} stages completed",
+            { completed: completedCount, count: totalCount },
+          )}
+        </li>
+      </ul>
+    </div>
+  );
+}
 
 function ScrollableStepper({ children }: { children: ReactNode }) {
   return (
@@ -793,7 +898,6 @@ function DetailContent({
           )}
           <DeleteButton
             ariaLabel={t("board:jobView.pipeline.deleteStageAria")}
-            confirmTooltip={t("board:jobView.pipeline.deleteConfirmTooltip")}
             onConfirm={onDelete}
           />
         </div>
@@ -995,11 +1099,9 @@ function NotesField({
 
 function DeleteButton({
   ariaLabel,
-  confirmTooltip,
   onConfirm,
 }: {
   ariaLabel: string;
-  confirmTooltip: string;
   onConfirm: () => void;
 }) {
   const [confirming, setConfirming] = useState(false);
@@ -1030,9 +1132,6 @@ function DeleteButton({
 
   return (
     <div className="inline-flex items-center gap-2">
-      {confirming && (
-        <span className="text-xs text-coral">{confirmTooltip}</span>
-      )}
       <button
         type="button"
         onClick={handleClick}

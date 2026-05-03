@@ -380,9 +380,6 @@ describe("PipelineEditor", () => {
       });
       await user.click(deleteButtons[0]);
       expect(onChange).not.toHaveBeenCalled();
-      expect(
-        screen.getAllByText(/click again to confirm/i).length,
-      ).toBeGreaterThan(0);
 
       const confirmButtons = screen.getAllByRole("button", {
         name: /^delete stage$/i,
