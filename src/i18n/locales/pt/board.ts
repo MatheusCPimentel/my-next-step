@@ -126,6 +126,8 @@ export default {
     pipeline: {
       pipeline: "Pipeline",
       markComplete: "Marcar como concluído",
+      reopen: "Reabrir",
+      reopenAria: "Reabrir etapa",
       addStage: "Adicionar etapa",
       addStagePlaceholder: "Nome da nova etapa",
       renameStageAria: "Renomear etapa",

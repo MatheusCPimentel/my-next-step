@@ -27,6 +27,7 @@ import {
   GripVertical,
   Pencil,
   Plus,
+  RotateCcw,
   Trash2,
   Workflow,
   X,
@@ -169,6 +170,28 @@ export function PipelineEditor({
     onChange({ pipeline: nextPipeline, currentStageId });
   };
 
+  const reopenStage = (stageId: string) => {
+    const stage = pipeline.find((s) => s.id === stageId);
+    if (!stage || !stage.completedAt) return;
+    const nextPipeline = pipeline.map((s) =>
+      s.id === stageId ? { ...s, completedAt: undefined } : s,
+    );
+    onChange({ pipeline: nextPipeline, currentStageId: stageId });
+    setSelectedStageId(stageId);
+  };
+
+  const mostRecentPassedId = pipeline.reduce<{
+    id: string | null;
+    time: number;
+  }>(
+    (acc, s) => {
+      if (!s.completedAt) return acc;
+      const time = new Date(s.completedAt).getTime();
+      return time > acc.time ? { id: s.id, time } : acc;
+    },
+    { id: null, time: -Infinity },
+  ).id;
+
   const editStageNotes = (stageId: string, notes: string) => {
     const stage = pipeline.find((s) => s.id === stageId);
     if (!stage) return;
@@ -265,7 +288,9 @@ export function PipelineEditor({
           <DetailContent
             stage={selectedStage}
             state={deriveState(selectedStage, currentStageId)}
+            canReopen={selectedStage.id === mostRecentPassedId}
             onMarkComplete={() => markComplete(selectedStage.id)}
+            onReopen={() => reopenStage(selectedStage.id)}
             onRename={(name) => renameStage(selectedStage.id, name)}
             onEditCompletedAt={(iso) =>
               editStageCompletedAt(selectedStage.id, iso)
@@ -766,7 +791,6 @@ function StageDateRow({
             date={stage.startedAt}
             onChange={onEditStartedAt}
             triggerLabel={t("board:jobView.editDate")}
-            disableFutureDates
           />
         </div>
       );
@@ -780,7 +804,6 @@ function StageDateRow({
           date={new Date().toISOString()}
           onChange={onEditStartedAt}
           triggerLabel={t("board:jobView.pipeline.setDate")}
-          disableFutureDates
         />
       </div>
     );
@@ -792,7 +815,9 @@ function StageDateRow({
 function DetailContent({
   stage,
   state,
+  canReopen,
   onMarkComplete,
+  onReopen,
   onRename,
   onEditCompletedAt,
   onEditStartedAt,
@@ -802,7 +827,9 @@ function DetailContent({
 }: {
   stage: PipelineStage;
   state: StageState;
+  canReopen: boolean;
   onMarkComplete: () => void;
+  onReopen: () => void;
   onRename: (name: string) => void;
   onEditCompletedAt: (iso: string) => void;
   onEditStartedAt: (iso: string) => void;
@@ -837,6 +864,27 @@ function DetailContent({
                 className="inline-flex md:hidden items-center justify-center rounded-md p-1 bg-transparent border-0 text-muted hover:text-purple-soft transition-colors cursor-pointer"
               >
                 <Check size={16} />
+              </button>
+            </>
+          )}
+          {state === "passed" && canReopen && (
+            <>
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                onClick={onReopen}
+                className="hidden md:inline-flex"
+              >
+                {t("board:jobView.pipeline.reopen")}
+              </Button>
+              <button
+                type="button"
+                onClick={onReopen}
+                aria-label={t("board:jobView.pipeline.reopenAria")}
+                className="inline-flex md:hidden items-center justify-center rounded-md p-1 bg-transparent border-0 text-muted hover:text-purple-soft transition-colors cursor-pointer"
+              >
+                <RotateCcw size={16} />
               </button>
             </>
           )}

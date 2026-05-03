@@ -126,6 +126,8 @@ export default {
     pipeline: {
       pipeline: "Pipeline",
       markComplete: "Mark complete",
+      reopen: "Reopen",
+      reopenAria: "Reopen stage",
       addStage: "Add stage",
       addStagePlaceholder: "New stage name",
       renameStageAria: "Rename stage",
