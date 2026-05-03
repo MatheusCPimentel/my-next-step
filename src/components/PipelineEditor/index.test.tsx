@@ -12,7 +12,7 @@ import userEvent from "@testing-library/user-event";
 import i18n from "@/i18n";
 import {
   PipelineEditor,
-  isPassedFirstOrder,
+  isValidStageOrder,
 } from "@/components/PipelineEditor";
 import type { PipelineStage } from "@/pages/Board/types";
 
@@ -656,36 +656,61 @@ describe("PipelineEditor", () => {
   });
 });
 
-describe("isPassedFirstOrder", () => {
+describe("isValidStageOrder", () => {
   const passed = (id: string) =>
     makeStage({ id, name: id, completedAt: "2026-03-01T12:00:00.000Z" });
   const open = (id: string) => makeStage({ id, name: id });
 
-  it("returns true when all PASSED stages come before all non-PASSED", () => {
-    expect(isPassedFirstOrder([passed("a"), passed("b"), open("c")])).toBe(
-      true,
-    );
+  it("accepts the canonical PASSED → CURRENT → UPCOMING ordering", () => {
+    expect(
+      isValidStageOrder(
+        [passed("a"), open("b"), open("c"), open("d")],
+        "b",
+      ),
+    ).toBe(true);
   });
 
-  it("returns true for an all-PASSED pipeline", () => {
-    expect(isPassedFirstOrder([passed("a"), passed("b")])).toBe(true);
+  it("accepts an all-PASSED pipeline with no current", () => {
+    expect(isValidStageOrder([passed("a"), passed("b")], null)).toBe(true);
   });
 
-  it("returns true for an all-non-PASSED pipeline", () => {
-    expect(isPassedFirstOrder([open("a"), open("b")])).toBe(true);
+  it("accepts a pipeline with no current and only upcoming stages", () => {
+    expect(isValidStageOrder([open("a"), open("b")], null)).toBe(true);
   });
 
-  it("returns true for an empty pipeline", () => {
-    expect(isPassedFirstOrder([])).toBe(true);
+  it("accepts an empty pipeline", () => {
+    expect(isValidStageOrder([], null)).toBe(true);
   });
 
-  it("returns false when a PASSED stage sits after a non-PASSED stage", () => {
-    expect(isPassedFirstOrder([passed("a"), open("b"), passed("c")])).toBe(
-      false,
-    );
+  it("accepts reordering within the PASSED group", () => {
+    expect(
+      isValidStageOrder([passed("b"), passed("a"), open("c")], "c"),
+    ).toBe(true);
   });
 
-  it("returns false when a non-PASSED stage is followed by a PASSED stage", () => {
-    expect(isPassedFirstOrder([open("a"), passed("b")])).toBe(false);
+  it("rejects a PASSED stage placed after the CURRENT stage", () => {
+    expect(
+      isValidStageOrder([open("b"), passed("a"), open("c")], "b"),
+    ).toBe(false);
+  });
+
+  it("rejects a PASSED stage placed after an UPCOMING stage", () => {
+    expect(isValidStageOrder([open("a"), passed("b")], null)).toBe(false);
+  });
+
+  it("rejects the CURRENT stage placed after an UPCOMING stage", () => {
+    expect(
+      isValidStageOrder([passed("a"), open("c"), open("b")], "b"),
+    ).toBe(false);
+  });
+
+  it("rejects an UPCOMING stage placed before the CURRENT stage", () => {
+    expect(
+      isValidStageOrder([passed("a"), open("c"), open("b"), open("d")], "b"),
+    ).toBe(false);
+  });
+
+  it("rejects an UPCOMING stage placed before a PASSED stage", () => {
+    expect(isValidStageOrder([open("c"), passed("a")], "b")).toBe(false);
   });
 });

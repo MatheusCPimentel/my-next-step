@@ -58,15 +58,21 @@ const STEPPER_LABEL_CLASS =
   "text-[10px] md:text-[11px] uppercase tracking-wide font-bold";
 const NOTES_MAX = 500;
 
-export function isPassedFirstOrder(pipeline: PipelineStage[]): boolean {
-  let seenNonPassed = false;
+export function isValidStageOrder(
+  pipeline: PipelineStage[],
+  currentStageId: string | null,
+): boolean {
+  let phase: "passed" | "after-current" = "passed";
   for (const stage of pipeline) {
     const isPassed = Boolean(stage.completedAt);
-    if (!isPassed) {
-      seenNonPassed = true;
-    } else if (seenNonPassed) {
-      return false;
+    const isCurrent = !isPassed && stage.id === currentStageId;
+    if (phase === "passed") {
+      if (isPassed) continue;
+      phase = "after-current";
+      continue;
     }
+    if (isPassed) return false;
+    if (isCurrent) return false;
   }
   return true;
 }
@@ -226,7 +232,7 @@ export function PipelineEditor({
     const toIndex = stageIds.indexOf(String(over.id));
     if (fromIndex === -1 || toIndex === -1) return;
     const nextPipeline = arrayMove(pipeline, fromIndex, toIndex);
-    if (!isPassedFirstOrder(nextPipeline)) return;
+    if (!isValidStageOrder(nextPipeline, currentStageId)) return;
     onChange({ pipeline: nextPipeline, currentStageId });
   };
 
