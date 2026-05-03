@@ -3,6 +3,11 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import i18n from "@/i18n";
 import { HistoryDateEditor } from "@/components/JobDialog/components/HistoryDateEditor";
+import {
+  composeIsoFromLocal,
+  extractLocalParts,
+  getUserTimezone,
+} from "@/lib/timezone";
 
 beforeAll(async () => {
   if (!i18n.isInitialized) {
@@ -282,6 +287,257 @@ describe("HistoryDateEditor", () => {
       fireEvent.change(input, { target: { value: "" } });
 
       expect(onChange).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("withTime", () => {
+    describe("desktop", () => {
+      beforeEach(() => {
+        setMatchMedia(true);
+      });
+
+      it("renders hour and minute inputs and clear time button when popover is open", async () => {
+        const user = userEvent.setup();
+        render(
+          <HistoryDateEditor
+            date="2026-04-15T12:00:00.000Z"
+            onChange={() => {}}
+            withTime
+          />,
+        );
+
+        await user.click(screen.getByRole("button", { name: /edit date/i }));
+
+        expect(
+          await screen.findByRole("spinbutton", { name: /hours/i }),
+        ).toBeInTheDocument();
+        expect(
+          screen.getByRole("spinbutton", { name: /minutes/i }),
+        ).toBeInTheDocument();
+        expect(
+          screen.getByRole("button", { name: /clear time/i }),
+        ).toBeInTheDocument();
+      });
+
+      it("pre-fills inputs from a date with explicit time", async () => {
+        const user = userEvent.setup();
+        const tz = getUserTimezone();
+        const iso = composeIsoFromLocal("2026-04-15", 14, 30, tz);
+        const expected = extractLocalParts(iso, tz);
+
+        render(
+          <HistoryDateEditor date={iso} onChange={() => {}} withTime />,
+        );
+
+        await user.click(screen.getByRole("button", { name: /edit date/i }));
+
+        const hour = (await screen.findByRole("spinbutton", {
+          name: /hours/i,
+        })) as HTMLInputElement;
+        const minute = screen.getByRole("spinbutton", {
+          name: /minutes/i,
+        }) as HTMLInputElement;
+
+        expect(Number(hour.value)).toBe(expected.hour);
+        expect(Number(minute.value)).toBe(expected.minute);
+      });
+
+      it("does not pre-fill when given the noon-UTC sentinel", async () => {
+        const user = userEvent.setup();
+        render(
+          <HistoryDateEditor
+            date="2026-04-15T12:00:00.000Z"
+            onChange={() => {}}
+            withTime
+          />,
+        );
+
+        await user.click(screen.getByRole("button", { name: /edit date/i }));
+
+        const hour = (await screen.findByRole("spinbutton", {
+          name: /hours/i,
+        })) as HTMLInputElement;
+        const minute = screen.getByRole("spinbutton", {
+          name: /minutes/i,
+        }) as HTMLInputElement;
+
+        expect(hour.value).toBe("");
+        expect(minute.value).toBe("");
+      });
+
+      it("clamps hours greater than 23 to 23 on blur", async () => {
+        const user = userEvent.setup();
+        render(
+          <HistoryDateEditor
+            date="2026-04-15T12:00:00.000Z"
+            onChange={() => {}}
+            withTime
+          />,
+        );
+
+        await user.click(screen.getByRole("button", { name: /edit date/i }));
+        const hour = (await screen.findByRole("spinbutton", {
+          name: /hours/i,
+        })) as HTMLInputElement;
+
+        fireEvent.change(hour, { target: { value: "99" } });
+        fireEvent.blur(hour);
+
+        expect(hour.value).toBe("23");
+      });
+
+      it("clamps minutes greater than 59 to 59 on blur", async () => {
+        const user = userEvent.setup();
+        render(
+          <HistoryDateEditor
+            date="2026-04-15T12:00:00.000Z"
+            onChange={() => {}}
+            withTime
+          />,
+        );
+
+        await user.click(screen.getByRole("button", { name: /edit date/i }));
+        const minute = (await screen.findByRole("spinbutton", {
+          name: /minutes/i,
+        })) as HTMLInputElement;
+
+        fireEvent.change(minute, { target: { value: "75" } });
+        fireEvent.blur(minute);
+
+        expect(minute.value).toBe("59");
+      });
+
+      it("clear time button empties both inputs", async () => {
+        const user = userEvent.setup();
+        const tz = getUserTimezone();
+        const iso = composeIsoFromLocal("2026-04-15", 9, 5, tz);
+        render(
+          <HistoryDateEditor date={iso} onChange={() => {}} withTime />,
+        );
+
+        await user.click(screen.getByRole("button", { name: /edit date/i }));
+        const hour = (await screen.findByRole("spinbutton", {
+          name: /hours/i,
+        })) as HTMLInputElement;
+        const minute = screen.getByRole("spinbutton", {
+          name: /minutes/i,
+        }) as HTMLInputElement;
+
+        expect(hour.value).not.toBe("");
+        expect(minute.value).not.toBe("");
+
+        await user.click(screen.getByRole("button", { name: /clear time/i }));
+
+        expect(hour.value).toBe("");
+        expect(minute.value).toBe("");
+      });
+
+      it("picking a calendar day with hour and minute entered commits an ISO with the time", async () => {
+        const user = userEvent.setup();
+        const onChange = vi.fn();
+        const tz = getUserTimezone();
+
+        render(
+          <HistoryDateEditor
+            date="2026-04-15T12:00:00.000Z"
+            onChange={onChange}
+            withTime
+          />,
+        );
+
+        await user.click(screen.getByRole("button", { name: /edit date/i }));
+        const hour = (await screen.findByRole("spinbutton", {
+          name: /hours/i,
+        })) as HTMLInputElement;
+        const minute = screen.getByRole("spinbutton", {
+          name: /minutes/i,
+        }) as HTMLInputElement;
+
+        fireEvent.change(hour, { target: { value: "14" } });
+        fireEvent.change(minute, { target: { value: "30" } });
+
+        const grid = await screen.findByRole("grid");
+        const dayButton = within(grid).getByRole("button", {
+          name: /May 22nd, 2026/,
+        });
+        await user.click(dayButton);
+
+        expect(onChange).toHaveBeenCalledTimes(1);
+        const arg = onChange.mock.calls[0][0] as string;
+        const parts = extractLocalParts(arg, tz);
+        expect(parts.ymd).toBe("2026-05-22");
+        expect(parts.hour).toBe(14);
+        expect(parts.minute).toBe(30);
+      });
+
+      it("picking a calendar day with empty time inputs commits the noon-UTC sentinel", async () => {
+        const user = userEvent.setup();
+        const onChange = vi.fn();
+
+        render(
+          <HistoryDateEditor
+            date="2026-04-15T12:00:00.000Z"
+            onChange={onChange}
+            withTime
+          />,
+        );
+
+        await user.click(screen.getByRole("button", { name: /edit date/i }));
+        await screen.findByRole("spinbutton", { name: /hours/i });
+
+        const grid = await screen.findByRole("grid");
+        const dayButton = within(grid).getByRole("button", {
+          name: /May 22nd, 2026/,
+        });
+        await user.click(dayButton);
+
+        expect(onChange).toHaveBeenCalledTimes(1);
+        expect(onChange).toHaveBeenCalledWith("2026-05-22T12:00:00.000Z");
+      });
+    });
+
+    describe("mobile", () => {
+      beforeEach(() => {
+        setMatchMedia(false);
+      });
+
+      it("renders a datetime-local input instead of a date input", () => {
+        const { container } = render(
+          <HistoryDateEditor
+            date="2026-04-15T12:00:00.000Z"
+            onChange={() => {}}
+            withTime
+          />,
+        );
+
+        expect(
+          container.querySelector('input[type="date"]'),
+        ).not.toBeInTheDocument();
+        expect(
+          container.querySelector('input[type="datetime-local"]'),
+        ).toBeInTheDocument();
+      });
+
+      it("calls onChange with the correct UTC ISO when the datetime-local input changes", () => {
+        const onChange = vi.fn();
+        const tz = getUserTimezone();
+        const { container } = render(
+          <HistoryDateEditor
+            date="2026-04-15T12:00:00.000Z"
+            onChange={onChange}
+            withTime
+          />,
+        );
+
+        const input = container.querySelector(
+          'input[type="datetime-local"]',
+        ) as HTMLInputElement;
+        fireEvent.change(input, { target: { value: "2026-05-01T09:45" } });
+
+        expect(onChange).toHaveBeenCalledTimes(1);
+        const expected = composeIsoFromLocal("2026-05-01", 9, 45, tz);
+        expect(onChange).toHaveBeenCalledWith(expected);
+      });
     });
   });
 
