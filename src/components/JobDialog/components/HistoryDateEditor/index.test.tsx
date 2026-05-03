@@ -1,4 +1,5 @@
 import { describe, expect, it, vi, beforeAll, beforeEach, afterEach } from "vitest";
+import { useState } from "react";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import i18n from "@/i18n";
@@ -112,7 +113,7 @@ describe("HistoryDateEditor", () => {
       expect(await screen.findByRole("grid")).toBeInTheDocument();
     });
 
-    it("calls onChange once with an ISO at noon UTC matching the clicked day", async () => {
+    it("calendar pick alone does not call onChange until Save is clicked", async () => {
       const user = userEvent.setup();
       const onChange = vi.fn();
       render(
@@ -125,12 +126,16 @@ describe("HistoryDateEditor", () => {
       await user.click(screen.getByRole("button", { name: /edit date/i }));
 
       const grid = await screen.findByRole("grid");
-      // react-day-picker gives each day button an accessible name like
-      // "Monday, April 20th, 2026". Match a unique day in April 2026.
+      // The calendar opens on the current month (today = 2026-05-03 per test
+      // env), so query a day that's actually rendered in the visible grid.
       const dayButton = within(grid).getByRole("button", {
-        name: /April 20th, 2026/,
+        name: /May 20th, 2026/,
       });
       await user.click(dayButton);
+
+      expect(onChange).not.toHaveBeenCalled();
+
+      await user.click(screen.getByRole("button", { name: /^save$/i }));
 
       expect(onChange).toHaveBeenCalledTimes(1);
       const arg = onChange.mock.calls[0][0] as string;
@@ -139,7 +144,7 @@ describe("HistoryDateEditor", () => {
       expect(day).toBe("20");
     });
 
-    it("returns to the display state after picking a date", async () => {
+    it("returns to the display state after saving a date", async () => {
       const user = userEvent.setup();
       render(
         <HistoryDateEditor
@@ -151,13 +156,58 @@ describe("HistoryDateEditor", () => {
       await user.click(screen.getByRole("button", { name: /edit date/i }));
       const grid = await screen.findByRole("grid");
       const dayButton = within(grid).getByRole("button", {
-        name: /April 20th, 2026/,
+        name: /May 20th, 2026/,
       });
       await user.click(dayButton);
+      await user.click(screen.getByRole("button", { name: /^save$/i }));
 
       expect(
         screen.getByRole("button", { name: /edit date/i }),
       ).toBeInTheDocument();
+    });
+
+    it("Cancel closes the popover and discards changes", async () => {
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      render(
+        <HistoryDateEditor
+          date="2026-04-15T12:00:00.000Z"
+          onChange={onChange}
+        />,
+      );
+
+      await user.click(screen.getByRole("button", { name: /edit date/i }));
+      const grid = await screen.findByRole("grid");
+      const dayButton = within(grid).getByRole("button", {
+        name: /May 22nd, 2026/,
+      });
+      await user.click(dayButton);
+
+      await user.click(screen.getByRole("button", { name: /^cancel$/i }));
+
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it("closing via Escape discards changes", async () => {
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      render(
+        <HistoryDateEditor
+          date="2026-04-15T12:00:00.000Z"
+          onChange={onChange}
+        />,
+      );
+
+      await user.click(screen.getByRole("button", { name: /edit date/i }));
+      const grid = await screen.findByRole("grid");
+      const dayButton = within(grid).getByRole("button", {
+        name: /May 22nd, 2026/,
+      });
+      await user.click(dayButton);
+
+      await user.keyboard("{Escape}");
+
+      expect(onChange).not.toHaveBeenCalled();
     });
 
     it("does not call onChange when the popover closes without a selection", async () => {
@@ -432,7 +482,7 @@ describe("HistoryDateEditor", () => {
         expect(minute.value).toBe("");
       });
 
-      it("picking a calendar day with hour and minute entered commits an ISO with the time", async () => {
+      it("picking a calendar day with hour and minute entered and clicking Save commits an ISO with the time", async () => {
         const user = userEvent.setup();
         const onChange = vi.fn();
         const tz = getUserTimezone();
@@ -462,6 +512,10 @@ describe("HistoryDateEditor", () => {
         });
         await user.click(dayButton);
 
+        expect(onChange).not.toHaveBeenCalled();
+
+        await user.click(screen.getByRole("button", { name: /^save$/i }));
+
         expect(onChange).toHaveBeenCalledTimes(1);
         const arg = onChange.mock.calls[0][0] as string;
         const parts = extractLocalParts(arg, tz);
@@ -470,7 +524,7 @@ describe("HistoryDateEditor", () => {
         expect(parts.minute).toBe(30);
       });
 
-      it("picking a calendar day with empty time inputs commits the noon-UTC sentinel", async () => {
+      it("picking a calendar day with empty time inputs and clicking Save commits the noon-UTC sentinel", async () => {
         const user = userEvent.setup();
         const onChange = vi.fn();
 
@@ -491,8 +545,116 @@ describe("HistoryDateEditor", () => {
         });
         await user.click(dayButton);
 
+        await user.click(screen.getByRole("button", { name: /^save$/i }));
+
         expect(onChange).toHaveBeenCalledTimes(1);
         expect(onChange).toHaveBeenCalledWith("2026-05-22T12:00:00.000Z");
+      });
+
+      it("Cancel discards a typed time without committing", async () => {
+        const user = userEvent.setup();
+        const onChange = vi.fn();
+
+        render(
+          <HistoryDateEditor
+            date="2026-04-15T12:00:00.000Z"
+            onChange={onChange}
+            withTime
+          />,
+        );
+
+        await user.click(screen.getByRole("button", { name: /edit date/i }));
+        const hour = (await screen.findByRole("spinbutton", {
+          name: /hours/i,
+        })) as HTMLInputElement;
+        const minute = screen.getByRole("spinbutton", {
+          name: /minutes/i,
+        }) as HTMLInputElement;
+
+        fireEvent.change(hour, { target: { value: "10" } });
+        fireEvent.change(minute, { target: { value: "15" } });
+
+        await user.click(screen.getByRole("button", { name: /^cancel$/i }));
+
+        expect(onChange).not.toHaveBeenCalled();
+      });
+
+      it("reopening the popover after Cancel shows the original date again", async () => {
+        const user = userEvent.setup();
+        const tz = getUserTimezone();
+        const iso = composeIsoFromLocal("2026-04-15", 9, 5, tz);
+
+        render(
+          <HistoryDateEditor date={iso} onChange={() => {}} withTime />,
+        );
+
+        // First open: change time, then cancel.
+        await user.click(screen.getByRole("button", { name: /edit date/i }));
+        let hour = (await screen.findByRole("spinbutton", {
+          name: /hours/i,
+        })) as HTMLInputElement;
+        let minute = screen.getByRole("spinbutton", {
+          name: /minutes/i,
+        }) as HTMLInputElement;
+
+        fireEvent.change(hour, { target: { value: "18" } });
+        fireEvent.change(minute, { target: { value: "45" } });
+
+        await user.click(screen.getByRole("button", { name: /^cancel$/i }));
+
+        // Reopen — inputs should reflect the ORIGINAL prop, not the cancelled draft.
+        await user.click(screen.getByRole("button", { name: /edit date/i }));
+        hour = (await screen.findByRole("spinbutton", {
+          name: /hours/i,
+        })) as HTMLInputElement;
+        minute = screen.getByRole("spinbutton", {
+          name: /minutes/i,
+        }) as HTMLInputElement;
+
+        expect(Number(hour.value)).toBe(9);
+        expect(Number(minute.value)).toBe(5);
+      });
+
+      it("reopening after Save shows the saved value", async () => {
+        const user = userEvent.setup();
+        const tz = getUserTimezone();
+
+        function Harness() {
+          const [value, setValue] = useState("2026-04-15T12:00:00.000Z");
+          return (
+            <HistoryDateEditor date={value} onChange={setValue} withTime />
+          );
+        }
+
+        render(<Harness />);
+
+        await user.click(screen.getByRole("button", { name: /edit date/i }));
+        let hour = (await screen.findByRole("spinbutton", {
+          name: /hours/i,
+        })) as HTMLInputElement;
+        let minute = screen.getByRole("spinbutton", {
+          name: /minutes/i,
+        }) as HTMLInputElement;
+
+        fireEvent.change(hour, { target: { value: "11" } });
+        fireEvent.change(minute, { target: { value: "22" } });
+
+        await user.click(screen.getByRole("button", { name: /^save$/i }));
+
+        // Reopen — inputs should reflect the saved time.
+        await user.click(screen.getByRole("button", { name: /edit date/i }));
+        hour = (await screen.findByRole("spinbutton", {
+          name: /hours/i,
+        })) as HTMLInputElement;
+        minute = screen.getByRole("spinbutton", {
+          name: /minutes/i,
+        }) as HTMLInputElement;
+
+        // Sanity-check via extractLocalParts to handle DST/timezone normalization.
+        // We composed via local tz, so saved hour/minute round-trip exactly.
+        void tz;
+        expect(Number(hour.value)).toBe(11);
+        expect(Number(minute.value)).toBe(22);
       });
     });
 

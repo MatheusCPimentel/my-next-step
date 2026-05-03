@@ -7,6 +7,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
+import { Button } from "@/components/ui/button";
 import { useT } from "@/i18n/hooks";
 import {
   composeIsoFromLocal,
@@ -21,13 +22,6 @@ type HistoryDateEditorProps = {
   disableFutureDates?: boolean;
   withTime?: boolean;
 };
-
-function toIsoNoonUTCFromDate(d: Date): string {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}T12:00:00.000Z`;
-}
 
 function toIsoNoonUTC(yyyyMmDd: string): string {
   return `${yyyyMmDd}T12:00:00.000Z`;
@@ -86,31 +80,32 @@ function useIsDesktop(): boolean {
   return isDesktop;
 }
 
-type DateTimePopoverBodyProps = {
+type DesktopPopoverContentProps = {
   date: string;
   disableFutureDates: boolean;
   tz: string;
-  onCommit: (iso: string) => void;
-  registerCommitOnClose: (fn: (() => void) | null) => void;
+  withTime: boolean;
+  onSave: (iso: string) => void;
+  onCancel: () => void;
 };
 
-function DateTimePopoverBody({
+function DesktopPopoverContent({
   date,
   disableFutureDates,
   tz,
-  onCommit,
-  registerCommitOnClose,
-}: DateTimePopoverBodyProps) {
+  withTime,
+  onSave,
+  onCancel,
+}: DesktopPopoverContentProps) {
   const { t } = useT();
   const initialParts = extractLocalParts(date, tz);
+  const [draftYmd, setDraftYmd] = useState<string | null>(initialParts.ymd);
   const [hourStr, setHourStr] = useState<string>(
     initialParts.hour === null ? "" : pad2(initialParts.hour),
   );
   const [minuteStr, setMinuteStr] = useState<string>(
     initialParts.minute === null ? "" : pad2(initialParts.minute),
   );
-  const initialHourRef = useRef<number | null>(initialParts.hour);
-  const initialMinuteRef = useRef<number | null>(initialParts.minute);
 
   const parseInputs = (): { hour: number | null; minute: number | null } => {
     const hNum = hourStr === "" ? NaN : Number(hourStr);
@@ -121,25 +116,12 @@ function DateTimePopoverBody({
     return { hour, minute };
   };
 
-  useEffect(() => {
-    const fn = () => {
-      const { hour, minute } = parseInputs();
-      const sameAsInitial =
-        hour === initialHourRef.current && minute === initialMinuteRef.current;
-      if (sameAsInitial) return;
-      const ymd = extractLocalParts(date, tz).ymd;
-      onCommit(composeIsoFromLocal(ymd, hour, minute, tz));
-    };
-    registerCommitOnClose(fn);
-    return () => registerCommitOnClose(null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hourStr, minuteStr, date, tz]);
-
   const handlePick = (day: Date | undefined) => {
-    if (!day) return;
-    const ymd = ymdFromDate(day);
-    const { hour, minute } = parseInputs();
-    onCommit(composeIsoFromLocal(ymd, hour, minute, tz));
+    if (!day) {
+      setDraftYmd(null);
+      return;
+    }
+    setDraftYmd(ymdFromDate(day));
   };
 
   const clampHour = () => {
@@ -169,48 +151,72 @@ function DateTimePopoverBody({
     setMinuteStr("");
   };
 
+  const handleSave = () => {
+    if (!draftYmd) return;
+    if (withTime) {
+      const { hour, minute } = parseInputs();
+      onSave(composeIsoFromLocal(draftYmd, hour, minute, tz));
+    } else {
+      onSave(toIsoNoonUTC(draftYmd));
+    }
+  };
+
+  const selectedDate = draftYmd
+    ? new Date(`${draftYmd}T12:00:00.000Z`)
+    : undefined;
+
   return (
     <>
       <Calendar
         mode="single"
-        selected={new Date(date)}
+        selected={selectedDate}
         onSelect={handlePick}
         disabled={(d) => disableFutureDates && isAfter(d, new Date())}
       />
-      <div className="border-t border-border p-3 flex flex-col gap-2">
-        <div className="text-[11px] uppercase tracking-wide font-bold text-muted">
-          {t("jobDialog.historyDate.timeLabel")}
+      {withTime && (
+        <div className="border-t border-border p-3 flex flex-col gap-2">
+          <div className="text-[11px] uppercase tracking-wide font-bold text-muted">
+            {t("jobDialog.historyDate.timeLabel")}
+          </div>
+          <div className="flex items-center gap-2">
+            <input
+              type="number"
+              min={0}
+              max={23}
+              value={hourStr}
+              onChange={(e) => setHourStr(e.target.value)}
+              onBlur={clampHour}
+              aria-label={t("jobDialog.historyDate.hoursAria")}
+              className="w-[50px] h-8 text-center text-sm rounded border border-border bg-overlay text-primary outline-none focus-visible:border-purple"
+            />
+            <span className="text-muted">:</span>
+            <input
+              type="number"
+              min={0}
+              max={59}
+              value={minuteStr}
+              onChange={(e) => setMinuteStr(e.target.value)}
+              onBlur={clampMinute}
+              aria-label={t("jobDialog.historyDate.minutesAria")}
+              className="w-[50px] h-8 text-center text-sm rounded border border-border bg-overlay text-primary outline-none focus-visible:border-purple"
+            />
+            <button
+              type="button"
+              onClick={clearTime}
+              className="ml-auto text-xs text-muted hover:text-primary transition-colors"
+            >
+              {t("jobDialog.historyDate.clearTime")}
+            </button>
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          <input
-            type="number"
-            min={0}
-            max={23}
-            value={hourStr}
-            onChange={(e) => setHourStr(e.target.value)}
-            onBlur={clampHour}
-            aria-label={t("jobDialog.historyDate.hoursAria")}
-            className="w-[50px] h-8 text-center text-sm rounded border border-border bg-overlay text-primary outline-none focus-visible:border-purple"
-          />
-          <span className="text-muted">:</span>
-          <input
-            type="number"
-            min={0}
-            max={59}
-            value={minuteStr}
-            onChange={(e) => setMinuteStr(e.target.value)}
-            onBlur={clampMinute}
-            aria-label={t("jobDialog.historyDate.minutesAria")}
-            className="w-[50px] h-8 text-center text-sm rounded border border-border bg-overlay text-primary outline-none focus-visible:border-purple"
-          />
-          <button
-            type="button"
-            onClick={clearTime}
-            className="ml-auto text-xs text-muted hover:text-primary transition-colors"
-          >
-            {t("jobDialog.historyDate.clearTime")}
-          </button>
-        </div>
+      )}
+      <div className="border-t border-border p-3 flex justify-end gap-2">
+        <Button variant="ghost" size="sm" onClick={onCancel}>
+          {t("buttons.cancel")}
+        </Button>
+        <Button size="sm" onClick={handleSave} disabled={!draftYmd}>
+          {t("buttons.save")}
+        </Button>
       </div>
     </>
   );
@@ -229,30 +235,14 @@ export function HistoryDateEditor({
   const inputRef = useRef<HTMLInputElement | null>(null);
   const ariaLabel = t("jobDialog.historyDate.editAria");
   const tz = getUserTimezone();
-  const commitOnCloseRef = useRef<(() => void) | null>(null);
-  const justCommittedRef = useRef(false);
 
-  const handlePick = (day: Date | undefined) => {
-    if (day) {
-      onChange(toIsoNoonUTCFromDate(day));
-    }
-    setPopoverOpen(false);
-  };
-
-  const handleDesktopCommit = (iso: string) => {
-    justCommittedRef.current = true;
+  const handleDesktopSave = (iso: string) => {
     onChange(iso);
     setPopoverOpen(false);
   };
 
-  const handleDesktopOpenChange = (open: boolean) => {
-    if (!open && withTime) {
-      if (!justCommittedRef.current) {
-        commitOnCloseRef.current?.();
-      }
-      justCommittedRef.current = false;
-    }
-    setPopoverOpen(open);
+  const handleDesktopCancel = () => {
+    setPopoverOpen(false);
   };
 
   const handleNativeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -288,7 +278,7 @@ export function HistoryDateEditor({
     return (
       <span className="inline-flex items-center gap-2 text-sm text-muted">
         {!hasCustomTrigger && <span>{formatted}</span>}
-        <Popover open={popoverOpen} onOpenChange={handleDesktopOpenChange}>
+        <Popover open={popoverOpen} onOpenChange={setPopoverOpen}>
           <PopoverTrigger asChild>
             {hasCustomTrigger ? (
               <button
@@ -309,24 +299,14 @@ export function HistoryDateEditor({
             )}
           </PopoverTrigger>
           <PopoverContent className="w-auto p-0" align="end">
-            {withTime ? (
-              <DateTimePopoverBody
+            {popoverOpen && (
+              <DesktopPopoverContent
                 date={date}
                 disableFutureDates={disableFutureDates}
                 tz={tz}
-                onCommit={handleDesktopCommit}
-                registerCommitOnClose={(fn) => {
-                  commitOnCloseRef.current = fn;
-                }}
-              />
-            ) : (
-              <Calendar
-                mode="single"
-                selected={new Date(date)}
-                onSelect={handlePick}
-                disabled={(date) =>
-                  disableFutureDates && isAfter(date, new Date())
-                }
+                withTime={withTime}
+                onSave={handleDesktopSave}
+                onCancel={handleDesktopCancel}
               />
             )}
           </PopoverContent>
