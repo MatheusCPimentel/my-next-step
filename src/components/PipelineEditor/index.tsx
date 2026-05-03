@@ -25,6 +25,7 @@ import { motion } from "framer-motion";
 import {
   Calendar,
   Check,
+  Clock,
   GripVertical,
   Pencil,
   Plus,
@@ -823,28 +824,46 @@ function StageDateRow({
       const formattedDate = format(startedDate, "MMM d, yyyy");
       const formattedTime = showTime ? format(startedDate, "HH:mm") : null;
       const atSeparator = t("board:jobView.pipeline.dateTimeAtSeparator");
-      return (
-        <span className={rowClass}>
-          <Calendar size={14} className="flex-shrink-0 text-muted" />
-          <span className={labelClass}>{t(labelKey)}</span>
-          <DatePicker
-            date={stage.startedAt}
-            onChange={onEditStartedAt}
-            preserveTime
+      const dateTrigger = (
+        <DatePicker
+          date={stage.startedAt}
+          onChange={onEditStartedAt}
+          preserveTime
+        >
+          <span className={dateTriggerClass}>{formattedDate}</span>
+        </DatePicker>
+      );
+      const timeTrigger = (
+        <TimePicker date={stage.startedAt} onChange={onEditStartedAt}>
+          <span
+            className={formattedTime ? timeTriggerClass : timePlaceholderClass}
           >
-            <span className={dateTriggerClass}>{formattedDate}</span>
-          </DatePicker>
-          <span className={labelClass}>{atSeparator}</span>
-          <TimePicker date={stage.startedAt} onChange={onEditStartedAt}>
-            <span
-              className={
-                formattedTime ? timeTriggerClass : timePlaceholderClass
-              }
-            >
-              {formattedTime ?? "--:--"}
+            {formattedTime ?? "--:--"}
+          </span>
+        </TimePicker>
+      );
+      return (
+        <>
+          <div className="flex flex-col gap-1.5 md:hidden">
+            <span className={rowClass}>
+              <Calendar size={14} className="flex-shrink-0 text-muted" />
+              <span className={labelClass}>{t(labelKey)}</span>
+              {dateTrigger}
             </span>
-          </TimePicker>
-        </span>
+            <span className={rowClass}>
+              <Clock size={14} className="flex-shrink-0 text-muted" />
+              <span className={labelClass}>{atSeparator}</span>
+              {timeTrigger}
+            </span>
+          </div>
+          <span className={cn(rowClass, "hidden md:inline-flex")}>
+            <Calendar size={14} className="flex-shrink-0 text-muted" />
+            <span className={labelClass}>{t(labelKey)}</span>
+            {dateTrigger}
+            <span className={labelClass}>{atSeparator}</span>
+            {timeTrigger}
+          </span>
+        </>
       );
     }
     return (
