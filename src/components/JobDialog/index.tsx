@@ -48,6 +48,11 @@ import type {
 
 type Mode = "create" | "view" | "edit";
 
+type ViewState = "job" | "myFit" | "pipeline";
+type FormViewState = "job" | "pipeline";
+
+export type JobDialogInitialView = ViewState;
+
 interface JobDialogProps {
   mode: Mode;
   job?: Job;
@@ -56,6 +61,7 @@ interface JobDialogProps {
   onOpenChange: (open: boolean) => void;
   onSubmit: (job: Job) => void;
   onJobUpdate?: (job: Job) => void;
+  initialView?: ViewState;
 }
 
 const skillSchema = z.object({
@@ -270,9 +276,6 @@ function MetricCard({
   );
 }
 
-type ViewState = "job" | "myFit" | "pipeline";
-type FormViewState = "job" | "pipeline";
-
 interface ViewSegment<T extends string> {
   value: T;
   label: string;
@@ -348,14 +351,22 @@ function EmptyValue({ label }: { label: string }) {
 }
 
 export function JobDialog(props: JobDialogProps) {
-  const { mode, job, jobMatch, open, onOpenChange, onSubmit, onJobUpdate } =
-    props;
+  const {
+    mode,
+    job,
+    jobMatch,
+    open,
+    onOpenChange,
+    onSubmit,
+    onJobUpdate,
+    initialView,
+  } = props;
   const { t } = useT(["common", "board"]);
 
   const [internalMode, setInternalMode] = useState<Mode>(mode);
   const [prevOpen, setPrevOpen] = useState(open);
   const [prevInternalMode, setPrevInternalMode] = useState<Mode>(mode);
-  const [view, setView] = useState<ViewState>("job");
+  const [view, setView] = useState<ViewState>(initialView ?? "job");
   const [formView, setFormView] = useState<FormViewState>("job");
 
   const schema = useMemo(() => makeJobSchema(t), [t]);
@@ -379,7 +390,7 @@ export function JobDialog(props: JobDialogProps) {
       setInternalMode(mode);
       setPrevInternalMode(mode);
       reset(defaultsFromJob(job));
-      setView("job");
+      setView(initialView ?? "job");
       setFormView("job");
     }
   }
@@ -701,17 +712,23 @@ export function JobDialog(props: JobDialogProps) {
                 {descriptionForMode(internalMode)}
               </DialogDescription>
             </div>
-            <div className="sm:shrink-0">
-              <ViewToggle
-                active={formView}
-                onChange={setFormView}
-                segments={formSegments}
-              />
-            </div>
+            {internalMode === "create" && (
+              <div className="sm:shrink-0">
+                <ViewToggle
+                  active={formView}
+                  onChange={setFormView}
+                  segments={formSegments}
+                />
+              </div>
+            )}
           </div>
         </DialogHeader>
 
-        <div className={formView === "job" ? "block" : "hidden"}>
+        <div
+          className={
+            internalMode !== "create" || formView === "job" ? "block" : "hidden"
+          }
+        >
           <div className="flex flex-col md:flex-row gap-6">
             <div className="flex-1 flex flex-col gap-4">
               <div className="flex flex-col gap-1">
@@ -865,25 +882,27 @@ export function JobDialog(props: JobDialogProps) {
           </div>
         </div>
 
-        <div className={formView === "pipeline" ? "block" : "hidden"}>
-          <Controller
-            name="pipeline"
-            control={control}
-            render={({ field }) => {
-              const csid = watch("currentStageId");
-              return (
-                <PipelineEditor
-                  pipeline={field.value}
-                  currentStageId={csid}
-                  onChange={({ pipeline, currentStageId }) => {
-                    field.onChange(pipeline);
-                    setValue("currentStageId", currentStageId);
-                  }}
-                />
-              );
-            }}
-          />
-        </div>
+        {internalMode === "create" && (
+          <div className={formView === "pipeline" ? "block" : "hidden"}>
+            <Controller
+              name="pipeline"
+              control={control}
+              render={({ field }) => {
+                const csid = watch("currentStageId");
+                return (
+                  <PipelineEditor
+                    pipeline={field.value}
+                    currentStageId={csid}
+                    onChange={({ pipeline, currentStageId }) => {
+                      field.onChange(pipeline);
+                      setValue("currentStageId", currentStageId);
+                    }}
+                  />
+                );
+              }}
+            />
+          </div>
+        )}
 
         <DialogFooter className="bg-transparent mx-0 mb-0 mt-6 p-0 pt-4 border-t border-border sm:items-center">
           <span className="text-muted text-xs sm:mr-auto">

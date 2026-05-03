@@ -14,7 +14,6 @@ import {
   DiscardDialog,
   type DiscardOutcome,
 } from "@/pages/Board/components/DiscardDialog";
-import { PipelineSetupModal } from "@/pages/Board/components/PipelineSetupModal";
 import { JobDialog } from "@/components/JobDialog";
 import { ConfirmationModal } from "@/components/ConfirmationModal";
 import { INITIAL_JOBS } from "@/pages/Board/mockData";
@@ -22,16 +21,17 @@ import {
   BOARD_COLUMNS,
   type Job,
   type JobStatus,
-  type PipelineStage,
 } from "@/pages/Board/types";
 import { useBoardDnd } from "@/pages/Board/useBoardDnd";
 import { useT } from "@/i18n/hooks";
 import type { ParseKeys } from "i18next";
 
+type DialogInitialView = "job" | "myFit" | "pipeline";
+
 type DialogState =
   | { kind: "closed" }
   | { kind: "create" }
-  | { kind: "view-or-edit"; jobId: string };
+  | { kind: "view-or-edit"; jobId: string; initialView?: DialogInitialView };
 
 const EMPTY_MESSAGE_KEY: Record<JobStatus, string> = {
   applied: "board:empty.applied",
@@ -51,7 +51,6 @@ export function Board() {
   const { t } = useT(["board", "common"]);
   const [jobs, setJobs] = useState<Job[]>(INITIAL_JOBS);
   const [pendingDiscardJob, setPendingDiscardJob] = useState<Job | null>(null);
-  const [pipelineSetupJob, setPipelineSetupJob] = useState<Job | null>(null);
   const [dialog, setDialog] = useState<DialogState>({ kind: "closed" });
   const [appliedSearch, setAppliedSearch] = useState("");
 
@@ -76,42 +75,13 @@ export function Board() {
     jobs,
     setJobs,
     onDiscard: (job) => setPendingDiscardJob(job),
-    onPipelineSetupNeeded: (job) => setPipelineSetupJob(job),
+    onAppliedToInterviewingMove: (job) =>
+      setDialog({
+        kind: "view-or-edit",
+        jobId: job.id,
+        initialView: "pipeline",
+      }),
   });
-
-  const handlePipelineSetupConfirm = useCallback(
-    (pipeline: PipelineStage[], currentStageId: string | null) => {
-      const target = pipelineSetupJob;
-      if (!target) return;
-      setJobs((prev) =>
-        prev.map((j) =>
-          j.id === target.id
-            ? {
-                ...j,
-                status: "interviewing",
-                pipeline,
-                currentStageId,
-                updatedAt: new Date().toISOString(),
-              }
-            : j,
-        ),
-      );
-      setPipelineSetupJob(null);
-    },
-    [pipelineSetupJob],
-  );
-
-  const handlePipelineSetupCancel = useCallback(() => {
-    const target = pipelineSetupJob;
-    if (target) {
-      setJobs((prev) =>
-        prev.map((j) =>
-          j.id === target.id ? { ...j, status: "applied" } : j,
-        ),
-      );
-    }
-    setPipelineSetupJob(null);
-  }, [pipelineSetupJob]);
 
   const handleConfirmDiscard = useCallback(
     (outcome: DiscardOutcome) => {
@@ -304,16 +274,14 @@ export function Board() {
           onCancel={() => setPendingDiscardJob(null)}
         />
       )}
-      <PipelineSetupModal
-        job={pipelineSetupJob}
-        onConfirm={handlePipelineSetupConfirm}
-        onCancel={handlePipelineSetupCancel}
-      />
       <JobDialog
         mode={dialog.kind === "create" ? "create" : "view"}
         job={dialogJob}
         jobMatch={dialogJob?.jobMatch}
         open={dialog.kind !== "closed"}
+        initialView={
+          dialog.kind === "view-or-edit" ? dialog.initialView : undefined
+        }
         onOpenChange={(open) => {
           if (!open) setDialog({ kind: "closed" });
         }}

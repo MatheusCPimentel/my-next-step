@@ -58,14 +58,14 @@ function dragEndEvent(
 interface UseHarnessArgs {
   initialJobs: Job[];
   onDiscard?: (job: Job) => void;
-  onPipelineSetupNeeded?: (job: Job) => void;
+  onAppliedToInterviewingMove?: (job: Job) => void;
   setJobsSpy?: Mock<(updater: SetStateAction<Job[]>) => void>;
 }
 
 function useHarness({
   initialJobs,
   onDiscard = vi.fn(),
-  onPipelineSetupNeeded,
+  onAppliedToInterviewingMove,
   setJobsSpy,
 }: UseHarnessArgs) {
   const [jobs, setJobs] = useState<Job[]>(initialJobs);
@@ -77,7 +77,7 @@ function useHarness({
     jobs,
     setJobs: wrappedSetJobs,
     onDiscard,
-    onPipelineSetupNeeded,
+    onAppliedToInterviewingMove,
   });
   return { jobs, ...dnd };
 }
@@ -192,14 +192,13 @@ describe("useBoardDnd", () => {
   });
 
   describe("handleDragEnd — applied to interviewing pipeline routing", () => {
-    it("calls onPipelineSetupNeeded and skips setJobs when pipeline is empty", () => {
-      const onPipelineSetupNeeded = vi.fn();
-      const setJobsSpy = vi.fn();
+    it("updates status and fires onAppliedToInterviewingMove with the moved job when pipeline is empty", () => {
+      const onAppliedToInterviewingMove = vi.fn();
       const initialJobs = [
         makeJob({ id: "j1", status: "applied", pipeline: [] }),
       ];
       const { result } = renderHook(() =>
-        useHarness({ initialJobs, onPipelineSetupNeeded, setJobsSpy }),
+        useHarness({ initialJobs, onAppliedToInterviewingMove }),
       );
 
       act(() => {
@@ -214,9 +213,70 @@ describe("useBoardDnd", () => {
         );
       });
 
-      expect(onPipelineSetupNeeded).toHaveBeenCalledTimes(1);
-      expect((onPipelineSetupNeeded.mock.calls[0][0] as Job).id).toBe("j1");
-      expect(setJobsSpy).not.toHaveBeenCalled();
+      const moved = result.current.jobs.find((j) => j.id === "j1")!;
+      expect(moved.status).toBe("interviewing");
+      expect(onAppliedToInterviewingMove).toHaveBeenCalledTimes(1);
+      const arg = onAppliedToInterviewingMove.mock.calls[0][0] as Job;
+      expect(arg.id).toBe("j1");
+      expect(arg.status).toBe("interviewing");
+    });
+
+    it("fires onAppliedToInterviewingMove even when pipeline is non-empty", () => {
+      const onAppliedToInterviewingMove = vi.fn();
+      const initialJobs = [
+        makeJob({
+          id: "j1",
+          status: "applied",
+          pipeline: [{ id: "s1", name: "Recruiter call" }],
+          currentStageId: "s1",
+        }),
+      ];
+      const { result } = renderHook(() =>
+        useHarness({ initialJobs, onAppliedToInterviewingMove }),
+      );
+
+      act(() => {
+        result.current.handleDragStart(dragStartEvent("j1", "applied"));
+      });
+      act(() => {
+        result.current.handleDragEnd(
+          dragEndEvent("j1", "applied", "interviewing", {
+            type: "column",
+            status: "interviewing",
+          }),
+        );
+      });
+
+      expect(onAppliedToInterviewingMove).toHaveBeenCalledTimes(1);
+    });
+
+    it("does not fire onAppliedToInterviewingMove for non applied→interviewing moves", () => {
+      const onAppliedToInterviewingMove = vi.fn();
+      const initialJobs = [
+        makeJob({
+          id: "j1",
+          status: "interviewing",
+          pipeline: [{ id: "s1", name: "Recruiter call" }],
+          currentStageId: "s1",
+        }),
+      ];
+      const { result } = renderHook(() =>
+        useHarness({ initialJobs, onAppliedToInterviewingMove }),
+      );
+
+      act(() => {
+        result.current.handleDragStart(dragStartEvent("j1", "interviewing"));
+      });
+      act(() => {
+        result.current.handleDragEnd(
+          dragEndEvent("j1", "interviewing", "offer", {
+            type: "column",
+            status: "offer",
+          }),
+        );
+      });
+
+      expect(onAppliedToInterviewingMove).not.toHaveBeenCalled();
     });
 
     it("sets currentStageId to the first incomplete stage when pipeline is non-empty", () => {

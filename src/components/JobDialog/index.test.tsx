@@ -399,15 +399,33 @@ describe("JobDialog", () => {
       expect(screen.getByText(/no stages yet/i)).toBeInTheDocument();
     });
 
-    it("renders the Pipeline tab in edit mode", async () => {
+    it("does not render the Pipeline tab in edit mode", async () => {
       const user = userEvent.setup();
       render(<Harness mode="view" job={makeJob()} />);
 
       await openEdit(user);
 
       expect(
-        screen.getByRole("tab", { name: /^pipeline$/i }),
-      ).toBeInTheDocument();
+        screen.queryByRole("tab", { name: /^pipeline$/i }),
+      ).not.toBeInTheDocument();
+    });
+
+    it("renders the Pipeline tab as the active view when initialView is 'pipeline'", () => {
+      const job = makeJob();
+      render(
+        <JobDialog
+          mode="view"
+          job={job}
+          open
+          onOpenChange={vi.fn()}
+          onSubmit={vi.fn()}
+          initialView="pipeline"
+        />,
+      );
+
+      const pipelineTab = screen.getByRole("tab", { name: /^pipeline$/i });
+      expect(pipelineTab).toHaveAttribute("aria-selected", "true");
+      expect(screen.getByText(/no stages yet/i)).toBeInTheDocument();
     });
   });
 

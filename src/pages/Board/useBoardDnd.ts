@@ -16,7 +16,7 @@ interface UseBoardDndArgs {
   jobs: Job[];
   setJobs: Dispatch<SetStateAction<Job[]>>;
   onDiscard: (job: Job) => void;
-  onPipelineSetupNeeded?: (job: Job) => void;
+  onAppliedToInterviewingMove?: (job: Job) => void;
 }
 
 const STATUS_VALUES = new Set<JobStatus>(BOARD_COLUMNS.map((c) => c.status));
@@ -70,7 +70,7 @@ export function useBoardDnd({
   jobs,
   setJobs,
   onDiscard,
-  onPipelineSetupNeeded,
+  onAppliedToInterviewingMove,
 }: UseBoardDndArgs) {
   const [activeJobId, setActiveJobId] = useState<string | null>(null);
   const [originalStatus, setOriginalStatus] = useState<JobStatus | null>(null);
@@ -200,40 +200,33 @@ export function useBoardDnd({
         return;
       }
 
-      if (
-        targetStatus === "interviewing" &&
-        sourceStatus === "applied" &&
-        activeJob.pipeline.length === 0
-      ) {
-        onPipelineSetupNeeded?.(activeJob);
-        reset();
-        return;
-      }
-
       const newCurrentStageId =
         targetStatus === "interviewing" && activeJob.pipeline.length > 0
           ? (activeJob.pipeline.find((s) => !s.completedAt)?.id ?? null)
           : activeJob.currentStageId;
 
+      const movedJob: Job = {
+        ...activeJob,
+        status: targetStatus,
+        currentStageId: newCurrentStageId,
+        updatedAt: new Date().toISOString(),
+      };
+
       setJobs((prev) =>
-        prev.map((j) =>
-          j.id === activeId
-            ? {
-                ...j,
-                status: targetStatus,
-                currentStageId: newCurrentStageId,
-                updatedAt: new Date().toISOString(),
-              }
-            : j,
-        ),
+        prev.map((j) => (j.id === activeId ? movedJob : j)),
       );
+
+      if (sourceStatus === "applied" && targetStatus === "interviewing") {
+        onAppliedToInterviewingMove?.(movedJob);
+      }
+
       reset();
     },
     [
       jobs,
       discardOver,
       onDiscard,
-      onPipelineSetupNeeded,
+      onAppliedToInterviewingMove,
       setJobs,
       originalStatus,
     ],
