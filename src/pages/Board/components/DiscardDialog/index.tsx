@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ChevronDown, Plus, Trash2 } from "lucide-react";
+import { AlertCircle, ChevronDown, Plus, Trash2, XCircle } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   Dialog,
@@ -190,14 +190,14 @@ export function DiscardDialog({
 
   const title =
     step === "prompt"
-      ? t("board:discardDialog.removeQuestion", { company })
+      ? t("board:discardDialog.chooseTitle", { company })
       : step === "stage"
         ? t("board:discardDialog.stageTitle")
         : t("board:discardDialog.debriefTitle");
 
   const description =
     step === "prompt"
-      ? null
+      ? t("board:discardDialog.chooseDescription")
       : step === "stage"
         ? t("board:discardDialog.stageDescription")
         : t("board:discardDialog.debriefDescription");
@@ -217,14 +217,44 @@ export function DiscardDialog({
             </DialogHeader>
 
             {step === "prompt" ? (
-              <DialogFooter className="mt-2 sm:justify-end">
-                <Button variant="outline" onClick={handlePromptDiscard}>
-                  {t("board:discardDialog.discard")}
-                </Button>
-                <Button onClick={handlePromptMarkAsRejected}>
-                  {t("board:discardDialog.markAsRejected")}
-                </Button>
-              </DialogFooter>
+              <div className="flex flex-col gap-2 mt-2">
+                <button
+                  type="button"
+                  onClick={handlePromptDiscard}
+                  className="flex items-start gap-3 rounded-lg border border-border bg-overlay hover:bg-overlay/80 p-4 text-left transition-colors"
+                >
+                  <XCircle
+                    size={18}
+                    className="text-muted shrink-0 mt-0.5"
+                  />
+                  <span className="flex flex-col gap-1">
+                    <span className="text-sm font-medium text-primary">
+                      {t("board:discardDialog.discardOption.title")}
+                    </span>
+                    <span className="text-xs text-muted">
+                      {t("board:discardDialog.discardOption.description")}
+                    </span>
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handlePromptMarkAsRejected}
+                  className="flex items-start gap-3 rounded-lg border border-border bg-overlay hover:bg-overlay/80 p-4 text-left transition-colors"
+                >
+                  <AlertCircle
+                    size={18}
+                    className="text-amber shrink-0 mt-0.5"
+                  />
+                  <span className="flex flex-col gap-1">
+                    <span className="text-sm font-medium text-primary">
+                      {t("board:discardDialog.rejectedOption.title")}
+                    </span>
+                    <span className="text-xs text-muted">
+                      {t("board:discardDialog.rejectedOption.description")}
+                    </span>
+                  </span>
+                </button>
+              </div>
             ) : step === "stage" ? (
               <div className="flex flex-col gap-2 mt-2">
                 {pipelineStages.length === 0 ? (

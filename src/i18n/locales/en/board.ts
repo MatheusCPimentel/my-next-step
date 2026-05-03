@@ -60,9 +60,18 @@ export default {
     body: "This application will be removed from your board. This can't be undone.",
   },
   discardDialog: {
-    removeQuestion: "Remove {{company}}?",
-    discard: "Discard",
-    markAsRejected: "Mark as rejected",
+    chooseTitle: "Remove {{company}}?",
+    chooseDescription:
+      "Choose how to record this so we can support you appropriately.",
+    discardOption: {
+      title: "Discard",
+      description: "Remove from the Board without LevelUp follow-up.",
+    },
+    rejectedOption: {
+      title: "Rejected",
+      description:
+        "Capture interview questions you struggled with so LevelUp can help you prepare.",
+    },
     stageTitle: "Which stage were you rejected at?",
     stageDescription: "Pick the stage where the rejection happened.",
     debriefTitle: "What went wrong?",

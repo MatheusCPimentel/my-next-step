@@ -60,9 +60,18 @@ export default {
     body: "Esta candidatura será removida do seu board. Esta ação não pode ser desfeita.",
   },
   discardDialog: {
-    removeQuestion: "Remover {{company}}?",
-    discard: "Descartar",
-    markAsRejected: "Marcar como rejeitada",
+    chooseTitle: "Remover {{company}}?",
+    chooseDescription:
+      "Escolha como registrar isso para que possamos te ajudar do jeito certo.",
+    discardOption: {
+      title: "Descartar",
+      description: "Remover do Board sem acompanhamento do LevelUp.",
+    },
+    rejectedOption: {
+      title: "Rejeitada",
+      description:
+        "Capture as perguntas que te pegaram para que o LevelUp possa te ajudar a se preparar.",
+    },
     stageTitle: "Em qual etapa você foi rejeitado?",
     stageDescription: "Selecione a etapa em que aconteceu a rejeição.",
     debriefTitle: "O que deu errado?",
