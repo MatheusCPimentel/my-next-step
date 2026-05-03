@@ -103,12 +103,5 @@ export default {
       requiredSkillsMin: "Add at least one required skill",
     },
     requiredFields: "* Required fields",
-    historyDate: {
-      editAria: "Edit date",
-      clearTime: "Clear time",
-      hoursAria: "Hours",
-      minutesAria: "Minutes",
-      localTimeHelper: "Your local time",
-    },
   },
 } as const;

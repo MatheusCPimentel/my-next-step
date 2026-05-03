@@ -103,12 +103,5 @@ export default {
       requiredSkillsMin: "Adicione pelo menos uma habilidade obrigatória",
     },
     requiredFields: "* Campos obrigatórios",
-    historyDate: {
-      editAria: "Editar data",
-      clearTime: "Limpar hora",
-      hoursAria: "Horas",
-      minutesAria: "Minutos",
-      localTimeHelper: "Sua hora local",
-    },
   },
 } as const;

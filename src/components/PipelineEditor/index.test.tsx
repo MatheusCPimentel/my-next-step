@@ -14,7 +14,11 @@ import {
   PipelineEditor,
   isValidStageOrder,
 } from "@/components/PipelineEditor";
-import { composeIsoFromLocal, getUserTimezone } from "@/lib/timezone";
+import {
+  composeIsoFromLocal,
+  extractLocalParts,
+  getUserTimezone,
+} from "@/lib/timezone";
 import type { PipelineStage } from "@/pages/Board/types";
 
 type MatchMediaFn = (query: string) => MediaQueryList;
@@ -497,7 +501,7 @@ describe("PipelineEditor", () => {
   });
 
   describe("edit completion date", () => {
-    it("renders the Edit date trigger when a passed stage is selected", () => {
+    it("renders the date picker trigger when a passed stage is selected", () => {
       const pipeline: PipelineStage[] = [
         makeStage({
           id: "a",
@@ -514,7 +518,7 @@ describe("PipelineEditor", () => {
       );
 
       expect(
-        screen.getAllByRole("button", { name: /^edit date$/i }).length,
+        screen.getAllByRole("button", { name: /open date picker/i }).length,
       ).toBeGreaterThan(0);
     });
 
@@ -532,7 +536,7 @@ describe("PipelineEditor", () => {
 
       expect(screen.getAllByText(/^no date set$/i).length).toBeGreaterThan(0);
       expect(
-        screen.getAllByRole("button", { name: /^edit date$/i }).length,
+        screen.getAllByRole("button", { name: /open date picker/i }).length,
       ).toBeGreaterThan(0);
     });
 
@@ -559,26 +563,18 @@ describe("PipelineEditor", () => {
           />,
         );
 
-        // CURRENT now uses withTime, so the mobile input is datetime-local.
+        // The CURRENT-no-startedAt branch renders a single DatePicker (date-only
+        // mobile input). Picking a date writes to startedAt as a noon-UTC sentinel.
         const dateInputs = document.querySelectorAll(
-          'input[type="datetime-local"]',
+          'input[type="date"]',
         ) as NodeListOf<HTMLInputElement>;
         expect(dateInputs.length).toBeGreaterThan(0);
-        fireEvent.change(dateInputs[0], {
-          target: { value: "2026-04-30T09:30" },
-        });
+        fireEvent.change(dateInputs[0], { target: { value: "2026-04-30" } });
 
         expect(onChange).toHaveBeenCalled();
         const arg = onChange.mock.calls[0][0] as ChangeArg;
         const stage = arg.pipeline.find((s) => s.id === "a");
-        // The exact ISO depends on the local browser tz; assert that it was
-        // composed with the supplied YMD/HH:MM (i.e. NOT the noon-UTC sentinel)
-        // and that it parses to a Date with the local hour we set.
-        expect(stage?.startedAt).toBeDefined();
-        expect(stage?.startedAt).not.toBe("2026-04-30T12:00:00.000Z");
-        const parsed = new Date(stage!.startedAt!);
-        expect(parsed.getHours()).toBe(9);
-        expect(parsed.getMinutes()).toBe(30);
+        expect(stage?.startedAt).toBe("2026-04-30T12:00:00.000Z");
         expect(stage?.completedAt).toBeUndefined();
         expect(arg.currentStageId).toBe("a");
       });
@@ -671,7 +667,7 @@ describe("StageDateRow time display", () => {
     return n < 10 ? `0${n}` : `${n}`;
   }
 
-  it("does not show a time suffix when CURRENT startedAt is the noon-UTC sentinel", () => {
+  it("renders --:-- placeholder when CURRENT startedAt is the noon-UTC sentinel", () => {
     const pipeline: PipelineStage[] = [
       makeStage({
         id: "a",
@@ -688,12 +684,14 @@ describe("StageDateRow time display", () => {
     );
 
     expect(screen.getAllByText(/^Started on$/).length).toBeGreaterThan(0);
-    // Plain "Apr 12, 2026" — no " at HH:mm" suffix.
     expect(screen.getAllByText(/^Apr 12, 2026$/).length).toBeGreaterThan(0);
-    expect(screen.queryAllByText(/Apr 12, 2026 at \d{2}:\d{2}/)).toHaveLength(0);
+    expect(screen.getAllByText("--:--").length).toBeGreaterThan(0);
+    expect(
+      screen.getAllByRole("button", { name: /open time picker/i }).length,
+    ).toBeGreaterThan(0);
   });
 
-  it("shows the local-tz time suffix when CURRENT startedAt has an explicit time", () => {
+  it("renders date and time as separate triggers when CURRENT startedAt has an explicit time", () => {
     const tz = getUserTimezone();
     const iso = composeIsoFromLocal("2026-04-12", 14, 30, tz);
     const pipeline: PipelineStage[] = [
@@ -711,26 +709,24 @@ describe("StageDateRow time display", () => {
       />,
     );
 
-    // Both mobile (two-row stacked) and desktop (single-row inline) layouts
-    // mount in JSDOM. Desktop subtree contains the full "Apr 12, 2026 at 14:30"
-    // string; mobile subtree splits the date and time into separate rows.
     const time = `${pad2(14)}:${pad2(30)}`;
-    expect(screen.getAllByText(`Apr 12, 2026 at ${time}`)).toHaveLength(1);
-    expect(screen.getAllByText(time)).toHaveLength(1);
-    expect(screen.getAllByText("Apr 12, 2026")).toHaveLength(1);
+    expect(screen.getAllByText("Apr 12, 2026").length).toBeGreaterThan(0);
+    expect(screen.getAllByText(time).length).toBeGreaterThan(0);
+    expect(
+      screen.getAllByRole("button", { name: /open date picker/i }).length,
+    ).toBeGreaterThan(0);
+    expect(
+      screen.getAllByRole("button", { name: /open time picker/i }).length,
+    ).toBeGreaterThan(0);
+    // No legacy "MMM d, yyyy at HH:mm" combined string anywhere.
+    expect(screen.queryAllByText(/Apr 12, 2026 at \d{2}:\d{2}/)).toHaveLength(0);
   });
 
-  it("renders a Clock icon on mobile when CURRENT startedAt has explicit time", () => {
-    const tz = getUserTimezone();
-    const iso = composeIsoFromLocal("2026-04-12", 14, 30, tz);
+  it("renders only the date trigger and no time picker when CURRENT has no startedAt", () => {
     const pipeline: PipelineStage[] = [
-      makeStage({
-        id: "a",
-        name: "Tech screen",
-        startedAt: iso,
-      }),
+      makeStage({ id: "a", name: "Tech screen" }),
     ];
-    const { container } = render(
+    render(
       <PipelineEditor
         pipeline={pipeline}
         currentStageId="a"
@@ -738,26 +734,11 @@ describe("StageDateRow time display", () => {
       />,
     );
 
-    expect(container.querySelector(".lucide-clock")).not.toBeNull();
-  });
-
-  it("does NOT render a Clock icon when CURRENT startedAt has no explicit time", () => {
-    const pipeline: PipelineStage[] = [
-      makeStage({
-        id: "a",
-        name: "Tech screen",
-        startedAt: "2026-04-12T12:00:00.000Z",
-      }),
-    ];
-    const { container } = render(
-      <PipelineEditor
-        pipeline={pipeline}
-        currentStageId="a"
-        onChange={vi.fn()}
-      />,
-    );
-
-    expect(container.querySelector(".lucide-clock")).toBeNull();
+    expect(screen.getAllByText(/^no date set$/i).length).toBeGreaterThan(0);
+    expect(
+      screen.queryByRole("button", { name: /open time picker/i }),
+    ).toBeNull();
+    expect(screen.queryByText("--:--")).toBeNull();
   });
 
   it('shows "Scheduled for" when CURRENT startedAt is in the future with explicit time', () => {
@@ -784,7 +765,7 @@ describe("StageDateRow time display", () => {
     expect(screen.queryAllByText(/^Started on$/)).toHaveLength(0);
   });
 
-  it("never shows a time suffix on a PASSED stage even when completedAt has an explicit time", () => {
+  it("renders date trigger only with no time picker on a PASSED stage", () => {
     const tz = getUserTimezone();
     const iso = composeIsoFromLocal("2026-03-15", 10, 45, tz);
     const pipeline: PipelineStage[] = [
@@ -803,8 +784,52 @@ describe("StageDateRow time display", () => {
     );
 
     expect(screen.getAllByText(/^Completed on$/).length).toBeGreaterThan(0);
-    // No " at HH:mm" suffix anywhere in the document.
+    expect(
+      screen.queryByRole("button", { name: /open time picker/i }),
+    ).toBeNull();
     expect(screen.queryAllByText(/at \d{2}:\d{2}/)).toHaveLength(0);
+  });
+
+  it("preserves the existing time when picking a new date from the date trigger", () => {
+    setMatchMedia(false);
+    try {
+      const tz = getUserTimezone();
+      const iso = composeIsoFromLocal("2026-04-12", 14, 30, tz);
+      const onChange = vi.fn();
+      const pipeline: PipelineStage[] = [
+        makeStage({
+          id: "a",
+          name: "Tech screen",
+          startedAt: iso,
+        }),
+      ];
+      render(
+        <PipelineEditor
+          pipeline={pipeline}
+          currentStageId="a"
+          onChange={onChange}
+        />,
+      );
+
+      // The date input is the first <input type="date"> rendered; the time
+      // input is type="time" — they're separate triggers now.
+      const dateInputs = document.querySelectorAll(
+        'input[type="date"]',
+      ) as NodeListOf<HTMLInputElement>;
+      expect(dateInputs.length).toBeGreaterThan(0);
+      fireEvent.change(dateInputs[0], { target: { value: "2026-05-20" } });
+
+      expect(onChange).toHaveBeenCalled();
+      const arg = onChange.mock.calls[0][0] as ChangeArg;
+      const stage = arg.pipeline.find((s) => s.id === "a");
+      expect(stage?.startedAt).toBeDefined();
+      const parts = extractLocalParts(stage!.startedAt!, tz);
+      expect(parts.ymd).toBe("2026-05-20");
+      expect(parts.hour).toBe(14);
+      expect(parts.minute).toBe(30);
+    } finally {
+      restoreMatchMedia();
+    }
   });
 });
 
