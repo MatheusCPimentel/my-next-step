@@ -52,6 +52,8 @@ interface PipelineEditorProps {
 type StageState = "passed" | "current" | "upcoming";
 
 const LABEL_CLASS = "text-[11px] uppercase tracking-wide font-bold";
+const STEPPER_LABEL_CLASS =
+  "text-[10px] md:text-[11px] uppercase tracking-wide font-bold";
 const NOTES_MAX = 500;
 
 function deriveState(
@@ -268,9 +270,7 @@ export function PipelineEditor({
             onEditCompletedAt={(iso) =>
               editStageCompletedAt(selectedStage.id, iso)
             }
-            onEditStartedAt={(iso) =>
-              editStageStartedAt(selectedStage.id, iso)
-            }
+            onEditStartedAt={(iso) => editStageStartedAt(selectedStage.id, iso)}
             onEditNotes={(notes) => editStageNotes(selectedStage.id, notes)}
             onDelete={() => deleteStage(selectedStage.id)}
             t={t}
@@ -409,11 +409,11 @@ function StageCircle({
     return (
       <span
         className={cn(
-          "relative w-8 h-8 rounded-full bg-purple flex items-center justify-center",
+          "relative w-7 h-7 md:w-8 md:h-8 rounded-full bg-purple flex items-center justify-center",
           selectedRing,
         )}
       >
-        <Check size={16} className="text-primary" />
+        <Check size={14} className="text-primary" />
       </span>
     );
   }
@@ -421,7 +421,7 @@ function StageCircle({
     return (
       <span
         className={cn(
-          "relative w-10 h-10 rounded-full border-2 border-purple bg-purple/15 flex items-center justify-center",
+          "relative w-9 h-9 md:w-10 md:h-10 rounded-full border-2 border-purple bg-purple/15 flex items-center justify-center",
           selectedRing,
         )}
       >
@@ -431,7 +431,7 @@ function StageCircle({
           animate={{ scale: [1, 1.15, 1], opacity: [0.6, 0, 0.6] }}
           transition={{ duration: 2, repeat: Infinity, ease: "easeOut" }}
         />
-        <span className="text-sm text-purple-soft font-medium">
+        <span className="text-xs md:text-sm text-purple-soft font-medium">
           {index + 1}
         </span>
       </span>
@@ -440,11 +440,11 @@ function StageCircle({
   return (
     <span
       className={cn(
-        "relative w-8 h-8 rounded-full border border-dashed border-muted bg-transparent flex items-center justify-center",
+        "relative w-7 h-7 md:w-8 md:h-8 rounded-full border border-dashed border-muted bg-transparent flex items-center justify-center",
         selectedRing,
       )}
     >
-      <span className="text-xs text-muted">{index + 1}</span>
+      <span className="text-[10px] md:text-xs text-muted">{index + 1}</span>
     </span>
   );
 }
@@ -511,7 +511,7 @@ function StepperNode({
       style={style}
       className="group flex items-start flex-shrink-0"
     >
-      <div className="flex flex-col items-center gap-2 px-1 min-w-[88px]">
+      <div className="flex flex-col items-center gap-2 px-1 min-w-[76px] md:min-w-[88px]">
         <div className="relative h-10 flex items-center">
           <button
             type="button"
@@ -535,7 +535,9 @@ function StepperNode({
           onClick={onSelect}
           className="flex flex-col items-center gap-0.5 text-center max-w-[120px] bg-transparent border-0 p-0 cursor-pointer"
         >
-          <span className={cn(LABEL_CLASS, labelToneClass)}>{labelText}</span>
+          <span className={cn(STEPPER_LABEL_CLASS, labelToneClass)}>
+            {labelText}
+          </span>
           <span className={cn(nameClass, "leading-tight")}>{stage.name}</span>
         </button>
       </div>
@@ -543,7 +545,10 @@ function StepperNode({
         <div className="flex items-center h-10 px-1 flex-shrink-0">
           <span
             aria-hidden
-            className={cn("h-px w-12", connectorClassH(state, nextState))}
+            className={cn(
+              "h-px w-10 md:w-12",
+              connectorClassH(state, nextState),
+            )}
           />
         </div>
       )}
@@ -575,17 +580,22 @@ function AddStepperNode({
     <li className="flex items-start flex-shrink-0">
       {hasPrevious && (
         <div className="flex items-center h-10 px-1 flex-shrink-0">
-          <span aria-hidden className="h-px w-12 bg-border" />
+          <span aria-hidden className="h-px w-10 md:w-12 bg-border" />
         </div>
       )}
-      <div className="flex flex-col items-center gap-2 px-1 min-w-[88px]">
+      <div
+        className={cn(
+          "flex flex-col items-center gap-2 px-1",
+          isAdding ? "" : "min-w-[76px] md:min-w-[88px]",
+        )}
+      >
         <div className="h-10 flex items-center gap-1">
           {!isAdding ? (
             <button
               type="button"
               onClick={onStart}
               aria-label={addAria}
-              className="w-8 h-8 rounded-full border border-dashed border-muted bg-transparent flex items-center justify-center text-muted hover:text-primary hover:border-primary transition-colors cursor-pointer"
+              className="w-7 h-7 md:w-8 md:h-8 rounded-full border border-dashed border-muted bg-transparent flex items-center justify-center text-muted hover:text-primary hover:border-primary transition-colors cursor-pointer"
             >
               <Plus size={14} />
             </button>
@@ -609,7 +619,7 @@ function AddStepperNode({
         </div>
         {!isAdding && (
           <div className="flex flex-col items-center gap-0.5 text-center max-w-[120px]">
-            <span className={cn(LABEL_CLASS, "text-muted")}>
+            <span className={cn(STEPPER_LABEL_CLASS, "text-muted")}>
               {addStageLabel}
             </span>
           </div>
@@ -656,7 +666,7 @@ function InlineAddInput({
       onKeyDown={handleKey}
       placeholder={placeholder}
       aria-label={placeholder}
-      className="h-9 w-48 text-sm"
+      className="h-9 w-40 md:w-48 text-sm"
     />
   );
 }
@@ -727,8 +737,8 @@ function StageDateRow({
 
   if (state === "passed" && stage.completedAt) {
     return (
-      <div className="flex items-center gap-2 text-sm text-muted">
-        <span>
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
+        <span className="flex-shrink-0">
           {t("board:jobView.pipeline.completedOn", {
             date: format(new Date(stage.completedAt), "MMM d, yyyy"),
           })}
@@ -746,8 +756,8 @@ function StageDateRow({
   if (state === "current") {
     if (stage.startedAt) {
       return (
-        <div className="flex items-center gap-2 text-sm text-muted">
-          <span>
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
+          <span className="flex-shrink-0">
             {t("board:jobView.pipeline.startedOn", {
               date: format(new Date(stage.startedAt), "MMM d, yyyy"),
             })}
@@ -762,8 +772,8 @@ function StageDateRow({
       );
     }
     return (
-      <div className="flex items-center gap-2 text-sm">
-        <span className="italic text-muted">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+        <span className="italic text-muted flex-shrink-0">
           {t("board:jobView.pipeline.noDateSet")}
         </span>
         <HistoryDateEditor
@@ -1007,8 +1017,10 @@ function NotesField({
       type="button"
       onClick={startEditing}
       className={cn(
-        "text-left bg-transparent border-0 p-0 cursor-text w-full text-sm whitespace-pre-wrap",
-        isEmpty ? "text-muted italic" : "text-secondary",
+        "text-left bg-transparent border-0 cursor-pointer w-full text-sm whitespace-pre-wrap rounded-md -mx-2 px-2 py-1.5 transition-colors hover:bg-background/40",
+        isEmpty
+          ? "text-muted italic hover:text-secondary"
+          : "text-secondary hover:text-primary",
       )}
     >
       {isEmpty ? placeholder : initialValue}
