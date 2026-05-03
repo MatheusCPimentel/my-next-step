@@ -46,9 +46,9 @@ function BoardColumnComponent({
 
   const widthClass =
     status === "applied"
-      ? "min-w-(--board-col-width) md:min-w-(--board-col-width-applied)"
-      : "min-w-(--board-col-width)";
-  const outerClass = `relative flex-1 ${widthClass} h-full min-h-0 bg-surface rounded-xl p-3 flex flex-col gap-3`;
+      ? "w-(--board-col-width) md:w-(--board-col-width-applied)"
+      : "w-(--board-col-width) md:w-(--board-col-width)";
+  const outerClass = `relative flex-shrink-0 ${widthClass} h-full min-h-0 bg-surface rounded-xl p-3 flex flex-col gap-3`;
 
   const showSearchInput =
     searchEnabled && (editing || (searchValue ?? "").length > 0);

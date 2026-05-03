@@ -131,24 +131,23 @@ describe("BoardColumn", () => {
     expect(screen.queryByText("No applications yet")).not.toBeInTheDocument();
   });
 
-  it("includes the mobile min-width class for the applied column", () => {
+  it("includes the mobile width class and the desktop applied width class for the applied column", () => {
     const { container } = renderColumn({ status: "applied" });
 
     const outer = container.firstChild as HTMLElement;
-    expect(outer.className).toContain("min-w-(--board-col-width)");
-    expect(outer.className).toContain(
-      "md:min-w-(--board-col-width-applied)",
-    );
+    expect(outer.className).toContain("w-(--board-col-width)");
+    expect(outer.className).toContain("md:w-(--board-col-width-applied)");
+    expect(outer.className).not.toContain("flex-1");
   });
 
-  it("includes the standard min-width class for non-applied columns", () => {
+  it("includes the standard width class for non-applied columns and does not use flex-1", () => {
     const { container } = renderColumn({ status: "interviewing" });
 
     const outer = container.firstChild as HTMLElement;
-    expect(outer.className).toContain("min-w-(--board-col-width)");
-    expect(outer.className).not.toContain(
-      "md:min-w-(--board-col-width-applied)",
-    );
+    expect(outer.className).toContain("w-(--board-col-width)");
+    expect(outer.className).toContain("md:w-(--board-col-width)");
+    expect(outer.className).not.toContain("md:w-(--board-col-width-applied)");
+    expect(outer.className).not.toContain("flex-1");
   });
 
   it("renders the header as a label (not an input) when searchEnabled is false", () => {

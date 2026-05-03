@@ -1,6 +1,11 @@
 import { useCallback, useMemo, useState } from "react";
-import { Plus } from "lucide-react";
+import { Info, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { DndContext, DragOverlay } from "@dnd-kit/core";
 import { BoardColumn } from "@/pages/Board/components/BoardColumn";
 import { JobCard } from "@/pages/Board/components/JobCard";
@@ -37,10 +42,9 @@ const EMPTY_MESSAGE_KEY: Record<JobStatus, string> = {
 const APPLIED_RECENT_WINDOW_DAYS = 14;
 const APPLIED_RECENT_WINDOW_MS = APPLIED_RECENT_WINDOW_DAYS * 86_400_000;
 
-function isWithinAppliedWindow(job: Job): boolean {
-  return (
-    Date.now() - new Date(job.createdAt).getTime() < APPLIED_RECENT_WINDOW_MS
-  );
+function isOlderHiddenApplied(job: Job): boolean {
+  if (job.pipeline.length > 0) return false;
+  return Date.now() - new Date(job.createdAt).getTime() > APPLIED_RECENT_WINDOW_MS;
 }
 
 export function Board() {
@@ -203,7 +207,7 @@ export function Board() {
         onDragCancel={handleDragCancel}
       >
         <div className="board-scroll flex-1 min-h-0 overflow-x-auto overflow-y-hidden px-6 pb-2">
-          <div className="flex items-stretch gap-3 min-w-full w-fit h-full">
+          <div className="flex items-stretch gap-3 h-full">
             {BOARD_COLUMNS.map(({ status, labelKey }) => {
               const baseJobs = jobs.filter(
                 (j) => j.status === status && !j.rejection,
@@ -212,12 +216,12 @@ export function Board() {
                 status === "applied"
                   ? baseJobs.filter(
                       (j) =>
-                        isWithinAppliedWindow(j) && matchesAppliedSearch(j),
+                        !isOlderHiddenApplied(j) && matchesAppliedSearch(j),
                     )
                   : baseJobs;
               const olderHidden =
                 status === "applied"
-                  ? baseJobs.filter((j) => !isWithinAppliedWindow(j)).length
+                  ? baseJobs.filter(isOlderHiddenApplied).length
                   : 0;
               return (
                 <BoardColumn
@@ -236,8 +240,24 @@ export function Board() {
                   }
                   footer={
                     status === "applied" && olderHidden > 0 ? (
-                      <span className="text-xs text-muted">
-                        {t("applied.olderHidden", { count: olderHidden })}
+                      <span className="flex items-center gap-1.5 text-xs text-muted">
+                        <span>
+                          {t("applied.olderHidden", { count: olderHidden })}
+                        </span>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <button
+                              type="button"
+                              aria-label={t("applied.olderHiddenTooltipAria")}
+                              className="inline-flex text-muted hover:text-secondary transition-colors"
+                            >
+                              <Info size={14} />
+                            </button>
+                          </TooltipTrigger>
+                          <TooltipContent className="max-w-xs">
+                            {t("applied.olderHiddenTooltip")}
+                          </TooltipContent>
+                        </Tooltip>
                       </span>
                     ) : undefined
                   }

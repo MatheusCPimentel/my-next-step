@@ -72,14 +72,15 @@ describe("Board (page)", () => {
     }
   });
 
-  it("hides Applied jobs older than 14 days from the column", () => {
+  it("hides Applied jobs older than 14 days with no pipeline from the column", () => {
     renderBoard();
 
     const olderApplied = INITIAL_JOBS.filter(
       (j) =>
         j.status === "applied" &&
         !j.rejection &&
-        Date.now() - new Date(j.createdAt).getTime() >= 14 * 86_400_000,
+        j.pipeline.length === 0 &&
+        Date.now() - new Date(j.createdAt).getTime() > 14 * 86_400_000,
     );
     expect(olderApplied.length).toBeGreaterThan(0);
     for (const job of olderApplied) {
@@ -94,17 +95,49 @@ describe("Board (page)", () => {
       (j) =>
         j.status === "applied" &&
         !j.rejection &&
-        Date.now() - new Date(j.createdAt).getTime() >= 14 * 86_400_000,
+        j.pipeline.length === 0 &&
+        Date.now() - new Date(j.createdAt).getTime() > 14 * 86_400_000,
     ).length;
     expect(olderCount).toBeGreaterThan(0);
-    expect(
-      screen.getByText(
-        new RegExp(
-          `applications older than 14 days are hidden — you have ${olderCount} hidden`,
-          "i",
-        ),
-      ),
-    ).toBeInTheDocument();
+    const expected =
+      olderCount === 1
+        ? `${olderCount} older application hidden`
+        : `${olderCount} older applications hidden`;
+    expect(screen.getByText(expected)).toBeInTheDocument();
+  });
+
+  it("keeps an Applied job with a non-empty pipeline visible even when older than 14 days", async () => {
+    vi.resetModules();
+    vi.doMock("@/pages/Board/mockData", () => ({
+      INITIAL_JOBS: [
+        {
+          id: "old-with-pipeline",
+          company: "PipelineKept",
+          title: "Engineer",
+          description: "",
+          requiredSkills: [],
+          niceToHaveSkills: [],
+          status: "applied",
+          pipeline: [{ id: "stage-1", name: "Recruiter call" }],
+          currentStageId: null,
+          fromJobMatch: false,
+          createdAt: "2026-01-01T00:00:00.000Z",
+          updatedAt: "2026-01-01T00:00:00.000Z",
+        },
+      ],
+    }));
+    const { Board: BoardWithCustomJobs } = await import("@/pages/Board");
+
+    render(
+      <TooltipProvider>
+        <BoardWithCustomJobs />
+      </TooltipProvider>,
+    );
+
+    expect(screen.getByText("PipelineKept")).toBeInTheDocument();
+    expect(screen.queryByText(/older application/i)).not.toBeInTheDocument();
+
+    vi.doUnmock("@/pages/Board/mockData");
   });
 
   it("filters Applied jobs by company when typing in the search input", async () => {

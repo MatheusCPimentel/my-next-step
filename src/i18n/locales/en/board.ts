@@ -8,10 +8,11 @@ export default {
     exitAria: "Clear search",
   },
   applied: {
-    olderHidden_one:
-      "Applications older than 14 days are hidden — you have {{count}} hidden",
-    olderHidden_other:
-      "Applications older than 14 days are hidden — you have {{count}} hidden",
+    olderHidden_one: "{{count}} older application hidden",
+    olderHidden_other: "{{count}} older applications hidden",
+    olderHiddenTooltip:
+      "Applications older than 14 days with no pipeline defined are hidden to keep your board focused. Add a pipeline to keep an application visible regardless of age.",
+    olderHiddenTooltipAria: "Why are applications hidden?",
   },
   status: {
     applied: "Applied",

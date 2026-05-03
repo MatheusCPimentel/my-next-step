@@ -8,10 +8,11 @@ export default {
     exitAria: "Limpar busca",
   },
   applied: {
-    olderHidden_one:
-      "Candidaturas com mais de 14 dias estão ocultas — você tem {{count}} oculta",
-    olderHidden_other:
-      "Candidaturas com mais de 14 dias estão ocultas — você tem {{count}} ocultas",
+    olderHidden_one: "{{count}} candidatura antiga oculta",
+    olderHidden_other: "{{count}} candidaturas antigas ocultas",
+    olderHiddenTooltip:
+      "Candidaturas com mais de 14 dias e sem pipeline definida ficam ocultas para manter o board focado. Adicione um pipeline para manter uma candidatura visível independentemente da idade.",
+    olderHiddenTooltipAria: "Por que candidaturas ficam ocultas?",
   },
   status: {
     applied: "Aplicadas",
