@@ -266,10 +266,7 @@ export function DiscardDialog({
                       {t("board:discardDialog.noStages")}
                     </p>
                     <div className="border-t border-border pt-4 flex justify-end gap-2 mt-2">
-                      <Button
-                        variant="ghost"
-                        onClick={() => setStep("prompt")}
-                      >
+                      <Button variant="ghost" onClick={() => setStep("prompt")}>
                         {t("board:discardDialog.back")}
                       </Button>
                       <Button
@@ -317,10 +314,7 @@ export function DiscardDialog({
                       })}
                     </div>
                     <div className="border-t border-border pt-4 flex justify-end gap-2 mt-2">
-                      <Button
-                        variant="ghost"
-                        onClick={() => setStep("prompt")}
-                      >
+                      <Button variant="ghost" onClick={() => setStep("prompt")}>
                         {t("board:discardDialog.back")}
                       </Button>
                       <Button
@@ -454,7 +448,7 @@ export function DiscardDialog({
                                       ? true
                                       : undefined
                                   }
-                                  className="border-0 bg-transparent px-0 py-1 text-sm text-secondary placeholder:text-muted focus-visible:ring-0 focus-visible:border-transparent min-h-[60px] resize-none font-sans"
+                                  className="px-0 min-h-[100px]"
                                   counterCompanionNode={
                                     <Select
                                       value={q.categoryId ?? NO_CATEGORY}
