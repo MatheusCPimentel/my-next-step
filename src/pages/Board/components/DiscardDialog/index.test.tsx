@@ -90,64 +90,46 @@ function Harness({
 }
 
 describe("DiscardDialog", () => {
-  describe("intent step", () => {
-    it("opens on the intent step with both options visible", () => {
+  describe("prompt step", () => {
+    it("opens on the prompt step with the company-specific title and two action buttons", () => {
       render(<Harness />);
 
-      expect(screen.getByText(/what happened\?/i)).toBeInTheDocument();
+      expect(screen.getByText(/remove acme\?/i)).toBeInTheDocument();
       expect(
-        screen.getByRole("button", { name: /i discarded this opportunity/i }),
+        screen.getByRole("button", { name: /^discard$/i }),
       ).toBeInTheDocument();
       expect(
-        screen.getByRole("button", { name: /i was rejected/i }),
+        screen.getByRole("button", { name: /mark as rejected/i }),
       ).toBeInTheDocument();
     });
 
-    it("clicking 'I discarded this opportunity' calls onConfirm with kind removed", async () => {
+    it("clicking Discard calls onConfirm with kind removed", async () => {
       const user = userEvent.setup();
       const onConfirm = vi.fn();
       render(<Harness onConfirm={onConfirm} />);
 
-      await user.click(
-        screen.getByRole("button", { name: /i discarded this opportunity/i }),
-      );
+      await user.click(screen.getByRole("button", { name: /^discard$/i }));
 
       expect(onConfirm).toHaveBeenCalledTimes(1);
       expect(onConfirm).toHaveBeenCalledWith({ kind: "removed" });
     });
 
-    it("clicking 'I was rejected' on a non-Applied job with pipeline advances to the stage step", async () => {
+    it("clicking Mark as rejected on a job with pipeline advances to the stage step", async () => {
       const user = userEvent.setup();
       render(<Harness />);
 
       await user.click(
-        screen.getByRole("button", { name: /i was rejected/i }),
+        screen.getByRole("button", { name: /mark as rejected/i }),
       );
 
       expect(
         screen.getByText(/which stage were you rejected at/i),
       ).toBeInTheDocument();
     });
-
-    it("clicking 'I was rejected' on an Applied job advances directly to the choose step", async () => {
-      const user = userEvent.setup();
-      render(<Harness job={makeJob({ status: "applied", pipeline: [], currentStageId: null })} />);
-
-      await user.click(
-        screen.getByRole("button", { name: /i was rejected/i }),
-      );
-
-      expect(
-        screen.getByRole("button", { name: /^discard/i }),
-      ).toBeInTheDocument();
-      expect(
-        screen.queryByText(/which stage were you rejected at/i),
-      ).not.toBeInTheDocument();
-    });
   });
 
   describe("Interviewing job - stage step", () => {
-    it("after clicking I was rejected the stage step shows current stage pre-selected", async () => {
+    it("after Mark as rejected the stage step shows current stage pre-selected", async () => {
       const user = userEvent.setup();
       render(
         <Harness
@@ -160,7 +142,7 @@ describe("DiscardDialog", () => {
       );
 
       await user.click(
-        screen.getByRole("button", { name: /i was rejected/i }),
+        screen.getByRole("button", { name: /mark as rejected/i }),
       );
 
       expect(
@@ -172,7 +154,7 @@ describe("DiscardDialog", () => {
       expect(continueButton).not.toBeDisabled();
     });
 
-    it("Discard path emits a rejected outcome with stageId set and sentToLevelUp false", async () => {
+    it("debrief confirm with no questions emits a rejected outcome with stageId set and sentToLevelUp false", async () => {
       const user = userEvent.setup();
       const onConfirm = vi.fn();
       render(
@@ -187,11 +169,11 @@ describe("DiscardDialog", () => {
       );
 
       await user.click(
-        screen.getByRole("button", { name: /i was rejected/i }),
+        screen.getByRole("button", { name: /mark as rejected/i }),
       );
       await user.click(screen.getByRole("button", { name: /tech interview/i }));
       await user.click(screen.getByRole("button", { name: /^continue$/i }));
-      await user.click(screen.getByRole("button", { name: /^discard/i }));
+      await user.click(screen.getByRole("button", { name: /^confirm$/i }));
 
       expect(onConfirm).toHaveBeenCalledTimes(1);
       expect(onConfirm).toHaveBeenCalledWith({
@@ -202,7 +184,7 @@ describe("DiscardDialog", () => {
       });
     });
 
-    it("Rejected path with one Q&A carries stageId and stageName on the outcome", async () => {
+    it("debrief confirm with one Q&A carries stageId and stageName on the outcome and sentToLevelUp true", async () => {
       const user = userEvent.setup();
       const onConfirm = vi.fn();
       render(
@@ -217,11 +199,10 @@ describe("DiscardDialog", () => {
       );
 
       await user.click(
-        screen.getByRole("button", { name: /i was rejected/i }),
+        screen.getByRole("button", { name: /mark as rejected/i }),
       );
       await user.click(screen.getByRole("button", { name: /tech interview/i }));
       await user.click(screen.getByRole("button", { name: /^continue$/i }));
-      await user.click(screen.getByRole("button", { name: /^rejected/i }));
       await user.click(screen.getByRole("button", { name: /add question/i }));
 
       await user.type(
@@ -254,7 +235,7 @@ describe("DiscardDialog", () => {
   });
 
   describe("Interviewing job with empty pipeline", () => {
-    it("renders an empty-state hint and a Continue without stage button", async () => {
+    it("renders an empty-state hint and a Continue without stage button leading to the debrief", async () => {
       const user = userEvent.setup();
       const onConfirm = vi.fn();
       render(
@@ -269,7 +250,7 @@ describe("DiscardDialog", () => {
       );
 
       await user.click(
-        screen.getByRole("button", { name: /i was rejected/i }),
+        screen.getByRole("button", { name: /mark as rejected/i }),
       );
 
       expect(
@@ -280,11 +261,7 @@ describe("DiscardDialog", () => {
         screen.getByRole("button", { name: /continue without stage/i }),
       );
 
-      expect(
-        screen.getByRole("button", { name: /^discard/i }),
-      ).toBeInTheDocument();
-
-      await user.click(screen.getByRole("button", { name: /^discard/i }));
+      await user.click(screen.getByRole("button", { name: /^confirm$/i }));
 
       expect(onConfirm).toHaveBeenCalledWith({
         kind: "rejected",
@@ -302,10 +279,9 @@ describe("DiscardDialog", () => {
       render(<Harness onConfirm={onConfirm} />);
 
       await user.click(
-        screen.getByRole("button", { name: /i was rejected/i }),
+        screen.getByRole("button", { name: /mark as rejected/i }),
       );
       await user.click(screen.getByRole("button", { name: /^continue$/i }));
-      await user.click(screen.getByRole("button", { name: /^rejected/i }));
       await user.click(screen.getByRole("button", { name: /add question/i }));
 
       const answer = screen.getByPlaceholderText(
@@ -326,10 +302,9 @@ describe("DiscardDialog", () => {
       render(<Harness onConfirm={onConfirm} />);
 
       await user.click(
-        screen.getByRole("button", { name: /i was rejected/i }),
+        screen.getByRole("button", { name: /mark as rejected/i }),
       );
       await user.click(screen.getByRole("button", { name: /^continue$/i }));
-      await user.click(screen.getByRole("button", { name: /^rejected/i }));
       await user.click(screen.getByRole("button", { name: /add question/i }));
 
       const question = screen.getByPlaceholderText("Question they asked");
@@ -353,10 +328,9 @@ describe("DiscardDialog", () => {
       render(<Harness />);
 
       await user.click(
-        screen.getByRole("button", { name: /i was rejected/i }),
+        screen.getByRole("button", { name: /mark as rejected/i }),
       );
       await user.click(screen.getByRole("button", { name: /^continue$/i }));
-      await user.click(screen.getByRole("button", { name: /^rejected/i }));
 
       for (let i = 0; i < 8; i++) {
         await user.click(screen.getByRole("button", { name: /add question/i }));
@@ -381,7 +355,7 @@ describe("DiscardDialog", () => {
   });
 
   describe("state reset across job changes", () => {
-    it("restarts at the intent step when reopened with a different job", async () => {
+    it("restarts at the prompt step when reopened with a different job", async () => {
       const user = userEvent.setup();
       const ref: { setJob: ((j: Job | null) => void) | null } = { setJob: null };
 
@@ -410,7 +384,7 @@ describe("DiscardDialog", () => {
       render(<Wrapper />);
 
       await user.click(
-        screen.getByRole("button", { name: /i was rejected/i }),
+        screen.getByRole("button", { name: /mark as rejected/i }),
       );
       expect(
         screen.getByText(/which stage were you rejected at/i),
@@ -428,7 +402,7 @@ describe("DiscardDialog", () => {
         );
       });
 
-      expect(screen.getByText(/what happened\?/i)).toBeInTheDocument();
+      expect(screen.getByText(/remove bravo\?/i)).toBeInTheDocument();
       expect(
         screen.queryByText(/which stage were you rejected at/i),
       ).not.toBeInTheDocument();
@@ -441,10 +415,9 @@ describe("DiscardDialog", () => {
       render(<Harness />);
 
       await user.click(
-        screen.getByRole("button", { name: /i was rejected/i }),
+        screen.getByRole("button", { name: /mark as rejected/i }),
       );
       await user.click(screen.getByRole("button", { name: /^continue$/i }));
-      await user.click(screen.getByRole("button", { name: /^rejected/i }));
       await user.click(screen.getByRole("button", { name: /add question/i }));
 
       const trigger = screen.getByRole("combobox", { name: /category/i });
@@ -457,10 +430,9 @@ describe("DiscardDialog", () => {
       render(<Harness onConfirm={onConfirm} />);
 
       await user.click(
-        screen.getByRole("button", { name: /i was rejected/i }),
+        screen.getByRole("button", { name: /mark as rejected/i }),
       );
       await user.click(screen.getByRole("button", { name: /^continue$/i }));
-      await user.click(screen.getByRole("button", { name: /^rejected/i }));
       await user.click(screen.getByRole("button", { name: /add question/i }));
 
       await user.type(

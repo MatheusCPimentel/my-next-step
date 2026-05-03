@@ -56,32 +56,18 @@ export default {
     label: "Solte aqui para arquivar esta vaga",
   },
   discardApplied: {
-    title: "Descartar candidatura para {{company}}?",
+    title: "Descartar candidatura de {{company}}?",
     body: "Esta candidatura será removida do seu board. Esta ação não pode ser desfeita.",
   },
   discardDialog: {
-    intentTitle: "O que aconteceu?",
-    intentDescription:
-      "Escolha como registrar isso para que possamos te ajudar do jeito certo.",
-    intentDiscarded: "Eu descartei esta oportunidade",
-    intentRejected: "Eu fui rejeitado",
-    chooseTitle: "Remover {{company}}?",
-    chooseDescription:
-      "Escolha como arquivar esta vaga. Marcar como Rejeitada vai capturar a etapa para o LevelUp.",
+    removeQuestion: "Remover {{company}}?",
+    discard: "Descartar",
+    markAsRejected: "Marcar como rejeitada",
     stageTitle: "Em qual etapa você foi rejeitado?",
     stageDescription: "Selecione a etapa em que aconteceu a rejeição.",
     debriefTitle: "O que deu errado?",
     debriefDescription:
       "Opcional. Adicionar perguntas ajuda você a evoluir depois no LevelUp. Pule se não quiser adicionar nada.",
-    discardOption: {
-      title: "Descartar",
-      description: "Remover do Board sem acompanhamento do LevelUp.",
-    },
-    rejectedOption: {
-      title: "Rejeitada",
-      description:
-        "Capture as perguntas que te pegaram para que o LevelUp possa te ajudar a se preparar.",
-    },
     noStages: "Nenhuma etapa do pipeline definida.",
     noStagesContinue: "Continuar sem etapa",
     selectStage: "Selecionar",

@@ -56,32 +56,18 @@ export default {
     label: "Drop here to archive this job",
   },
   discardApplied: {
-    title: "Discard application to {{company}}?",
+    title: "Discard {{company}} application?",
     body: "This application will be removed from your board. This can't be undone.",
   },
   discardDialog: {
-    intentTitle: "What happened?",
-    intentDescription:
-      "Choose how to record this so we can support you appropriately.",
-    intentDiscarded: "I discarded this opportunity",
-    intentRejected: "I was rejected",
-    chooseTitle: "Remove {{company}}?",
-    chooseDescription:
-      "Choose how to archive this job. Rejected will capture the stage for LevelUp.",
+    removeQuestion: "Remove {{company}}?",
+    discard: "Discard",
+    markAsRejected: "Mark as rejected",
     stageTitle: "Which stage were you rejected at?",
     stageDescription: "Pick the stage where the rejection happened.",
     debriefTitle: "What went wrong?",
     debriefDescription:
       "Optional. Adding questions helps you improve later in LevelUp. Skip if you don't want to add anything.",
-    discardOption: {
-      title: "Discard",
-      description: "Remove from the Board without LevelUp follow-up.",
-    },
-    rejectedOption: {
-      title: "Rejected",
-      description:
-        "Capture interview questions you struggled with so LevelUp can help you prepare.",
-    },
     noStages: "No pipeline stages defined.",
     noStagesContinue: "Continue without stage",
     selectStage: "Select",
