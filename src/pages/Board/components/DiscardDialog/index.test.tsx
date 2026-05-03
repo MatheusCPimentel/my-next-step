@@ -154,6 +154,79 @@ describe("DiscardDialog", () => {
       expect(continueButton).not.toBeDisabled();
     });
 
+    it("Back from the stage step returns to the prompt and preserves the chosen stage on re-advance", async () => {
+      const user = userEvent.setup();
+      const onConfirm = vi.fn();
+      render(
+        <Harness
+          job={makeJob({
+            status: "interviewing",
+            pipeline: makePipeline(),
+            currentStageId: "stg-phone",
+          })}
+          onConfirm={onConfirm}
+        />,
+      );
+
+      await user.click(
+        screen.getByRole("button", { name: /^mark as rejectedsave questions to levelup/i }),
+      );
+      await user.click(screen.getByRole("button", { name: /tech interview/i }));
+      await user.click(screen.getByRole("button", { name: /^back$/i }));
+
+      expect(screen.getByText(/remove acme\?/i)).toBeInTheDocument();
+
+      await user.click(
+        screen.getByRole("button", { name: /^mark as rejectedsave questions to levelup/i }),
+      );
+      await user.click(screen.getByRole("button", { name: /^continue$/i }));
+      await user.click(screen.getByRole("button", { name: /^confirm$/i }));
+
+      expect(onConfirm).toHaveBeenCalledWith({
+        kind: "rejected",
+        stageId: "stg-tech",
+        sentToLevelUp: false,
+        questions: [],
+      });
+    });
+
+    it("clicking another stage row updates the selection so Continue stays enabled", async () => {
+      const user = userEvent.setup();
+      const onConfirm = vi.fn();
+      render(
+        <Harness
+          job={makeJob({
+            status: "interviewing",
+            pipeline: makePipeline(),
+            currentStageId: "stg-phone",
+          })}
+          onConfirm={onConfirm}
+        />,
+      );
+
+      await user.click(
+        screen.getByRole("button", { name: /^mark as rejectedsave questions to levelup/i }),
+      );
+
+      const continueButton = screen.getByRole("button", {
+        name: /^continue$/i,
+      });
+      expect(continueButton).not.toBeDisabled();
+
+      await user.click(screen.getByRole("button", { name: /tech interview/i }));
+      expect(continueButton).not.toBeDisabled();
+
+      await user.click(continueButton);
+      await user.click(screen.getByRole("button", { name: /^confirm$/i }));
+
+      expect(onConfirm).toHaveBeenCalledWith({
+        kind: "rejected",
+        stageId: "stg-tech",
+        sentToLevelUp: false,
+        questions: [],
+      });
+    });
+
     it("debrief confirm with no questions emits a rejected outcome with stageId set and sentToLevelUp false", async () => {
       const user = userEvent.setup();
       const onConfirm = vi.fn();
@@ -206,11 +279,11 @@ describe("DiscardDialog", () => {
       await user.click(screen.getByRole("button", { name: /add question/i }));
 
       await user.type(
-        screen.getByPlaceholderText("Question they asked"),
+        screen.getByPlaceholderText("Question they asked you"),
         "Reverse a tree?",
       );
       await user.type(
-        screen.getByPlaceholderText(/what should the answer have been/i),
+        screen.getByPlaceholderText(/your answer or what you wished/i),
         "Recursion swap children.",
       );
 
@@ -272,6 +345,98 @@ describe("DiscardDialog", () => {
     });
   });
 
+  describe("debrief step navigation", () => {
+    it("Back from debrief returns to stage step preserving the selected stage and drafted Q&A", async () => {
+      const user = userEvent.setup();
+      const onConfirm = vi.fn();
+      render(
+        <Harness
+          job={makeJob({
+            status: "interviewing",
+            pipeline: makePipeline(),
+            currentStageId: "stg-phone",
+          })}
+          onConfirm={onConfirm}
+        />,
+      );
+
+      await user.click(
+        screen.getByRole("button", { name: /^mark as rejectedsave questions to levelup/i }),
+      );
+      await user.click(screen.getByRole("button", { name: /tech interview/i }));
+      await user.click(screen.getByRole("button", { name: /^continue$/i }));
+
+      await user.click(screen.getByRole("button", { name: /add question/i }));
+      await user.type(
+        screen.getByPlaceholderText("Question they asked you"),
+        "Drafted question",
+      );
+      await user.type(
+        screen.getByPlaceholderText(/your answer or what you wished/i),
+        "Drafted answer",
+      );
+
+      await user.click(screen.getByRole("button", { name: /^back$/i }));
+
+      expect(
+        screen.getByText(/which stage were you rejected at/i),
+      ).toBeInTheDocument();
+
+      await user.click(screen.getByRole("button", { name: /^continue$/i }));
+
+      expect(
+        screen.getByPlaceholderText("Question they asked you"),
+      ).toHaveValue("Drafted question");
+      expect(
+        screen.getByPlaceholderText(/your answer or what you wished/i),
+      ).toHaveValue("Drafted answer");
+
+      await user.click(screen.getByRole("button", { name: /^confirm$/i }));
+
+      expect(onConfirm).toHaveBeenCalledWith({
+        kind: "rejected",
+        stageId: "stg-tech",
+        sentToLevelUp: true,
+        questions: [
+          {
+            categoryId: null,
+            stageId: "stg-tech",
+            stageName: "Tech Interview",
+            question: "Drafted question",
+            answer: "Drafted answer",
+          },
+        ],
+      });
+    });
+
+    it("Back from debrief returns directly to the prompt when the pipeline has no stages", async () => {
+      const user = userEvent.setup();
+      render(
+        <Harness
+          job={makeJob({
+            status: "interviewing",
+            pipeline: [],
+            currentStageId: null,
+          })}
+        />,
+      );
+
+      await user.click(
+        screen.getByRole("button", { name: /^mark as rejectedsave questions to levelup/i }),
+      );
+      await user.click(
+        screen.getByRole("button", { name: /continue without stage/i }),
+      );
+
+      await user.click(screen.getByRole("button", { name: /^back$/i }));
+
+      expect(screen.getByText(/remove acme\?/i)).toBeInTheDocument();
+      expect(
+        screen.queryByText(/which stage were you rejected at/i),
+      ).not.toBeInTheDocument();
+    });
+  });
+
   describe("debrief validation", () => {
     it("blocks Confirm and marks empty question as aria-invalid when answer has text", async () => {
       const user = userEvent.setup();
@@ -285,14 +450,14 @@ describe("DiscardDialog", () => {
       await user.click(screen.getByRole("button", { name: /add question/i }));
 
       const answer = screen.getByPlaceholderText(
-        /what should the answer have been/i,
+        /your answer or what you wished/i,
       );
       await user.type(answer, "Some answer text.");
 
       await user.click(screen.getByRole("button", { name: /^confirm$/i }));
 
       expect(onConfirm).not.toHaveBeenCalled();
-      const question = screen.getByPlaceholderText("Question they asked");
+      const question = screen.getByPlaceholderText("Question they asked you");
       expect(question).toHaveAttribute("aria-invalid", "true");
     });
 
@@ -307,9 +472,9 @@ describe("DiscardDialog", () => {
       await user.click(screen.getByRole("button", { name: /^continue$/i }));
       await user.click(screen.getByRole("button", { name: /add question/i }));
 
-      const question = screen.getByPlaceholderText("Question they asked");
+      const question = screen.getByPlaceholderText("Question they asked you");
       const answer = screen.getByPlaceholderText(
-        /what should the answer have been/i,
+        /your answer or what you wished/i,
       );
       await user.type(question, "   ");
       await user.type(answer, "   ");
@@ -436,11 +601,11 @@ describe("DiscardDialog", () => {
       await user.click(screen.getByRole("button", { name: /add question/i }));
 
       await user.type(
-        screen.getByPlaceholderText("Question they asked"),
+        screen.getByPlaceholderText("Question they asked you"),
         "Reverse a linked list?",
       );
       await user.type(
-        screen.getByPlaceholderText(/what should the answer have been/i),
+        screen.getByPlaceholderText(/your answer or what you wished/i),
         "Iterate with prev/next pointers.",
       );
 

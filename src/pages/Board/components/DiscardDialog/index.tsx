@@ -1,11 +1,18 @@
 import { useEffect, useState } from "react";
-import { AlertCircle, ChevronDown, Plus, Trash2, XCircle } from "lucide-react";
+import {
+  AlertCircle,
+  Check,
+  ChevronDown,
+  ChevronUp,
+  Plus,
+  Trash2,
+  XCircle,
+} from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -165,9 +172,7 @@ export function DiscardDialog({
     const hasInvalid = questions.some(
       (q) => !q.question.trim() || !q.answer.trim(),
     );
-    const hasOverflow = questions.some(
-      (q) => q.answer.length > QA_MAX_LENGTH,
-    );
+    const hasOverflow = questions.some((q) => q.answer.length > QA_MAX_LENGTH);
     if (hasInvalid || hasOverflow) {
       setShowErrors(true);
       return;
@@ -206,7 +211,7 @@ export function DiscardDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent>
+      <DialogContent className="p-6">
         {job && (
           <>
             <DialogHeader>
@@ -217,7 +222,7 @@ export function DiscardDialog({
             </DialogHeader>
 
             {step === "prompt" ? (
-              <div className="flex flex-col gap-2.5 mt-2">
+              <div className="flex flex-col gap-2.5 mt-3">
                 <button
                   type="button"
                   onClick={handlePromptDiscard}
@@ -260,7 +265,13 @@ export function DiscardDialog({
                     <p className="text-xs text-muted">
                       {t("board:discardDialog.noStages")}
                     </p>
-                    <DialogFooter>
+                    <div className="border-t border-border pt-4 flex justify-end gap-2 mt-2">
+                      <Button
+                        variant="ghost"
+                        onClick={() => setStep("prompt")}
+                      >
+                        {t("board:discardDialog.back")}
+                      </Button>
                       <Button
                         onClick={() => {
                           setStageId(null);
@@ -269,11 +280,11 @@ export function DiscardDialog({
                       >
                         {t("board:discardDialog.noStagesContinue")}
                       </Button>
-                    </DialogFooter>
+                    </div>
                   </>
                 ) : (
                   <>
-                    <div className="flex flex-col gap-2">
+                    <div className="flex flex-col gap-2 mt-3">
                       {pipelineStages.map((stage) => {
                         const isSelected = stage.id === stageId;
                         return (
@@ -281,37 +292,49 @@ export function DiscardDialog({
                             key={stage.id}
                             type="button"
                             onClick={() => setStageId(stage.id)}
-                            className={`flex items-center justify-between rounded-lg border px-4 py-3 text-left transition-colors ${
+                            className={`flex items-center gap-3 rounded-md border px-3.5 py-3 text-left transition-colors cursor-pointer ${
                               isSelected
-                                ? "border-purple bg-purple/15"
-                                : "border-border bg-overlay hover:bg-overlay/80"
+                                ? "border-purple/50"
+                                : "border-border hover:border-border-hover"
                             }`}
                           >
-                            <span className="text-sm text-primary">
+                            {isSelected ? (
+                              <span className="w-4 h-4 rounded-full bg-purple flex items-center justify-center shrink-0">
+                                <Check size={10} className="text-primary" />
+                              </span>
+                            ) : (
+                              <span className="w-4 h-4 rounded-full border-[1.5px] border-muted shrink-0" />
+                            )}
+                            <span
+                              className={`text-sm ${
+                                isSelected ? "text-primary" : "text-muted"
+                              }`}
+                            >
                               {stage.name}
                             </span>
-                            {isSelected && (
-                              <span className="text-xs text-purple-soft">
-                                {t("board:discardDialog.selectStage")}
-                              </span>
-                            )}
                           </button>
                         );
                       })}
                     </div>
-                    <DialogFooter>
+                    <div className="border-t border-border pt-4 flex justify-end gap-2 mt-2">
+                      <Button
+                        variant="ghost"
+                        onClick={() => setStep("prompt")}
+                      >
+                        {t("board:discardDialog.back")}
+                      </Button>
                       <Button
                         onClick={() => setStep("debrief")}
                         disabled={!stageId}
                       >
                         {t("board:discardDialog.stageContinue")}
                       </Button>
-                    </DialogFooter>
+                    </div>
                   </>
                 )}
               </div>
             ) : (
-              <div className="flex flex-col gap-3 mt-2">
+              <div className="flex flex-col gap-3 mt-3">
                 <div className="flex flex-col gap-3 max-h-[360px] overflow-y-auto pr-1">
                   {questions.map((q, index) => {
                     const isExpanded = expandedIndices.has(index);
@@ -322,7 +345,7 @@ export function DiscardDialog({
                     return (
                       <div
                         key={index}
-                        className="rounded-lg border border-border bg-overlay px-2 py-1 flex flex-col gap-2"
+                        className="rounded-md border border-border bg-transparent px-4 py-3.5 flex flex-col gap-2.5"
                       >
                         <div
                           role="button"
@@ -335,9 +358,9 @@ export function DiscardDialog({
                               toggleExpanded(index);
                             }
                           }}
-                          className="flex items-center gap-2 px-1 py-1 cursor-pointer select-none"
+                          className="flex items-center gap-2 cursor-pointer select-none"
                         >
-                          <span className="text-xs font-medium uppercase tracking-wide text-muted">
+                          <span className="text-[11px] font-bold uppercase tracking-wide text-muted">
                             {t("board:discardDialog.questionLabel", {
                               n: String(index + 1),
                             })}
@@ -361,12 +384,17 @@ export function DiscardDialog({
                             >
                               <Trash2 size={14} />
                             </button>
-                            <ChevronDown
-                              size={16}
-                              className={`text-muted transition-transform duration-200 ${
-                                isExpanded ? "rotate-180" : ""
-                              }`}
-                            />
+                            {isExpanded ? (
+                              <ChevronUp
+                                size={16}
+                                className="text-muted hover:text-primary"
+                              />
+                            ) : (
+                              <ChevronDown
+                                size={16}
+                                className="text-muted hover:text-primary"
+                              />
+                            )}
                           </span>
                         </div>
                         <AnimatePresence initial={false}>
@@ -387,29 +415,27 @@ export function DiscardDialog({
                               }}
                               style={{ overflow: "hidden" }}
                             >
-                              <div className="flex flex-col gap-2">
-                                <div className="flex items-start gap-2">
-                                  <Input
-                                    value={q.question}
-                                    onChange={(e) =>
-                                      updateQuestion(
-                                        index,
-                                        "question",
-                                        e.target.value,
-                                      )
-                                    }
-                                    placeholder={t(
-                                      "board:discardDialog.questionPlaceholder",
-                                    )}
-                                    aria-invalid={
-                                      showErrors && !q.question.trim()
-                                        ? true
-                                        : undefined
-                                    }
-                                    className="flex-1 border-b-0"
-                                  />
-                                </div>
-                                <div className="border-b border-border" />
+                              <div className="flex flex-col gap-2.5">
+                                <Input
+                                  value={q.question}
+                                  onChange={(e) =>
+                                    updateQuestion(
+                                      index,
+                                      "question",
+                                      e.target.value,
+                                    )
+                                  }
+                                  placeholder={t(
+                                    "board:discardDialog.questionPlaceholder",
+                                  )}
+                                  aria-invalid={
+                                    showErrors && !q.question.trim()
+                                      ? true
+                                      : undefined
+                                  }
+                                  className="border-0 bg-transparent px-0 h-auto py-1 text-sm text-primary placeholder:text-muted focus-visible:ring-0 focus-visible:border-transparent"
+                                />
+                                <div className="border-t border-border" />
                                 <Textarea
                                   value={q.answer}
                                   onChange={(e) =>
@@ -428,6 +454,7 @@ export function DiscardDialog({
                                       ? true
                                       : undefined
                                   }
+                                  className="border-0 bg-transparent px-0 py-1 text-sm text-secondary placeholder:text-muted focus-visible:ring-0 focus-visible:border-transparent min-h-[60px] resize-none font-sans"
                                   counterCompanionNode={
                                     <Select
                                       value={q.categoryId ?? NO_CATEGORY}
@@ -517,16 +544,16 @@ export function DiscardDialog({
                   <button
                     type="button"
                     onClick={addQuestion}
-                    className="self-start inline-flex items-center gap-2 text-sm text-secondary hover:text-primary transition-colors"
+                    className="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-md border border-dashed border-purple/40 hover:border-purple/60 text-sm text-purple-soft hover:text-purple-mid transition-colors cursor-pointer"
                   >
                     <Plus size={14} />
                     <span>{t("board:discardDialog.addQuestion")}</span>
                   </button>
                 )}
-                <DialogFooter className="sm:items-center">
+                <div className="border-t border-border pt-4 flex items-center justify-end gap-2 mt-2">
                   {showErrors &&
                   questions.some((q) => q.answer.length > QA_MAX_LENGTH) ? (
-                    <p className="text-red-500 text-xs sm:mr-auto">
+                    <p className="text-red-500 text-xs mr-auto">
                       {t("board:discardDialog.answerTooLong", {
                         max: String(QA_MAX_LENGTH),
                       })}
@@ -536,15 +563,23 @@ export function DiscardDialog({
                     questions.some(
                       (q) => !q.question.trim() || !q.answer.trim(),
                     ) && (
-                      <p className="text-red-500 text-xs sm:mr-auto">
+                      <p className="text-red-500 text-xs mr-auto">
                         {t("board:discardDialog.fillAllFields")}
                       </p>
                     )
                   )}
+                  <Button
+                    variant="ghost"
+                    onClick={() =>
+                      setStep(pipelineStages.length > 0 ? "stage" : "prompt")
+                    }
+                  >
+                    {t("board:discardDialog.back")}
+                  </Button>
                   <Button onClick={handleConfirmDebrief}>
                     {t("common:buttons.confirm")}
                   </Button>
-                </DialogFooter>
+                </div>
               </div>
             )}
           </>
