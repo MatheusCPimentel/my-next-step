@@ -94,13 +94,17 @@ function makeJobSchema(t: Translate) {
 
 type FormValues = z.infer<ReturnType<typeof makeJobSchema>>;
 
+function toNeutralSkills(skills: Skill[] | undefined): Skill[] {
+  return (skills ?? []).map((s) => ({ ...s, variant: "neutral" }));
+}
+
 function defaultsFromJob(job?: Job): FormValues {
   return {
     company: job?.company ?? "",
     title: job?.title ?? "",
     description: job?.description ?? "",
-    requiredSkills: job?.requiredSkills ?? [],
-    niceToHaveSkills: job?.niceToHaveSkills ?? [],
+    requiredSkills: toNeutralSkills(job?.requiredSkills),
+    niceToHaveSkills: toNeutralSkills(job?.niceToHaveSkills),
     matchVerdict: job?.matchVerdict ?? "",
     contractType: job?.contractType ?? "",
     salary: job?.salary ?? "",
