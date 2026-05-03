@@ -808,4 +808,71 @@ describe("JobDialog", () => {
       ).not.toBeInTheDocument();
     });
   });
+
+  describe("matchVerdict in form modes", () => {
+    it("does not render an editable matchVerdict input in create mode", () => {
+      render(<Harness mode="create" columnId="applied" />);
+
+      expect(
+        screen.queryByPlaceholderText("Why is this a match?"),
+      ).not.toBeInTheDocument();
+      const textareas = screen.queryAllByRole("textbox");
+      const hasMatchPlaceholder = textareas.some(
+        (el) =>
+          el.tagName === "TEXTAREA" &&
+          el.getAttribute("placeholder") === "Why is this a match?",
+      );
+      expect(hasMatchPlaceholder).toBe(false);
+      expect(screen.queryByText(/^ai verdict$/i)).not.toBeInTheDocument();
+    });
+
+    it("renders the verdict as a read-only AIVerdictCard in edit mode when the job has a matchVerdict", async () => {
+      const user = userEvent.setup();
+      render(<Harness mode="view" job={makeJob()} />);
+
+      await openEdit(user);
+
+      expect(screen.getByPlaceholderText("Job title")).toBeInTheDocument();
+      expect(screen.getByText("Strong match")).toBeInTheDocument();
+      expect(
+        screen.queryByDisplayValue("Strong match"),
+      ).not.toBeInTheDocument();
+      expect(screen.getByText(/^ai verdict$/i)).toBeInTheDocument();
+    });
+
+    it("does not render any matchVerdict UI in edit mode when the job has no matchVerdict", async () => {
+      const user = userEvent.setup();
+      render(
+        <Harness mode="view" job={makeJob({ matchVerdict: undefined })} />,
+      );
+
+      await openEdit(user);
+
+      expect(screen.queryByText(/^ai verdict$/i)).not.toBeInTheDocument();
+      expect(
+        screen.queryByPlaceholderText("Why is this a match?"),
+      ).not.toBeInTheDocument();
+    });
+
+    it("preserves matchVerdict on save when editing other fields of a job that has a verdict", async () => {
+      const user = userEvent.setup();
+      const onSubmit = vi.fn();
+      render(<Harness mode="view" job={makeJob()} onSubmit={onSubmit} />);
+
+      await openEdit(user);
+
+      const titleInput = screen.getByPlaceholderText(
+        "Job title",
+      ) as HTMLInputElement;
+      await user.clear(titleInput);
+      await user.type(titleInput, "Updated Title");
+
+      await user.click(screen.getByRole("button", { name: /^save$/i }));
+
+      expect(onSubmit).toHaveBeenCalledTimes(1);
+      const submitted = onSubmit.mock.calls[0][0] as Job;
+      expect(submitted.title).toBe("Updated Title");
+      expect(submitted.matchVerdict).toBe("Strong match");
+    });
+  });
 });

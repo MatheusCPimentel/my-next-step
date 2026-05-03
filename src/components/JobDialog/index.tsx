@@ -767,16 +767,12 @@ export function JobDialog(props: JobDialogProps) {
                 )}
               </div>
 
-              <div className="flex flex-col gap-1">
-                <label className={fieldLabel}>
-                  {t("jobDialog.fields.matchVerdict")}
-                </label>
-                <Textarea
-                  {...register("matchVerdict")}
-                  placeholder={t("jobDialog.placeholders.matchVerdict")}
-                  className="min-h-[80px] border border-border rounded-lg"
+              {!!job?.matchVerdict?.trim() && (
+                <AIVerdictCard
+                  title={t("board:jobView.aiVerdict")}
+                  verdict={job.matchVerdict}
                 />
-              </div>
+              )}
 
               <div className="flex flex-col gap-1">
                 <label className={fieldLabel}>
