@@ -47,8 +47,15 @@ function BoardColumnComponent({
   const showSearchInput =
     searchEnabled && (editing || (searchValue ?? "").length > 0);
 
+  const sizingClass =
+    status === "applied"
+      ? "flex-1 min-w-(--board-col-width) md:flex-none md:min-w-0 md:flex-shrink-0 md:w-(--board-col-width-applied)"
+      : "flex-1 min-w-(--board-col-width)";
+
   return (
-    <div className="relative flex-1 min-w-(--board-col-width) h-full min-h-0 bg-surface rounded-xl p-3 flex flex-col gap-3">
+    <div
+      className={`relative ${sizingClass} h-full min-h-0 bg-surface rounded-xl p-3 flex flex-col gap-3`}
+    >
       <div className="flex items-center gap-2 px-1 py-1">
         {searchEnabled ? (
           showSearchInput ? (

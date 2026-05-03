@@ -131,12 +131,24 @@ describe("BoardColumn", () => {
     expect(screen.queryByText("No applications yet")).not.toBeInTheDocument();
   });
 
-  it("uses flex-1 plus the standard board column min-width for all statuses", () => {
+  it("locks the applied column to the narrower applied width on desktop", () => {
     const { container } = renderColumn({ status: "applied" });
 
     const outer = container.firstChild as HTMLElement;
     expect(outer.className).toContain("flex-1");
     expect(outer.className).toContain("min-w-(--board-col-width)");
+    expect(outer.className).toContain("md:flex-none");
+    expect(outer.className).toContain("md:w-(--board-col-width-applied)");
+  });
+
+  it("keeps non-applied columns on the standard flex-1 layout at all breakpoints", () => {
+    const { container } = renderColumn({ status: "interviewing" });
+
+    const outer = container.firstChild as HTMLElement;
+    expect(outer.className).toContain("flex-1");
+    expect(outer.className).toContain("min-w-(--board-col-width)");
+    expect(outer.className).not.toContain("md:flex-none");
+    expect(outer.className).not.toContain("md:w-(--board-col-width-applied)");
   });
 
   it("renders the header as a label (not an input) when searchEnabled is false", () => {
