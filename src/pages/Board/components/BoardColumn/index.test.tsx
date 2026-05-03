@@ -131,24 +131,25 @@ describe("BoardColumn", () => {
     expect(screen.queryByText("No applications yet")).not.toBeInTheDocument();
   });
 
-  it("locks the applied column to the narrower applied width on desktop", () => {
+  it("uses the narrower applied basis on desktop so the applied column is proportionally smaller", () => {
     const { container } = renderColumn({ status: "applied" });
 
     const outer = container.firstChild as HTMLElement;
     expect(outer.className).toContain("flex-1");
     expect(outer.className).toContain("min-w-(--board-col-width)");
-    expect(outer.className).toContain("md:flex-none");
-    expect(outer.className).toContain("md:w-(--board-col-width-applied)");
+    expect(outer.className).toContain("md:basis-(--board-col-width-applied)");
+    expect(outer.className).toContain("md:min-w-0");
   });
 
-  it("keeps non-applied columns on the standard flex-1 layout at all breakpoints", () => {
+  it("uses the standard column basis on desktop for non-applied columns", () => {
     const { container } = renderColumn({ status: "interviewing" });
 
     const outer = container.firstChild as HTMLElement;
     expect(outer.className).toContain("flex-1");
     expect(outer.className).toContain("min-w-(--board-col-width)");
-    expect(outer.className).not.toContain("md:flex-none");
-    expect(outer.className).not.toContain("md:w-(--board-col-width-applied)");
+    expect(outer.className).toContain("md:basis-(--board-col-width)");
+    expect(outer.className).not.toContain("md:basis-(--board-col-width-applied)");
+    expect(outer.className).toContain("md:min-w-0");
   });
 
   it("renders the header as a label (not an input) when searchEnabled is false", () => {
