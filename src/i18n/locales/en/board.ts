@@ -155,6 +155,7 @@ export default {
       deleteConfirm: "Click again to confirm",
       completedOnLabel: "Completed on",
       startedOnLabel: "Started on",
+      scheduledForLabel: "Scheduled for",
       noDateSet: "No date set",
       addNotes: "Add notes for this stage",
       processInsights: {

@@ -785,13 +785,18 @@ function StageDateRow({
 
   if (state === "current") {
     if (stage.startedAt) {
+      const startedDate = new Date(stage.startedAt);
+      const isFuture = startedDate.getTime() > Date.now();
+      const labelKey = isFuture
+        ? "board:jobView.pipeline.scheduledForLabel"
+        : "board:jobView.pipeline.startedOnLabel";
       return (
         <HistoryDateEditor date={stage.startedAt} onChange={onEditStartedAt}>
           <span className={rowInnerClass}>
             <Calendar size={14} className="flex-shrink-0" />
-            <span>{t("board:jobView.pipeline.startedOnLabel")}</span>
+            <span>{t(labelKey)}</span>
             <span className={dateClass}>
-              {format(new Date(stage.startedAt), "MMM d, yyyy")}
+              {format(startedDate, "MMM d, yyyy")}
             </span>
           </span>
         </HistoryDateEditor>

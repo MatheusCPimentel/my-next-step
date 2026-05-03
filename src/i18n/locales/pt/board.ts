@@ -155,6 +155,7 @@ export default {
       deleteConfirm: "Clique novamente para confirmar",
       completedOnLabel: "Concluída em",
       startedOnLabel: "Iniciada em",
+      scheduledForLabel: "Agendada para",
       noDateSet: "Sem data definida",
       addNotes: "Adicione anotações para esta etapa",
       processInsights: {
