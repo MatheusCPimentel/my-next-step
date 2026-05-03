@@ -131,14 +131,15 @@ describe("BoardColumn", () => {
     expect(screen.queryByText("No applications yet")).not.toBeInTheDocument();
   });
 
-  it("uses the narrower applied basis on desktop so the applied column is proportionally smaller", () => {
+  it("matches the standard basis at md and only narrows on lg so the applied column is equal-width on tablet", () => {
     const { container } = renderColumn({ status: "applied" });
 
     const outer = container.firstChild as HTMLElement;
     expect(outer.className).toContain("flex-1");
     expect(outer.className).toContain("min-w-(--board-col-width)");
-    expect(outer.className).toContain("md:basis-(--board-col-width-applied)");
+    expect(outer.className).toContain("md:basis-(--board-col-width)");
     expect(outer.className).toContain("md:min-w-0");
+    expect(outer.className).toContain("lg:basis-(--board-col-width-applied)");
   });
 
   it("uses the standard column basis on desktop for non-applied columns", () => {
