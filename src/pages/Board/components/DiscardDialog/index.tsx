@@ -363,16 +363,23 @@ export function DiscardDialog({
                           }}
                           className="flex items-center gap-2 cursor-pointer select-none"
                         >
-                          <span className="text-[11px] font-bold uppercase tracking-wide text-muted">
-                            {t("board:discardDialog.questionLabel", {
-                              n: String(index + 1),
-                            })}
-                          </span>
-                          {collapsedCategory && (
-                            <span className="text-xs text-muted truncate">
-                              · {collapsedCategory.name}
+                          <div className="flex items-center gap-2">
+                            <span className="text-[11px] font-bold uppercase tracking-wide text-muted">
+                              {t("board:discardDialog.questionLabel", {
+                                n: String(index + 1),
+                              })}
                             </span>
-                          )}
+
+                            {collapsedCategory && (
+                              <span className="text-muted">•</span>
+                            )}
+
+                            {collapsedCategory && (
+                              <span className="text-xs text-muted truncate">
+                                {collapsedCategory.name}
+                              </span>
+                            )}
+                          </div>
                           <span className="ml-auto flex items-center gap-1">
                             <button
                               type="button"
