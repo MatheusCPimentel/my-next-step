@@ -807,7 +807,7 @@ function StageDateRow({
           disableFutureDates
         >
           <span className={dateTriggerClass}>
-            {format(new Date(stage.completedAt), "PP", {
+            {format(new Date(stage.completedAt), "PPP", {
               locale: getDateLocale(),
             })}
           </span>
@@ -824,7 +824,7 @@ function StageDateRow({
         ? "board:jobView.pipeline.scheduledForLabel"
         : "board:jobView.pipeline.startedOnLabel";
       const showTime = hasExplicitTime(stage.startedAt);
-      const formattedDate = format(startedDate, "PP", {
+      const formattedDate = format(startedDate, "PPP", {
         locale: getDateLocale(),
       });
       const formattedTime = showTime
