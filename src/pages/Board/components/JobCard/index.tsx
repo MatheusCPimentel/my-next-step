@@ -5,6 +5,7 @@ import { format } from "date-fns";
 import { TriangleAlert } from "lucide-react";
 import type { Job, PipelineStage } from "@/pages/Board/types";
 import { fitScoreClasses } from "@/lib/fitScore";
+import { getDateLocale } from "@/lib/dateLocale";
 import { useT } from "@/i18n/hooks";
 import {
   Tooltip,
@@ -200,7 +201,7 @@ function JobCardComponent({ job, dragging, onClick }: JobCardProps) {
               </Tooltip>
             )}
             <time dateTime={displayed} className="text-[10px] text-muted">
-              {format(new Date(displayed), "MMM d")}
+              {format(new Date(displayed), "MMM d", { locale: getDateLocale() })}
             </time>
           </div>
         )}

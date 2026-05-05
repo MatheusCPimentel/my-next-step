@@ -41,6 +41,7 @@ import { DatePicker } from "@/components/DatePicker";
 import { TimePicker } from "@/components/TimePicker";
 import { useT } from "@/i18n/hooks";
 import { cn, genId } from "@/lib/utils";
+import { getDateLocale } from "@/lib/dateLocale";
 import { hasExplicitTime } from "@/lib/timezone";
 import type { PipelineStage } from "@/pages/Board/types";
 
@@ -806,7 +807,9 @@ function StageDateRow({
           disableFutureDates
         >
           <span className={dateTriggerClass}>
-            {format(new Date(stage.completedAt), "MMM d, yyyy")}
+            {format(new Date(stage.completedAt), "PPP", {
+              locale: getDateLocale(),
+            })}
           </span>
         </DatePicker>
       </span>
@@ -821,8 +824,12 @@ function StageDateRow({
         ? "board:jobView.pipeline.scheduledForLabel"
         : "board:jobView.pipeline.startedOnLabel";
       const showTime = hasExplicitTime(stage.startedAt);
-      const formattedDate = format(startedDate, "MMM d, yyyy");
-      const formattedTime = showTime ? format(startedDate, "HH:mm") : null;
+      const formattedDate = format(startedDate, "PPP", {
+        locale: getDateLocale(),
+      });
+      const formattedTime = showTime
+        ? format(startedDate, "HH:mm", { locale: getDateLocale() })
+        : null;
       const atSeparator = t("board:jobView.pipeline.dateTimeAtSeparator");
       const dateTrigger = (
         <DatePicker
