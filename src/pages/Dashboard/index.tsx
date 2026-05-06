@@ -31,9 +31,7 @@ const APPLIED_COUNT = ACTIVE_JOBS.filter(
 const INTERVIEWING_COUNT = ACTIVE_JOBS.filter(
   (job) => job.status === "interviewing",
 ).length;
-const OFFERS_COUNT = ACTIVE_JOBS.filter(
-  (job) => job.status === "offer",
-).length;
+const OFFERS_COUNT = ACTIVE_JOBS.filter((job) => job.status === "offer").length;
 const WEAK_POINTS_TOTAL = INITIAL_WEAK_POINTS.length;
 const WEAK_POINTS_BY_CATEGORY = INITIAL_WEAK_POINTS.reduce<Map<string, number>>(
   (acc, wp) => {
@@ -200,8 +198,10 @@ function LevelUpSummary() {
                 <span
                   className={`w-2 h-2 rounded-full shrink-0 ${COLOR_DOT[category.color]}`}
                 />
-                <span className="text-sm text-primary">{categoryName}</span>
-                <span className="text-xs text-muted bg-overlay px-2 py-0.5 rounded-full ml-auto">
+                <span className="text-sm text-primary shrink-0">
+                  {categoryName}
+                </span>
+                <span className="text-xs text-muted bg-overlay px-2 py-0.5 rounded-full ml-auto truncate min-w-0">
                   {t("levelUpSummary.pointsToReview", { count })}
                 </span>
               </li>
