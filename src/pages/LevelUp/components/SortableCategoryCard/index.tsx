@@ -1,44 +1,26 @@
 import { GripVertical } from "lucide-react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { CategoryCard } from "@/pages/LevelUp/components/CategoryCard";
-import type {
-  WeakPoint,
-  WeakPointCategory,
-} from "@/pages/LevelUp/types";
+import { CategoryEditCard } from "@/pages/LevelUp/components/CategoryEditCard";
+import type { WeakPointCategory } from "@/pages/LevelUp/types";
 
 export interface SortableCategoryCardProps {
   category: WeakPointCategory;
-  weakPoints: WeakPoint[];
-  expanded: boolean;
-  onToggle: (id: string) => void;
-  editingId: string | null;
-  onToggleMastered: (id: string) => void;
-  onStartEdit: (id: string) => void;
-  onCancelEdit: () => void;
-  onSaveEdit: (id: string, question: string, answer: string) => void;
-  onRemove: (id: string) => void;
+  dragHandleAriaLabel: string;
   onRenameCategory: (id: string, name: string) => void;
   onChangeCategoryColor: (
     id: string,
     color: WeakPointCategory["color"],
   ) => void;
   onDeleteCategory: (category: WeakPointCategory) => void;
-  dragHandleAriaLabel: string;
-  isAddingQuestion: boolean;
-  onStartAddQuestion: (categoryId: string) => void;
-  onCancelAddQuestion: () => void;
-  onSaveNewQuestion: (
-    categoryId: string,
-    question: string,
-    answer: string,
-  ) => void;
 }
 
 export function SortableCategoryCard({
   category,
   dragHandleAriaLabel,
-  ...rest
+  onRenameCategory,
+  onChangeCategoryColor,
+  onDeleteCategory,
 }: SortableCategoryCardProps) {
   const {
     attributes,
@@ -57,10 +39,11 @@ export function SortableCategoryCard({
 
   return (
     <div ref={setNodeRef} style={style}>
-      <CategoryCard
+      <CategoryEditCard
         category={category}
-        {...rest}
-        isEditMode
+        onRenameCategory={onRenameCategory}
+        onChangeCategoryColor={onChangeCategoryColor}
+        onDeleteCategory={onDeleteCategory}
         dragHandle={
           <button
             type="button"

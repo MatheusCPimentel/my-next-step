@@ -1,17 +1,14 @@
-import { useRef, useState, type ReactNode } from "react";
-import { ChevronDown, Plus, Trash2 } from "lucide-react";
+import { useRef } from "react";
+import { ChevronDown, Plus } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useT } from "@/i18n/hooks";
 import type { WeakPoint, WeakPointCategory } from "@/pages/LevelUp/types";
 import { WeakPointItem } from "@/pages/LevelUp/components/WeakPointItem";
-import { ColorPicker } from "@/pages/LevelUp/components/ColorPicker";
 import { AddQuestionForm } from "@/pages/LevelUp/components/AddQuestionForm";
 import { COLOR_DOT } from "@/pages/LevelUp/components/_shared/colorMap";
-import { INITIAL_CATEGORIES } from "@/pages/LevelUp/mockData";
+import { getCategoryDisplayName } from "@/pages/LevelUp/components/_shared/categoryName";
 
-const SEED_NAMES_BY_ID = new Map(INITIAL_CATEGORIES.map((c) => [c.id, c.name]));
-
-interface CategoryCardProps {
+export interface CategoryViewCardProps {
   category: WeakPointCategory;
   weakPoints: WeakPoint[];
   expanded: boolean;
@@ -22,14 +19,6 @@ interface CategoryCardProps {
   onCancelEdit: () => void;
   onSaveEdit: (id: string, question: string, answer: string) => void;
   onRemove: (id: string) => void;
-  isEditMode?: boolean;
-  dragHandle?: ReactNode;
-  onRenameCategory?: (id: string, name: string) => void;
-  onChangeCategoryColor?: (
-    id: string,
-    color: WeakPointCategory["color"],
-  ) => void;
-  onDeleteCategory?: (category: WeakPointCategory) => void;
   disableScrollIntoView?: boolean;
   isAddingQuestion: boolean;
   onStartAddQuestion: (categoryId: string) => void;
@@ -41,7 +30,7 @@ interface CategoryCardProps {
   ) => void;
 }
 
-export function CategoryCard({
+export function CategoryViewCard({
   category,
   weakPoints,
   expanded,
@@ -52,73 +41,15 @@ export function CategoryCard({
   onCancelEdit,
   onSaveEdit,
   onRemove,
-  isEditMode = false,
-  dragHandle,
-  onRenameCategory,
-  onChangeCategoryColor,
-  onDeleteCategory,
   disableScrollIntoView = false,
   isAddingQuestion,
   onStartAddQuestion,
   onCancelAddQuestion,
   onSaveNewQuestion,
-}: CategoryCardProps) {
+}: CategoryViewCardProps) {
   const { t } = useT("levelUp");
   const cardRef = useRef<HTMLDivElement>(null);
-  const seedName = SEED_NAMES_BY_ID.get(category.id);
-  const isUserRenamed = seedName !== undefined && category.name !== seedName;
-  const categoryName = isUserRenamed
-    ? category.name
-    : t(`categories.${category.id}`, { defaultValue: category.name });
-  const [draft, setDraft] = useState(categoryName);
-  const [lastSyncedName, setLastSyncedName] = useState(categoryName);
-  if (categoryName !== lastSyncedName) {
-    setLastSyncedName(categoryName);
-    setDraft(categoryName);
-  }
-
-  if (isEditMode) {
-    return (
-      <div className="bg-surface rounded-lg p-3 md:p-4 flex items-center gap-2 md:gap-3 min-w-0">
-        {dragHandle}
-        <ColorPicker
-          value={category.color}
-          onChange={(color) => onChangeCategoryColor?.(category.id, color)}
-          ariaLabel={t("editCategory.colorAria")}
-        />
-        <input
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          onBlur={() => {
-            const trimmed = draft.trim();
-            if (!trimmed) {
-              setDraft(categoryName);
-              return;
-            }
-            if (trimmed !== categoryName) {
-              onRenameCategory?.(category.id, trimmed);
-            }
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              e.preventDefault();
-              e.currentTarget.blur();
-            }
-          }}
-          aria-label={t("editCategory.nameAria")}
-          className="flex-1 min-w-0 bg-transparent outline-none text-sm font-medium text-primary border-b border-border-hover focus:border-purple px-0 py-1"
-        />
-        <button
-          type="button"
-          aria-label={t("editCategory.deleteAria")}
-          onClick={() => onDeleteCategory?.(category)}
-          className="shrink-0 text-muted hover:text-red-500 transition-colors"
-        >
-          <Trash2 size={16} />
-        </button>
-      </div>
-    );
-  }
+  const categoryName = getCategoryDisplayName(category, t);
 
   return (
     <div ref={cardRef} className="bg-surface rounded-lg overflow-hidden">
@@ -190,24 +121,23 @@ export function CategoryCard({
                   </motion.div>
                 ))}
               </AnimatePresence>
-              {!isEditMode &&
-                (isAddingQuestion ? (
-                  <AddQuestionForm
-                    onSave={(q, a) => onSaveNewQuestion(category.id, q, a)}
-                    onCancel={onCancelAddQuestion}
-                  />
-                ) : (
-                  <div className="px-4 py-3 border-t border-border">
-                    <button
-                      type="button"
-                      onClick={() => onStartAddQuestion(category.id)}
-                      className="self-start inline-flex items-center gap-2 text-sm text-secondary hover:text-primary transition-colors"
-                    >
-                      <Plus size={14} />
-                      <span>{t("addQuestion.button")}</span>
-                    </button>
-                  </div>
-                ))}
+              {isAddingQuestion ? (
+                <AddQuestionForm
+                  onSave={(q, a) => onSaveNewQuestion(category.id, q, a)}
+                  onCancel={onCancelAddQuestion}
+                />
+              ) : (
+                <div className="px-4 py-3 border-t border-border">
+                  <button
+                    type="button"
+                    onClick={() => onStartAddQuestion(category.id)}
+                    className="self-start inline-flex items-center gap-2 text-sm text-secondary hover:text-primary transition-colors"
+                  >
+                    <Plus size={14} />
+                    <span>{t("addQuestion.button")}</span>
+                  </button>
+                </div>
+              )}
             </div>
           </motion.div>
         )}

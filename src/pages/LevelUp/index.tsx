@@ -29,7 +29,7 @@ import {
   type WeakPointCategory,
 } from "@/pages/LevelUp/types";
 import { StatCard } from "@/pages/LevelUp/components/StatCard";
-import { CategoryCard } from "@/pages/LevelUp/components/CategoryCard";
+import { CategoryViewCard } from "@/pages/LevelUp/components/CategoryViewCard";
 import { SortableCategoryCard } from "@/pages/LevelUp/components/SortableCategoryCard";
 import { AddCategoryRow } from "@/pages/LevelUp/components/AddCategoryRow";
 import { useUndoableDelete } from "@/pages/LevelUp/useUndoableDelete";
@@ -250,7 +250,7 @@ export function LevelUp() {
     });
   };
 
-  const sharedCardProps = {
+  const sharedViewProps = {
     editingId,
     onToggleMastered: toggleMastered,
     onStartEdit: startEdit,
@@ -346,13 +346,6 @@ export function LevelUp() {
                   <SortableCategoryCard
                     key={category.id}
                     category={category}
-                    weakPoints={weakPoints.filter(
-                      (wp) => wp.categoryId === category.id,
-                    )}
-                    expanded={expanded.has(category.id)}
-                    onToggle={toggleExpand}
-                    {...sharedCardProps}
-                    isAddingQuestion={addingToCategoryId === category.id}
                     onRenameCategory={handleRenameCategory}
                     onChangeCategoryColor={handleChangeCategoryColor}
                     onDeleteCategory={(c) => setPendingDeleteCategory(c)}
@@ -363,7 +356,7 @@ export function LevelUp() {
             </DndContext>
           ) : (
             categories.map((category) => (
-              <CategoryCard
+              <CategoryViewCard
                 key={category.id}
                 category={category}
                 weakPoints={weakPoints.filter(
@@ -372,7 +365,7 @@ export function LevelUp() {
                 expanded={expanded.has(category.id)}
                 onToggle={toggleExpand}
                 disableScrollIntoView={suppressScroll}
-                {...sharedCardProps}
+                {...sharedViewProps}
                 isAddingQuestion={addingToCategoryId === category.id}
               />
             ))
