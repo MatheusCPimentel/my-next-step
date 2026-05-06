@@ -29,7 +29,6 @@ const baseWeakPoint = (overrides: Partial<WeakPoint> = {}): WeakPoint => ({
 const baseProps = (weakPoint: WeakPoint) => ({
   weakPoint,
   isEditing: false,
-  isRemoving: false,
   onToggleMastered: vi.fn(),
   onStartEdit: vi.fn(),
   onCancelEdit: vi.fn(),

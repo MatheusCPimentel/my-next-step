@@ -13,7 +13,6 @@ export interface SortableCategoryCardProps {
   expanded: boolean;
   onToggle: (id: string) => void;
   editingId: string | null;
-  pendingDeletionId: string | null;
   onToggleMastered: (id: string) => void;
   onStartEdit: (id: string) => void;
   onCancelEdit: () => void;

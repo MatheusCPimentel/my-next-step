@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { Plus, TriangleAlert } from "lucide-react";
 import {
@@ -32,6 +32,7 @@ import { StatCard } from "@/pages/LevelUp/components/StatCard";
 import { CategoryCard } from "@/pages/LevelUp/components/CategoryCard";
 import { SortableCategoryCard } from "@/pages/LevelUp/components/SortableCategoryCard";
 import { AddCategoryRow } from "@/pages/LevelUp/components/AddCategoryRow";
+import { useUndoableDelete } from "@/pages/LevelUp/useUndoableDelete";
 
 export function LevelUp() {
   const { t } = useT("levelUp");
@@ -41,13 +42,13 @@ export function LevelUp() {
     useState<WeakPoint[]>(INITIAL_WEAK_POINTS);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [editingId, setEditingId] = useState<string | null>(null);
-  const pendingDeletionRef = useRef<{
-    id: string;
-    weakPoint: WeakPoint;
-    originalIndex: number;
-    timeoutId: ReturnType<typeof setTimeout>;
-    toastId: string | number;
-  } | null>(null);
+
+  const { remove: removeItem } = useUndoableDelete({
+    items: weakPoints,
+    setItems: setWeakPoints,
+    toastMessage: t("weakPoint.removedToast"),
+    undoLabel: t("weakPoint.undo"),
+  });
 
   const [isEditMode, setIsEditMode] = useState(false);
   const [expandedSnapshot, setExpandedSnapshot] = useState<Set<string> | null>(
@@ -122,59 +123,6 @@ export function LevelUp() {
     );
     setEditingId(null);
   };
-
-  const commitPendingDeletion = () => {
-    const pending = pendingDeletionRef.current;
-    if (!pending) return;
-    clearTimeout(pending.timeoutId);
-    toast.dismiss(pending.toastId);
-    pendingDeletionRef.current = null;
-  };
-
-  const undoDeletion = (id: string) => {
-    const pending = pendingDeletionRef.current;
-    if (!pending || pending.id !== id) return;
-    clearTimeout(pending.timeoutId);
-    toast.dismiss(pending.toastId);
-    setWeakPoints((prev) => {
-      const next = [...prev];
-      next.splice(pending.originalIndex, 0, pending.weakPoint);
-      return next;
-    });
-    pendingDeletionRef.current = null;
-  };
-
-  const removeItem = (id: string) => {
-    if (pendingDeletionRef.current) {
-      commitPendingDeletion();
-    }
-    const originalIndex = weakPoints.findIndex((wp) => wp.id === id);
-    if (originalIndex === -1) return;
-    const weakPoint = weakPoints[originalIndex];
-    setWeakPoints((prev) => prev.filter((wp) => wp.id !== id));
-    const toastId = toast(t("weakPoint.removedToast"), {
-      action: {
-        label: t("weakPoint.undo"),
-        onClick: () => undoDeletion(id),
-      },
-    });
-    const timeoutId = setTimeout(() => commitPendingDeletion(), 5000);
-    pendingDeletionRef.current = {
-      id,
-      weakPoint,
-      originalIndex,
-      timeoutId,
-      toastId,
-    };
-  };
-
-  useEffect(() => {
-    return () => {
-      if (pendingDeletionRef.current) {
-        clearTimeout(pendingDeletionRef.current.timeoutId);
-      }
-    };
-  }, []);
 
   const handleStartAddQuestion = (categoryId: string) => {
     setAddingToCategoryId(categoryId);
@@ -304,7 +252,6 @@ export function LevelUp() {
 
   const sharedCardProps = {
     editingId,
-    pendingDeletionId: null as string | null,
     onToggleMastered: toggleMastered,
     onStartEdit: startEdit,
     onCancelEdit: cancelEdit,

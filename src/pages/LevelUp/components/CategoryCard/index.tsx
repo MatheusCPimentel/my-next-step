@@ -17,7 +17,6 @@ interface CategoryCardProps {
   expanded: boolean;
   onToggle: (id: string) => void;
   editingId: string | null;
-  pendingDeletionId: string | null;
   onToggleMastered: (id: string) => void;
   onStartEdit: (id: string) => void;
   onCancelEdit: () => void;
@@ -48,7 +47,6 @@ export function CategoryCard({
   expanded,
   onToggle,
   editingId,
-  pendingDeletionId,
   onToggleMastered,
   onStartEdit,
   onCancelEdit,
@@ -183,7 +181,6 @@ export function CategoryCard({
                     <WeakPointItem
                       weakPoint={wp}
                       isEditing={editingId === wp.id}
-                      isRemoving={pendingDeletionId === wp.id}
                       onToggleMastered={onToggleMastered}
                       onStartEdit={onStartEdit}
                       onCancelEdit={onCancelEdit}
