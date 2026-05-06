@@ -47,7 +47,7 @@ export default {
     fitSuffix: "% de fit",
     notAnalyzed: "Não analisada",
     ghostingTooltip: "Sem movimento há 7+ dias — ainda está no seu radar?",
-    lastActivityTooltip: "Última atividade nesta vaga",
+    addedDateTooltip: "Data em que a vaga foi adicionada ao quadro",
     roundOfTotal_one: "Rodada {{n}} de {{count}}",
     roundOfTotal_other: "Rodada {{n}} de {{count}}",
     noPipeline: "Sem pipeline definido",

@@ -113,14 +113,7 @@ function JobCardComponent({ job, dragging, onClick }: JobCardProps) {
     );
   }
 
-  const latestCompletedAt = job.pipeline.reduce<string | null>((max, stage) => {
-    if (!stage.completedAt) return max;
-    if (!max) return stage.completedAt;
-    return new Date(stage.completedAt).getTime() > new Date(max).getTime()
-      ? stage.completedAt
-      : max;
-  }, null);
-  const displayed = latestCompletedAt ?? job.updatedAt ?? job.createdAt;
+  const displayed = job.createdAt;
   const ghostingRef = computeLastActivityDate(job);
   const fit =
     typeof job.fitScore === "number" ? fitScoreClasses(job.fitScore) : null;
@@ -212,14 +205,14 @@ function JobCardComponent({ job, dragging, onClick }: JobCardProps) {
                   <TooltipTrigger asChild>
                     <span
                       tabIndex={0}
-                      aria-label={t("jobCard.lastActivityTooltip")}
+                      aria-label={t("jobCard.addedDateTooltip")}
                       className="inline-flex"
                     >
                       <Calendar size={12} className="text-muted" />
                     </span>
                   </TooltipTrigger>
                   <TooltipContent>
-                    {t("jobCard.lastActivityTooltip")}
+                    {t("jobCard.addedDateTooltip")}
                   </TooltipContent>
                 </Tooltip>
                 <time dateTime={displayed} className="text-[10px] text-muted">

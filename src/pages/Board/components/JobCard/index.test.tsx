@@ -266,7 +266,7 @@ describe("JobCard", () => {
         }),
       );
 
-      expect(screen.getByLabelText(/last activity/i)).toBeInTheDocument();
+      expect(screen.getByLabelText(/added to board/i)).toBeInTheDocument();
       expect(screen.queryByLabelText(/hasn't moved/i)).not.toBeInTheDocument();
     });
 
