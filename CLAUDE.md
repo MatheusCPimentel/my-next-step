@@ -126,7 +126,7 @@ AIVerdictCard/{index.tsx, index.test.tsx} (used by Resume Analyzer + Job Match +
 ConfirmationModal/{index.tsx, index.test.tsx}
 ExpandableValue/index.tsx
 FeatureSteps/{index.tsx, index.test.tsx}
-JobDialog/ (see "JobDialog architecture" below)
+JobDialog/ (orchestrator at index.tsx; sibling sub-components {ViewToggle,ViewCard,MyFitPanel,JobDetailsPanel,JobForm}.tsx; open/mode state in useJobDialogState.ts; pure helpers/types/constants in helpers.ts; integration tests in index.test.tsx — see "JobDialog architecture" below)
 PipelineEditor/ (orchestrator at index.tsx; sibling sub-components {Stepper,DetailPanel,ProcessInsights,EmptyState}.tsx; pure helpers/types/constants in helpers.ts; integration tests in index.test.tsx — consumed by JobDialog's Pipeline tab — see "PipelineEditor architecture" below)
 ScoreRing/index.tsx (radial-progress ring; consumed by JobMatch ScoreCard and other score visuals — accepts `score`, `colorClass`, optional `subLabel`)
 SectionLabel/index.tsx (polymorphic `as`; tone="secondary" | "muted"; standardizes the `text-xs uppercase tracking-widest` label pattern)
@@ -138,10 +138,15 @@ ui/ (shadcn primitives — button, calendar, dialog, dropdown-menu, input, popov
 ### JobDialog architecture
 
 src/components/JobDialog/
-index.tsx (the orchestrator; switches between create / view / edit modes)
-index.test.tsx
-components/
-HistoryDateEditor/{index.tsx, index.test.tsx} (nested sub-component for editing a single stage's date — desktop uses Popover + react-day-picker Calendar, mobile uses a visually hidden `<input type="date">` with `showPicker()` triggered on click; accepts a `children` prop so consumers can supply their own click target)
+index.tsx (orchestrator; switches between create / view / edit modes; owns useForm + schema and delegates rendering to the panel/form siblings)
+index.test.tsx (integration tests through the orchestrator)
+helpers.ts (pure logic: constants, Zod schema, FormValues / Mode / ViewState / JobDialogInitialView types, defaultsFromJob, fitTone, SIGNAL_DOT_CLASS)
+useJobDialogState.ts (render-phase state machine: tracks open/mode transitions, resets the form to the job's defaults on open and on mode change, resets the active view tab on reopen)
+ViewToggle.tsx (generic segmented control with tooltip-disabled-tab support)
+ViewCard.tsx (label + content wrapper used by both view-mode panels)
+MyFitPanel.tsx (My fit tab — Fit/Opportunity/Environment metrics, AI verdict, environment signals, skills breakdown; private MetricCard/SkillSection/SkillBar/SignalBullets)
+JobDetailsPanel.tsx (Job tab — description, skills, contract, salary, benefits, URL, notes, AI verdict; private SkillPills/EmptyValue)
+JobForm.tsx (create/edit form — two-column field grid + footer with cancel/save; receives the orchestrator's react-hook-form outputs as props)
 
 View mode renders three sibling tabs via a 3-state ViewToggle: **Job** (default — description, skills, contract, salary, benefits, URL, notes, AI verdict), **My fit** (Fit/Opportunity/Environment MetricCards, AI verdict, environment signals, skills breakdown via SkillSection — disabled with a Tooltip when no `jobMatch` is provided), **Pipeline** (renders `<PipelineEditor>` with the job's `pipeline`, `currentStageId`, and `jobCreatedAt`; always editable inline). Create and edit modes show only the Job form — there is no toggle in either. Jobs always start in Applied with an empty pipeline; stages are added later from the Pipeline tab in view mode (typically reached by dragging the card from Applied to Interviewing, which opens the dialog at `initialView: "pipeline"`).
 
