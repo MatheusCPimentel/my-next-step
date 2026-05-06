@@ -424,9 +424,16 @@ export function LevelUp() {
           <SectionLabel>{t("toReview")}</SectionLabel>
           <div className="flex items-center gap-1">
             <Button variant="ghost" size="sm" onClick={handleToggleEditMode}>
-              {isEditMode
-                ? t("editCategories.exit")
-                : t("editCategories.enter")}
+              <span className="md:hidden">
+                {isEditMode
+                  ? t("editCategories.exitShort")
+                  : t("editCategories.enterShort")}
+              </span>
+              <span className="hidden md:inline">
+                {isEditMode
+                  ? t("editCategories.exit")
+                  : t("editCategories.enter")}
+              </span>
             </Button>
             <Button
               variant="ghost"
@@ -434,7 +441,10 @@ export function LevelUp() {
               onClick={() => setAddingCategory(true)}
             >
               <Plus size={14} />
-              {t("addCategory.button")}
+              <span className="md:hidden">{t("addCategory.buttonShort")}</span>
+              <span className="hidden md:inline">
+                {t("addCategory.button")}
+              </span>
             </Button>
           </div>
         </div>
