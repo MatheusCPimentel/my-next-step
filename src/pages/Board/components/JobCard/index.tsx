@@ -207,25 +207,27 @@ function JobCardComponent({ job, dragging, onClick }: JobCardProps) {
                 </time>
               </>
             ) : (
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <span
-                    tabIndex={0}
-                    aria-label={t("jobCard.lastActivityTooltip")}
-                    className="inline-flex items-center gap-1"
-                  >
-                    <Calendar size={12} className="text-muted" />
-                    <time dateTime={displayed} className="text-[10px] text-muted">
-                      {format(new Date(displayed), "MMM d", {
-                        locale: getDateLocale(),
-                      })}
-                    </time>
-                  </span>
-                </TooltipTrigger>
-                <TooltipContent>
-                  {t("jobCard.lastActivityTooltip")}
-                </TooltipContent>
-              </Tooltip>
+              <>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span
+                      tabIndex={0}
+                      aria-label={t("jobCard.lastActivityTooltip")}
+                      className="inline-flex"
+                    >
+                      <Calendar size={12} className="text-muted" />
+                    </span>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    {t("jobCard.lastActivityTooltip")}
+                  </TooltipContent>
+                </Tooltip>
+                <time dateTime={displayed} className="text-[10px] text-muted">
+                  {format(new Date(displayed), "MMM d", {
+                    locale: getDateLocale(),
+                  })}
+                </time>
+              </>
             )}
           </div>
         )}
