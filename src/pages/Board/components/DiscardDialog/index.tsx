@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, ChevronDown, ChevronUp, Plus, Trash2 } from "lucide-react";
+import { ChevronDown, ChevronUp, Plus, Trash2 } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   Dialog,
@@ -31,6 +31,7 @@ import {
   type Step,
 } from "./helpers";
 import { PromptStep } from "./PromptStep";
+import { StageStep } from "./StageStep";
 
 export type { DiscardOutcome, InterviewQuestion } from "./helpers";
 
@@ -205,74 +206,17 @@ export function DiscardDialog({
                 onMarkAsRejected={handlePromptMarkAsRejected}
               />
             ) : step === "stage" ? (
-              <div className="flex flex-col gap-2 mt-2">
-                {pipelineStages.length === 0 ? (
-                  <>
-                    <p className="text-xs text-muted">
-                      {t("board:discardDialog.noStages")}
-                    </p>
-                    <div className="border-t border-border pt-4 flex justify-end gap-2 mt-2">
-                      <Button variant="ghost" onClick={() => setStep("prompt")}>
-                        {t("board:discardDialog.back")}
-                      </Button>
-                      <Button
-                        onClick={() => {
-                          setStageId(null);
-                          setStep("debrief");
-                        }}
-                      >
-                        {t("board:discardDialog.noStagesContinue")}
-                      </Button>
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <div className="flex flex-col gap-2 mt-3">
-                      {pipelineStages.map((stage) => {
-                        const isSelected = stage.id === stageId;
-                        return (
-                          <button
-                            key={stage.id}
-                            type="button"
-                            onClick={() => setStageId(stage.id)}
-                            className={`flex items-center gap-3 rounded-md border px-3.5 py-3 text-left transition-colors cursor-pointer ${
-                              isSelected
-                                ? "border-purple/50"
-                                : "border-border hover:border-border-hover"
-                            }`}
-                          >
-                            {isSelected ? (
-                              <span className="w-4 h-4 rounded-full bg-purple flex items-center justify-center shrink-0">
-                                <Check size={10} className="text-primary" />
-                              </span>
-                            ) : (
-                              <span className="w-4 h-4 rounded-full border-[1.5px] border-muted shrink-0" />
-                            )}
-                            <span
-                              className={`text-sm ${
-                                isSelected ? "text-primary" : "text-muted"
-                              }`}
-                            >
-                              {stage.name}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                    <div className="border-t border-border pt-4 flex justify-end gap-2 mt-2">
-                      <Button variant="ghost" onClick={() => setStep("prompt")}>
-                        {t("board:discardDialog.back")}
-                      </Button>
-                      <Button
-                        onClick={() => setStep("debrief")}
-                        disabled={!stageId}
-                      >
-                        {t("board:discardDialog.stageContinue")}
-                      </Button>
-                    </div>
-                  </>
-                )}
-              </div>
+              <StageStep
+                pipelineStages={pipelineStages}
+                stageId={stageId}
+                onStageIdChange={setStageId}
+                onBack={() => setStep("prompt")}
+                onContinue={() => setStep("debrief")}
+                onContinueWithoutStage={() => {
+                  setStageId(null);
+                  setStep("debrief");
+                }}
+              />
             ) : (
               <div className="flex flex-col gap-3 mt-3">
                 <div
