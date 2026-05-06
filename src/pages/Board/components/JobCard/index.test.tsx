@@ -234,7 +234,7 @@ describe("JobCard", () => {
       ).not.toBeInTheDocument();
     });
 
-    it("does not show the ghosting alert when status is 'offer'", () => {
+    it("shows the ghosting alert when status is 'offer' and last passed stage is stale", () => {
       const thirtyDaysAgo = new Date(
         Date.now() - 30 * 86_400_000,
       ).toISOString();
@@ -246,6 +246,27 @@ describe("JobCard", () => {
           pipeline: [
             { id: "s1", name: "Recruiter", completedAt: thirtyDaysAgo },
           ],
+          currentStageId: null,
+        }),
+      );
+
+      expect(screen.getByLabelText(/hasn't moved/i)).toBeInTheDocument();
+    });
+
+    it("does not show the ghosting alert when status is 'offer' and last passed stage is recent", () => {
+      const twoDaysAgo = new Date(Date.now() - 2 * 86_400_000).toISOString();
+      const thirtyDaysAgo = new Date(
+        Date.now() - 30 * 86_400_000,
+      ).toISOString();
+      renderCard(
+        makeJob({
+          status: "offer",
+          createdAt: thirtyDaysAgo,
+          updatedAt: twoDaysAgo,
+          pipeline: [
+            { id: "s1", name: "Recruiter", completedAt: twoDaysAgo },
+          ],
+          currentStageId: null,
         }),
       );
 

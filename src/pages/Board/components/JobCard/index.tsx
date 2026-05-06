@@ -4,6 +4,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { format } from "date-fns";
 import { TriangleAlert } from "lucide-react";
 import type { Job, PipelineStage } from "@/pages/Board/types";
+import { computeLastActivityDate } from "@/pages/Board/components/JobCard/lastActivityDate";
 import { fitScoreClasses } from "@/lib/fitScore";
 import { getDateLocale } from "@/lib/dateLocale";
 import { useT } from "@/i18n/hooks";
@@ -120,13 +121,11 @@ function JobCardComponent({ job, dragging, onClick }: JobCardProps) {
       : max;
   }, null);
   const displayed = latestCompletedAt ?? job.updatedAt ?? job.createdAt;
-  const ghostingRef = latestCompletedAt ?? job.createdAt;
+  const ghostingRef = computeLastActivityDate(job);
   const fit =
     typeof job.fitScore === "number" ? fitScoreClasses(job.fitScore) : null;
   const isGhosting =
     !dragging &&
-    job.status !== "offer" &&
-    ghostingRef != null &&
     (now - new Date(ghostingRef).getTime()) / 86_400_000 >=
       GHOSTING_THRESHOLD_DAYS;
 
