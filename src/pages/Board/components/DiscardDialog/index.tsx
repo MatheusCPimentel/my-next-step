@@ -30,32 +30,16 @@ import { QA_MAX_LENGTH } from "@/lib/utils";
 import { INITIAL_CATEGORIES } from "@/pages/LevelUp/mockData";
 import { COLOR_DOT } from "@/pages/LevelUp/components/_shared/colorMap";
 import type { Job } from "@/pages/Board/types";
+import {
+  MAX_QUESTIONS,
+  NO_CATEGORY,
+  initialStageId,
+  type DiscardOutcome,
+  type InterviewQuestion,
+  type Step,
+} from "./helpers";
 
-const NO_CATEGORY = "__none__";
-const MAX_QUESTIONS = 10;
-
-export type InterviewQuestion = {
-  question: string;
-  answer: string;
-  categoryId?: string;
-};
-
-export type DiscardOutcome =
-  | { kind: "removed" }
-  | {
-      kind: "rejected";
-      stageId: string | null;
-      sentToLevelUp: boolean;
-      questions: {
-        categoryId: string | null;
-        stageId: string | null;
-        stageName: string | null;
-        question: string;
-        answer: string;
-      }[];
-    };
-
-type Step = "prompt" | "stage" | "debrief";
+export type { DiscardOutcome, InterviewQuestion } from "./helpers";
 
 interface DiscardDialogProps {
   open: boolean;
@@ -63,11 +47,6 @@ interface DiscardDialogProps {
   job: Job | null;
   onConfirm: (outcome: DiscardOutcome) => void;
 }
-
-const initialStageId = (job: Job | null): string | null => {
-  if (!job || job.status === "applied") return null;
-  return job.currentStageId ?? null;
-};
 
 export function DiscardDialog({
   open,
