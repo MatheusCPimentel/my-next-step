@@ -1,7 +1,6 @@
 import { useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
 import { ChevronDown, ExternalLink, MoreVertical, X } from "lucide-react";
 import {
   Dialog,
@@ -36,10 +35,20 @@ import type {
   Job,
   JobMatch,
   Signal,
-  SignalType,
   Skill,
   SkillBreakdown,
 } from "@/pages/Board/types";
+import {
+  BENEFITS_MAX,
+  DESCRIPTION_MAX,
+  NOTES_MAX,
+  SIGNAL_DOT_CLASS,
+  SKILL_PREVIEW_LIMIT,
+  defaultsFromJob,
+  fitTone,
+  makeJobSchema,
+  type FormValues,
+} from "./helpers";
 
 type Mode = "create" | "view" | "edit";
 
@@ -57,101 +66,6 @@ interface JobDialogProps {
   onJobUpdate?: (job: Job) => void;
   initialView?: ViewState;
 }
-
-const skillSchema = z.object({
-  name: z.string(),
-  variant: z.enum(["neutral", "success", "warning", "danger"]),
-});
-
-const pipelineStageSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  completedAt: z.string().optional(),
-});
-
-type Translate = ReturnType<typeof useT>["t"];
-
-const DESCRIPTION_MAX = 8000;
-const NOTES_MAX = 2000;
-const BENEFITS_MAX = 1000;
-
-function makeJobSchema(t: Translate) {
-  return z.object({
-    company: z.string().min(1, t("jobDialog.errors.companyRequired")),
-    title: z.string().min(1, t("jobDialog.errors.titleRequired")),
-    description: z
-      .string()
-      .min(1, t("jobDialog.errors.descriptionRequired"))
-      .max(
-        DESCRIPTION_MAX,
-        t("jobDialog.errors.descriptionMax", { max: DESCRIPTION_MAX }),
-      ),
-    requiredSkills: z
-      .array(skillSchema)
-      .min(1, t("jobDialog.errors.requiredSkillsMin")),
-    niceToHaveSkills: z.array(skillSchema),
-    matchVerdict: z.string().optional(),
-    contractType: z.string().optional(),
-    salary: z.string().optional(),
-    benefits: z
-      .string()
-      .max(
-        BENEFITS_MAX,
-        t("jobDialog.errors.benefitsMax", { max: BENEFITS_MAX }),
-      )
-      .optional(),
-    jobUrl: z.string().optional(),
-    notes: z
-      .string()
-      .max(NOTES_MAX, t("jobDialog.errors.notesMax", { max: NOTES_MAX }))
-      .optional(),
-    pipeline: z.array(pipelineStageSchema),
-    currentStageId: z.string().nullable(),
-  });
-}
-
-type FormValues = z.infer<ReturnType<typeof makeJobSchema>>;
-
-function toNeutralSkills(skills: Skill[] | undefined): Skill[] {
-  return (skills ?? []).map((s) => ({ ...s, variant: "neutral" }));
-}
-
-function defaultsFromJob(job?: Job): FormValues {
-  return {
-    company: job?.company ?? "",
-    title: job?.title ?? "",
-    description: job?.description ?? "",
-    requiredSkills: toNeutralSkills(job?.requiredSkills),
-    niceToHaveSkills: toNeutralSkills(job?.niceToHaveSkills),
-    matchVerdict: job?.matchVerdict ?? "",
-    contractType: job?.contractType ?? "",
-    salary: job?.salary ?? "",
-    benefits: job?.benefits ?? "",
-    jobUrl: job?.jobUrl ?? "",
-    notes: job?.notes ?? "",
-    pipeline: job?.pipeline ?? [],
-    currentStageId: job?.currentStageId ?? null,
-  };
-}
-
-function fitTone(score: number): {
-  text: string;
-  bar: string;
-} {
-  if (score >= 70) {
-    return { text: "text-teal", bar: "bg-teal" };
-  }
-  if (score >= 40) {
-    return { text: "text-amber", bar: "bg-amber" };
-  }
-  return { text: "text-coral", bar: "bg-coral" };
-}
-
-const SIGNAL_DOT_CLASS: Record<SignalType, string> = {
-  positive: "bg-teal",
-  warning: "bg-amber",
-  negative: "bg-coral",
-};
 
 function ViewCard({
   label,
@@ -220,8 +134,6 @@ function SkillBar({ skill }: { skill: SkillBreakdown }) {
     </div>
   );
 }
-
-const SKILL_PREVIEW_LIMIT = 5;
 
 function SkillSection({
   label,
