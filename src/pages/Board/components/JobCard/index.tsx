@@ -126,6 +126,7 @@ function JobCardComponent({ job, dragging, onClick }: JobCardProps) {
     typeof job.fitScore === "number" ? fitScoreClasses(job.fitScore) : null;
   const isGhosting =
     !dragging &&
+    job.status !== "offer" &&
     (now - new Date(ghostingRef).getTime()) / 86_400_000 >=
       GHOSTING_THRESHOLD_DAYS;
 
