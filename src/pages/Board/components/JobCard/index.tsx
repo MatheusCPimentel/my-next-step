@@ -2,8 +2,9 @@ import { memo, useState } from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { format } from "date-fns";
-import { TriangleAlert } from "lucide-react";
+import { Calendar, TriangleAlert } from "lucide-react";
 import type { Job, PipelineStage } from "@/pages/Board/types";
+import { computeLastActivityDate } from "@/pages/Board/components/JobCard/lastActivityDate";
 import { fitScoreClasses } from "@/lib/fitScore";
 import { getDateLocale } from "@/lib/dateLocale";
 import { useT } from "@/i18n/hooks";
@@ -112,21 +113,13 @@ function JobCardComponent({ job, dragging, onClick }: JobCardProps) {
     );
   }
 
-  const latestCompletedAt = job.pipeline.reduce<string | null>((max, stage) => {
-    if (!stage.completedAt) return max;
-    if (!max) return stage.completedAt;
-    return new Date(stage.completedAt).getTime() > new Date(max).getTime()
-      ? stage.completedAt
-      : max;
-  }, null);
-  const displayed = latestCompletedAt ?? job.updatedAt ?? job.createdAt;
-  const ghostingRef = latestCompletedAt ?? job.createdAt;
+  const displayed = job.createdAt;
+  const ghostingRef = computeLastActivityDate(job);
   const fit =
     typeof job.fitScore === "number" ? fitScoreClasses(job.fitScore) : null;
   const isGhosting =
     !dragging &&
     job.status !== "offer" &&
-    ghostingRef != null &&
     (now - new Date(ghostingRef).getTime()) / 86_400_000 >=
       GHOSTING_THRESHOLD_DAYS;
 
@@ -183,26 +176,52 @@ function JobCardComponent({ job, dragging, onClick }: JobCardProps) {
         )}
         {displayed && (
           <div className="absolute bottom-2 right-3 flex items-center gap-1">
-            {isGhosting && (
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <span
-                    tabIndex={0}
-                    aria-label={t("jobCard.ghostingTooltip")}
-                    className="inline-flex"
-                  >
-                    <TriangleAlert
-                      size={12}
-                      className="text-amber/60 cursor-default"
-                    />
-                  </span>
-                </TooltipTrigger>
-                <TooltipContent>{t("jobCard.ghostingTooltip")}</TooltipContent>
-              </Tooltip>
+            {isGhosting ? (
+              <>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span
+                      tabIndex={0}
+                      aria-label={t("jobCard.ghostingTooltip")}
+                      className="inline-flex"
+                    >
+                      <TriangleAlert
+                        size={12}
+                        className="text-amber/60 cursor-default"
+                      />
+                    </span>
+                  </TooltipTrigger>
+                  <TooltipContent>{t("jobCard.ghostingTooltip")}</TooltipContent>
+                </Tooltip>
+                <time dateTime={displayed} className="text-[10px] text-muted">
+                  {format(new Date(displayed), "MMM d", {
+                    locale: getDateLocale(),
+                  })}
+                </time>
+              </>
+            ) : (
+              <>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span
+                      tabIndex={0}
+                      aria-label={t("jobCard.addedDateTooltip")}
+                      className="inline-flex"
+                    >
+                      <Calendar size={12} className="text-muted" />
+                    </span>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    {t("jobCard.addedDateTooltip")}
+                  </TooltipContent>
+                </Tooltip>
+                <time dateTime={displayed} className="text-[10px] text-muted">
+                  {format(new Date(displayed), "MMM d", {
+                    locale: getDateLocale(),
+                  })}
+                </time>
+              </>
             )}
-            <time dateTime={displayed} className="text-[10px] text-muted">
-              {format(new Date(displayed), "MMM d", { locale: getDateLocale() })}
-            </time>
           </div>
         )}
       </div>
