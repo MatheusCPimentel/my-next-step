@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { GripVertical, Plus, Send, TriangleAlert } from "lucide-react";
+import { Plus, Send, TriangleAlert } from "lucide-react";
 import {
   DndContext,
   PointerSensor,
@@ -12,10 +12,8 @@ import {
 import {
   SortableContext,
   arrayMove,
-  useSortable,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
 import { SectionLabel } from "@/components/SectionLabel";
 import { Button } from "@/components/ui/button";
 import { AlertModal } from "@/components/AlertModal";
@@ -33,77 +31,7 @@ import {
 import { StatCard } from "@/pages/LevelUp/components/StatCard";
 import { CategoryCard } from "@/pages/LevelUp/components/CategoryCard";
 import { ColorPicker } from "@/pages/LevelUp/components/ColorPicker";
-
-interface SortableCategoryCardProps {
-  category: WeakPointCategory;
-  weakPoints: WeakPoint[];
-  expanded: boolean;
-  onToggle: (id: string) => void;
-  editingId: string | null;
-  pendingDeletionId: string | null;
-  onToggleMastered: (id: string) => void;
-  onStartEdit: (id: string) => void;
-  onCancelEdit: () => void;
-  onSaveEdit: (id: string, question: string, answer: string) => void;
-  onRemove: (id: string) => void;
-  onRenameCategory: (id: string, name: string) => void;
-  onChangeCategoryColor: (
-    id: string,
-    color: WeakPointCategory["color"],
-  ) => void;
-  onDeleteCategory: (category: WeakPointCategory) => void;
-  dragHandleAriaLabel: string;
-  isAddingQuestion: boolean;
-  onStartAddQuestion: (categoryId: string) => void;
-  onCancelAddQuestion: () => void;
-  onSaveNewQuestion: (
-    categoryId: string,
-    question: string,
-    answer: string,
-  ) => void;
-}
-
-function SortableCategoryCard({
-  category,
-  dragHandleAriaLabel,
-  ...rest
-}: SortableCategoryCardProps) {
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({ id: category.id });
-
-  const style = {
-    transform: CSS.Transform.toString(transform),
-    transition,
-    opacity: isDragging ? 0.4 : 1,
-  };
-
-  return (
-    <div ref={setNodeRef} style={style}>
-      <CategoryCard
-        category={category}
-        {...rest}
-        isEditMode
-        dragHandle={
-          <button
-            type="button"
-            aria-label={dragHandleAriaLabel}
-            className="text-muted hover:text-primary touch-none cursor-grab active:cursor-grabbing transition-colors"
-            {...attributes}
-            {...listeners}
-          >
-            <GripVertical size={16} />
-          </button>
-        }
-      />
-    </div>
-  );
-}
+import { SortableCategoryCard } from "@/pages/LevelUp/components/SortableCategoryCard";
 
 export function LevelUp() {
   const { t } = useT("levelUp");
