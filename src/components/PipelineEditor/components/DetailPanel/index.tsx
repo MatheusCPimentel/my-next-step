@@ -129,7 +129,7 @@ export function DetailPanel({
         />
       )}
       <NotesField
-        stageId={stage.id}
+        key={stage.id}
         initialValue={stage.notes ?? ""}
         placeholder={t("board:jobView.pipeline.addNotes")}
         notesPlaceholder={t("board:jobView.pipeline.notesPlaceholder")}
@@ -389,7 +389,6 @@ function EditableStageName({
 }
 
 function NotesField({
-  stageId,
   initialValue,
   placeholder,
   notesPlaceholder,
@@ -397,7 +396,6 @@ function NotesField({
   cancelLabel,
   onSave,
 }: {
-  stageId: string;
   initialValue: string;
   placeholder: string;
   notesPlaceholder: string;
@@ -407,15 +405,6 @@ function NotesField({
 }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(initialValue);
-  const lastStageIdRef = useRef(stageId);
-
-  useEffect(() => {
-    if (lastStageIdRef.current !== stageId) {
-      lastStageIdRef.current = stageId;
-      setEditing(false);
-      setDraft(initialValue);
-    }
-  }, [stageId, initialValue]);
 
   const overLimit = draft.length > NOTES_MAX;
 
