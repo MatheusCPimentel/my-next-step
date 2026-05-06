@@ -127,7 +127,7 @@ ConfirmationModal/{index.tsx, index.test.tsx}
 ExpandableValue/index.tsx
 FeatureSteps/{index.tsx, index.test.tsx}
 JobDialog/ (see "JobDialog architecture" below)
-PipelineEditor/{index.tsx, index.test.tsx} (job-level interview pipeline editor; consumed by JobDialog's Pipeline tab — see "PipelineEditor architecture" below)
+PipelineEditor/ (orchestrator at index.tsx; sub-components under components/{Stepper,DetailPanel,ProcessInsights,EmptyState}/index.tsx; pure helpers/types/constants in helpers.ts; integration tests in index.test.tsx — consumed by JobDialog's Pipeline tab — see "PipelineEditor architecture" below)
 ScoreRing/index.tsx (radial-progress ring; consumed by JobMatch ScoreCard and other score visuals — accepts `score`, `colorClass`, optional `subLabel`)
 SectionLabel/index.tsx (polymorphic `as`; tone="secondary" | "muted"; standardizes the `text-xs uppercase tracking-widest` label pattern)
 TagInput/{index.tsx, index.test.tsx}
