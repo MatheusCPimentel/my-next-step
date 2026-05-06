@@ -11,38 +11,27 @@ import { MOCK_RESULT, PITCH_TEXT } from "@/pages/JobMatch/mockData";
 import { makeJobMatchSchema, type FormValues } from "@/pages/JobMatch/types";
 import { JobMatchForm } from "@/pages/JobMatch/components/JobMatchForm";
 import { JobMatchResult } from "@/pages/JobMatch/components/JobMatchResult";
-
-type Status = "idle" | "loading" | "done";
+import { useJobMatchAnalysis } from "@/pages/JobMatch/useJobMatchAnalysis";
 
 export function JobMatch() {
   const navigate = useNavigate();
   const { t } = useT(["jobMatch", "common"]);
   const [hasCompletedResumeAnalyzer, setHasCompletedResumeAnalyzer] =
     useState(false);
-  const [status, setStatus] = useState<Status>("idle");
   const [showPitch, setShowPitch] = useState(false);
   const [pitchLoading, setPitchLoading] = useState(false);
   const [pitchCopied, setPitchCopied] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [addedToBoardOpen, setAddedToBoardOpen] = useState(false);
-  const [loadingMessageIndex, setLoadingMessageIndex] = useState(0);
-  const [submittedInput, setSubmittedInput] = useState<{
-    title: string;
-    description: string;
-    additionalContext: string;
-  } | null>(null);
   const pitchRef = useRef<HTMLDivElement | null>(null);
 
-  const loadingMessages = useMemo(
-    () => [
-      t("jobMatch:loading.readingJob"),
-      t("jobMatch:loading.identifyingSkills"),
-      t("jobMatch:loading.calculatingFit"),
-      t("jobMatch:loading.assessingEnvironment"),
-      t("jobMatch:loading.preparingResults"),
-    ],
-    [t],
-  );
+  const {
+    status,
+    loadingMessage,
+    submittedInput,
+    start,
+    reset: resetAnalysis,
+  } = useJobMatchAnalysis();
 
   const schema = useMemo(() => makeJobMatchSchema(t), [t]);
 
@@ -65,14 +54,13 @@ export function JobMatch() {
     isDescriptionOverLimit || isAdditionalContextOverLimit;
 
   const onValid = (values: FormValues) => {
-    setSubmittedInput({
+    setShowPitch(false);
+    setPitchLoading(false);
+    start({
       title: values.title,
       description: values.description,
       additionalContext: values.additionalContext ?? "",
     });
-    setShowPitch(false);
-    setPitchLoading(false);
-    setStatus("loading");
     // TODO(backend): wrap analyze in try/catch; on failure call toast.error(t("jobMatch:toasts.couldNotAnalyze"))
   };
 
@@ -97,10 +85,9 @@ export function JobMatch() {
   }, [pitchCopied]);
 
   const handleReset = () => {
-    setStatus("idle");
     setShowPitch(false);
     setPitchLoading(false);
-    setSubmittedInput(null);
+    resetAnalysis();
     reset({ title: "", description: "", additionalContext: "" });
   };
 
@@ -120,23 +107,6 @@ export function JobMatch() {
     setAddedToBoardOpen(false);
     navigate("/board");
   };
-
-  useEffect(() => {
-    if (status !== "loading") return;
-    const id = setTimeout(() => setStatus("done"), 1500);
-    return () => clearTimeout(id);
-  }, [status]);
-
-  useEffect(() => {
-    if (status !== "loading") {
-      setLoadingMessageIndex(0);
-      return;
-    }
-    const id = setInterval(() => {
-      setLoadingMessageIndex((i) => (i + 1) % loadingMessages.length);
-    }, 600);
-    return () => clearInterval(id);
-  }, [status, loadingMessages.length]);
 
   useEffect(() => {
     if (!pitchLoading) return;
@@ -180,9 +150,7 @@ export function JobMatch() {
             {titleBlock}
             <div className="flex flex-col items-center justify-center min-h-[400px] gap-6">
               <Loader2 size={32} className="animate-spin text-purple" />
-              <span className="text-secondary text-sm">
-                {loadingMessages[loadingMessageIndex]}
-              </span>
+              <span className="text-secondary text-sm">{loadingMessage}</span>
             </div>
           </>
         )}
