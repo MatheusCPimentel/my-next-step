@@ -2,6 +2,7 @@ import { describe, expect, it, vi, beforeAll, beforeEach, afterEach } from "vite
 import { useState, type ReactElement } from "react";
 import {
   act,
+  fireEvent,
   render as rtlRender,
   screen,
   type RenderResult,
@@ -873,6 +874,135 @@ describe("JobDialog", () => {
       const submitted = onSubmit.mock.calls[0][0] as Job;
       expect(submitted.title).toBe("Updated Title");
       expect(submitted.matchVerdict).toBe("Strong match");
+    });
+  });
+
+  describe("textarea character limits", () => {
+    it("renders a counter for each of the three limited textareas in create mode", () => {
+      render(<Harness mode="create" columnId="applied" />);
+
+      expect(screen.getByText("0 / 8000")).toBeInTheDocument();
+      expect(screen.getByText("0 / 2000")).toBeInTheDocument();
+      expect(screen.getByText("0 / 1000")).toBeInTheDocument();
+    });
+
+    it("blocks submit and shows the description-max error when description exceeds 8000 characters", async () => {
+      const user = userEvent.setup();
+      const onSubmit = vi.fn();
+      render(<Harness mode="create" columnId="applied" onSubmit={onSubmit} />);
+
+      await user.type(screen.getByPlaceholderText("Company name"), "Acme");
+      await user.type(
+        screen.getByPlaceholderText("Job title"),
+        "Senior Engineer",
+      );
+      const skillInputs = screen.getAllByPlaceholderText("Add a skill");
+      await user.type(skillInputs[0], "React{Enter}");
+
+      const descriptionTextarea = screen.getByPlaceholderText(
+        "What is the role about?",
+      );
+      fireEvent.change(descriptionTextarea, {
+        target: { value: "x".repeat(8001) },
+      });
+
+      await user.click(screen.getByRole("button", { name: /^save$/i }));
+
+      expect(
+        await screen.findByText(/at most 8000 characters/i),
+      ).toBeInTheDocument();
+      expect(onSubmit).not.toHaveBeenCalled();
+    });
+
+    it("blocks submit and shows the notes-max error when notes exceeds 2000 characters", async () => {
+      const user = userEvent.setup();
+      const onSubmit = vi.fn();
+      render(<Harness mode="create" columnId="applied" onSubmit={onSubmit} />);
+
+      await user.type(screen.getByPlaceholderText("Company name"), "Acme");
+      await user.type(
+        screen.getByPlaceholderText("Job title"),
+        "Senior Engineer",
+      );
+      await user.type(
+        screen.getByPlaceholderText("What is the role about?"),
+        "A description",
+      );
+      const skillInputs = screen.getAllByPlaceholderText("Add a skill");
+      await user.type(skillInputs[0], "React{Enter}");
+
+      const notesTextarea = screen.getByPlaceholderText(
+        "Anything to remember",
+      );
+      fireEvent.change(notesTextarea, {
+        target: { value: "x".repeat(2001) },
+      });
+
+      await user.click(screen.getByRole("button", { name: /^save$/i }));
+
+      expect(
+        await screen.findByText(/at most 2000 characters/i),
+      ).toBeInTheDocument();
+      expect(onSubmit).not.toHaveBeenCalled();
+    });
+
+    it("blocks submit and shows the benefits-max error when benefits exceeds 1000 characters", async () => {
+      const user = userEvent.setup();
+      const onSubmit = vi.fn();
+      render(<Harness mode="create" columnId="applied" onSubmit={onSubmit} />);
+
+      await user.type(screen.getByPlaceholderText("Company name"), "Acme");
+      await user.type(
+        screen.getByPlaceholderText("Job title"),
+        "Senior Engineer",
+      );
+      await user.type(
+        screen.getByPlaceholderText("What is the role about?"),
+        "A description",
+      );
+      const skillInputs = screen.getAllByPlaceholderText("Add a skill");
+      await user.type(skillInputs[0], "React{Enter}");
+
+      const benefitsTextarea = screen.getByPlaceholderText(
+        "Health, equity, PTO...",
+      );
+      fireEvent.change(benefitsTextarea, {
+        target: { value: "x".repeat(1001) },
+      });
+
+      await user.click(screen.getByRole("button", { name: /^save$/i }));
+
+      expect(
+        await screen.findByText(/at most 1000 characters/i),
+      ).toBeInTheDocument();
+      expect(onSubmit).not.toHaveBeenCalled();
+    });
+
+    it("submits successfully when description is exactly at the 8000-character limit", async () => {
+      const user = userEvent.setup();
+      const onSubmit = vi.fn();
+      render(<Harness mode="create" columnId="applied" onSubmit={onSubmit} />);
+
+      await user.type(screen.getByPlaceholderText("Company name"), "Acme");
+      await user.type(
+        screen.getByPlaceholderText("Job title"),
+        "Senior Engineer",
+      );
+      const skillInputs = screen.getAllByPlaceholderText("Add a skill");
+      await user.type(skillInputs[0], "React{Enter}");
+
+      const descriptionTextarea = screen.getByPlaceholderText(
+        "What is the role about?",
+      );
+      fireEvent.change(descriptionTextarea, {
+        target: { value: "x".repeat(8000) },
+      });
+
+      await user.click(screen.getByRole("button", { name: /^save$/i }));
+
+      expect(onSubmit).toHaveBeenCalledTimes(1);
+      const submitted = onSubmit.mock.calls[0][0] as Job;
+      expect(submitted.description.length).toBe(8000);
     });
   });
 });

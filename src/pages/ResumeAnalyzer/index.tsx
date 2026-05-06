@@ -29,6 +29,8 @@ import {
 } from "@/pages/ResumeAnalyzer/mockData";
 import { useT } from "@/i18n/hooks";
 
+const ADJUST_MAX = 500;
+
 type Phase = "upload" | "analysis";
 
 export function ResumeAnalyzer() {
@@ -295,7 +297,7 @@ export function ResumeAnalyzer() {
                 onChange={(e) => setAdjustText(e.target.value)}
                 placeholder={t("profileModal.adjustPlaceholder")}
                 rows={4}
-                maxLength={500}
+                maxLength={ADJUST_MAX}
                 className="border border-border rounded-lg"
               />
               <div className="flex flex-wrap gap-3">
@@ -311,7 +313,7 @@ export function ResumeAnalyzer() {
                 </Button>
                 <Button
                   variant="default"
-                  disabled={reEvaluating}
+                  disabled={reEvaluating || adjustText.length > ADJUST_MAX}
                   onClick={() => setReEvaluating(true)}
                 >
                   {reEvaluating && (
