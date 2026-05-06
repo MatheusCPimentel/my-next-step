@@ -11,7 +11,6 @@ import { MANUAL_SOURCE, type WeakPoint } from "@/pages/LevelUp/types";
 interface WeakPointItemProps {
   weakPoint: WeakPoint;
   isEditing: boolean;
-  isRemoving: boolean;
   onToggleMastered: (id: string) => void;
   onStartEdit: (id: string) => void;
   onCancelEdit: () => void;
@@ -22,7 +21,6 @@ interface WeakPointItemProps {
 export function WeakPointItem({
   weakPoint,
   isEditing,
-  isRemoving,
   onToggleMastered,
   onStartEdit,
   onCancelEdit,
@@ -44,11 +42,7 @@ export function WeakPointItem({
   };
 
   return (
-    <div
-      className={`flex items-start gap-3 p-4 transition-opacity duration-200 ${
-        isRemoving ? "opacity-0" : "opacity-100"
-      }`}
-    >
+    <div className="flex items-start gap-3 p-4">
       <button
         type="button"
         role="checkbox"
