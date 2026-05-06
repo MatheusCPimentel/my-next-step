@@ -72,11 +72,21 @@ const pipelineStageSchema = z.object({
 
 type Translate = ReturnType<typeof useT>["t"];
 
+const DESCRIPTION_MAX = 8000;
+const NOTES_MAX = 2000;
+const BENEFITS_MAX = 1000;
+
 function makeJobSchema(t: Translate) {
   return z.object({
     company: z.string().min(1, t("jobDialog.errors.companyRequired")),
     title: z.string().min(1, t("jobDialog.errors.titleRequired")),
-    description: z.string().min(1, t("jobDialog.errors.descriptionRequired")),
+    description: z
+      .string()
+      .min(1, t("jobDialog.errors.descriptionRequired"))
+      .max(
+        DESCRIPTION_MAX,
+        t("jobDialog.errors.descriptionMax", { max: DESCRIPTION_MAX }),
+      ),
     requiredSkills: z
       .array(skillSchema)
       .min(1, t("jobDialog.errors.requiredSkillsMin")),
@@ -84,9 +94,18 @@ function makeJobSchema(t: Translate) {
     matchVerdict: z.string().optional(),
     contractType: z.string().optional(),
     salary: z.string().optional(),
-    benefits: z.string().optional(),
+    benefits: z
+      .string()
+      .max(
+        BENEFITS_MAX,
+        t("jobDialog.errors.benefitsMax", { max: BENEFITS_MAX }),
+      )
+      .optional(),
     jobUrl: z.string().optional(),
-    notes: z.string().optional(),
+    notes: z
+      .string()
+      .max(NOTES_MAX, t("jobDialog.errors.notesMax", { max: NOTES_MAX }))
+      .optional(),
     pipeline: z.array(pipelineStageSchema),
     currentStageId: z.string().nullable(),
   });
@@ -763,12 +782,11 @@ export function JobDialog(props: JobDialogProps) {
                 </label>
                 <Textarea
                   {...register("description")}
+                  maxLength={DESCRIPTION_MAX}
+                  error={errors.description?.message}
                   placeholder={t("jobDialog.placeholders.description")}
                   className="min-h-[200px] border border-border rounded-lg"
                 />
-                {errors.description && (
-                  <p className={errorText}>{errors.description.message}</p>
-                )}
               </div>
 
               {!!job?.matchVerdict?.trim() && (
@@ -788,6 +806,8 @@ export function JobDialog(props: JobDialogProps) {
                 </label>
                 <Textarea
                   {...register("notes")}
+                  maxLength={NOTES_MAX}
+                  error={errors.notes?.message}
                   placeholder={t("jobDialog.placeholders.notes")}
                   className="min-h-[80px] border border-border rounded-lg"
                 />
@@ -871,6 +891,8 @@ export function JobDialog(props: JobDialogProps) {
                 </label>
                 <Textarea
                   {...register("benefits")}
+                  maxLength={BENEFITS_MAX}
+                  error={errors.benefits?.message}
                   placeholder={t("jobDialog.placeholders.benefits")}
                   className="min-h-[80px] border border-border rounded-lg"
                 />
