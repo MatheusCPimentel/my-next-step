@@ -59,7 +59,7 @@ Current Board layout:
 src/pages/Board/
 components/
 BoardColumn/{index.tsx, index.test.tsx}
-DiscardDialog/{index.tsx, index.test.tsx} (3-step modal: prompt → stage → debrief; emits a `DiscardOutcome` discriminated union — `removed` or `rejected` with stageId + Q&A questions sent to LevelUp)
+DiscardDialog/ (orchestrator at index.tsx; sibling sub-components {PromptStep,StageStep,DebriefStep,QuestionItem}.tsx; pure helpers/types/constants in helpers.ts; integration tests in index.test.tsx — see "DiscardDialog architecture" below)
 DiscardZone/index.tsx
 JobCard/{index.tsx, index.test.tsx}
 index.tsx
@@ -169,6 +169,21 @@ Detail panel (per state):
 Notes are click-to-edit via the bare-Textarea pattern (cursor-pointer on the placeholder/value, swap to Textarea on click, save/cancel buttons; `NOTES_MAX = 500` chars).
 
 Shared label constants: `LABEL_CLASS` for badges/headings, `STEPPER_LABEL_CLASS` (`text-[10px] md:text-[11px] uppercase ...`) for in-stepper labels (smaller on mobile).
+
+### DiscardDialog architecture
+
+src/pages/Board/components/DiscardDialog/
+index.tsx (orchestrator; owns `step` / `stageId` / `debriefVisited`; renders the active step sibling and emits the final `DiscardOutcome` to `onConfirm`)
+index.test.tsx (integration tests through the orchestrator)
+helpers.ts (pure logic: `NO_CATEGORY`, `MAX_QUESTIONS`, types `Step` / `InterviewQuestion` / `DiscardOutcome`, `initialStageId`)
+PromptStep.tsx (the two-button picker — Discard / Mark as rejected; stateless)
+StageStep.tsx (stage selector + empty-pipeline path; stateless; the parent decides the back target)
+DebriefStep.tsx (Q&A list + add button + footer; owns `questions`, `expandedIndices`, `lastCategoryId`, `showErrors`, and the scrollable list ref; validates locally and emits the rejected outcome on confirm)
+QuestionItem.tsx (single Q&A card with collapse/expand, inputs, and the category SelectTrigger via private `CategoryTriggerLabel`)
+
+Three-step wizard: **prompt** (Discard or Mark as rejected) → **stage** (which pipeline stage the user was rejected at; an empty-pipeline path lets the user "continue without stage") → **debrief** (optional Q&A pairs that get forwarded to LevelUp). On confirm the orchestrator emits a `DiscardOutcome` discriminated union — either `{ kind: "removed" }` or `{ kind: "rejected", stageId, sentToLevelUp, questions }`.
+
+Once the user enters the debrief step the orchestrator keeps `<DebriefStep />` mounted via the `hidden` HTML attribute when navigating back to the stage step, so drafted Q&A survives Back→Continue cycles. `debriefVisited` resets on `job.id` change so reopening with a different job starts fresh.
 
 ### CSS / Design tokens
 
