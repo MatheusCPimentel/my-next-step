@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Plus, Send, TriangleAlert } from "lucide-react";
+import { Plus, TriangleAlert } from "lucide-react";
 import {
   DndContext,
   PointerSensor,
@@ -30,8 +30,8 @@ import {
 } from "@/pages/LevelUp/types";
 import { StatCard } from "@/pages/LevelUp/components/StatCard";
 import { CategoryCard } from "@/pages/LevelUp/components/CategoryCard";
-import { ColorPicker } from "@/pages/LevelUp/components/ColorPicker";
 import { SortableCategoryCard } from "@/pages/LevelUp/components/SortableCategoryCard";
+import { AddCategoryRow } from "@/pages/LevelUp/components/AddCategoryRow";
 
 export function LevelUp() {
   const { t } = useT("levelUp");
@@ -379,45 +379,14 @@ export function LevelUp() {
 
         <div className="flex flex-col gap-3">
           {addingCategory && (
-            <div className="bg-surface rounded-lg p-3 md:p-4 flex items-center gap-2 md:gap-3 min-w-0">
-              <ColorPicker
-                value={newCategoryColor}
-                onChange={setNewCategoryColor}
-                ariaLabel={t("editCategory.colorAria")}
-              />
-              <input
-                autoFocus
-                value={newCategoryName}
-                onChange={(e) => setNewCategoryName(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    handleAddCategory();
-                  } else if (e.key === "Escape") {
-                    e.preventDefault();
-                    cancelAddCategory();
-                  }
-                }}
-                onBlur={() => {
-                  if (!newCategoryName.trim()) {
-                    cancelAddCategory();
-                  }
-                }}
-                placeholder={t("addCategory.placeholder")}
-                aria-label={t("editCategory.nameAria")}
-                className="flex-1 min-w-0 bg-transparent outline-none text-sm text-primary border-b border-border-hover focus:border-purple px-0 py-1 placeholder:text-muted"
-              />
-              <button
-                type="button"
-                aria-label={t("addCategory.submitAria")}
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={handleAddCategory}
-                disabled={!newCategoryName.trim()}
-                className="shrink-0 flex items-center justify-center w-8 h-8 rounded text-muted hover:text-primary hover:bg-overlay disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
-              >
-                <Send size={14} />
-              </button>
-            </div>
+            <AddCategoryRow
+              name={newCategoryName}
+              color={newCategoryColor}
+              onNameChange={setNewCategoryName}
+              onColorChange={setNewCategoryColor}
+              onSubmit={handleAddCategory}
+              onCancel={cancelAddCategory}
+            />
           )}
 
           {isEditMode ? (
