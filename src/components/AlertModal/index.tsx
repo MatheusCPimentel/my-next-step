@@ -9,7 +9,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
-interface ConfirmationModalProps {
+interface AlertModalProps {
   icon?: ReactNode;
   title: string;
   description: string;
@@ -21,7 +21,7 @@ interface ConfirmationModalProps {
   areButtonsColumn?: boolean;
 }
 
-export function ConfirmationModal({
+export function AlertModal({
   icon,
   title,
   description,
@@ -31,7 +31,7 @@ export function ConfirmationModal({
   onConfirm,
   onCancel,
   areButtonsColumn = false,
-}: ConfirmationModalProps) {
+}: AlertModalProps) {
   return (
     <Dialog open>
       <DialogContent

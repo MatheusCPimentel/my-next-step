@@ -18,7 +18,7 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import { SectionLabel } from "@/components/SectionLabel";
 import { Button } from "@/components/ui/button";
-import { ConfirmationModal } from "@/components/ConfirmationModal";
+import { AlertModal } from "@/components/AlertModal";
 import { genId } from "@/lib/utils";
 import { useT } from "@/i18n/hooks";
 import {
@@ -527,7 +527,7 @@ export function LevelUp() {
       </div>
 
       {pendingDeleteCategory && (
-        <ConfirmationModal
+        <AlertModal
           icon={<TriangleAlert size={32} className="text-amber" />}
           title={t("deleteCategory.title", {
             name: pendingDeleteCategory.name,

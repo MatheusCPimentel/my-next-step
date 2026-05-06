@@ -15,7 +15,7 @@ import {
   type DiscardOutcome,
 } from "@/pages/Board/components/DiscardDialog";
 import { JobDialog } from "@/components/JobDialog";
-import { ConfirmationModal } from "@/components/ConfirmationModal";
+import { AlertModal } from "@/components/AlertModal";
 import { INITIAL_JOBS } from "@/pages/Board/mockData";
 import { BOARD_COLUMNS, type Job, type JobStatus } from "@/pages/Board/types";
 import { useBoardDnd } from "@/pages/Board/useBoardDnd";
@@ -258,7 +258,7 @@ export function Board() {
         onConfirm={handleConfirmDiscard}
       />
       {pendingDiscardJob?.status === "applied" && (
-        <ConfirmationModal
+        <AlertModal
           title={t("board:discardApplied.title", {
             company: pendingDiscardJob.company,
           })}
