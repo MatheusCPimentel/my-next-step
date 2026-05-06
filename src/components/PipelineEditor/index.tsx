@@ -1,13 +1,12 @@
-import { useEffect, useState, type ReactNode } from "react";
-import { Plus, Workflow } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { useEffect, useState } from "react";
 import { useT } from "@/i18n/hooks";
 import { genId } from "@/lib/utils";
 import type { PipelineStage } from "@/pages/Board/types";
 import { computeInitialSelection, deriveState } from "./helpers";
-import { InlineAddInput, Stepper } from "./components/Stepper";
+import { Stepper } from "./components/Stepper";
 import { DetailPanel } from "./components/DetailPanel";
 import { ProcessInsights } from "./components/ProcessInsights";
+import { EmptyState } from "./components/EmptyState";
 
 export { isValidStageOrder } from "./helpers";
 
@@ -203,48 +202,6 @@ export function PipelineEditor({
           />
         </div>
       )}
-    </div>
-  );
-}
-
-function EmptyState({
-  title,
-  hint,
-  addLabel,
-  isAdding,
-  placeholder,
-  onStartAdd,
-  onCancelAdd,
-  onSubmitAdd,
-}: {
-  title: string;
-  hint: string;
-  addLabel: string;
-  isAdding: boolean;
-  placeholder: string;
-  onStartAdd: () => void;
-  onCancelAdd: () => void;
-  onSubmitAdd: (name: string) => void;
-}): ReactNode {
-  return (
-    <div className="flex flex-col items-center gap-3 py-10 text-center w-full h-[400px] justify-center">
-      <Workflow size={28} className="text-muted" />
-      <p className="text-sm text-primary font-medium">{title}</p>
-      <p className="text-xs text-muted max-w-xs">{hint}</p>
-      <div className="mt-2">
-        {isAdding ? (
-          <InlineAddInput
-            placeholder={placeholder}
-            onCancel={onCancelAdd}
-            onSubmit={onSubmitAdd}
-          />
-        ) : (
-          <Button type="button" onClick={onStartAdd}>
-            <Plus size={14} />
-            {addLabel}
-          </Button>
-        )}
-      </div>
     </div>
   );
 }
