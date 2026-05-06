@@ -38,6 +38,8 @@ export default {
   editCategories: {
     enter: "Editar categorias",
     exit: "Salvar e sair",
+    enterShort: "Editar",
+    exitShort: "Salvar",
   },
   editCategory: {
     nameAria: "Nome da categoria",
@@ -47,6 +49,7 @@ export default {
   },
   addCategory: {
     button: "Adicionar nova categoria",
+    buttonShort: "Adicionar categoria",
     placeholder: "Nome da nova categoria",
     submitAria: "Salvar categoria",
     created: "Categoria criada",
