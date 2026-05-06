@@ -2,7 +2,7 @@ import { memo, useState } from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { format } from "date-fns";
-import { TriangleAlert } from "lucide-react";
+import { Calendar, TriangleAlert } from "lucide-react";
 import type { Job, PipelineStage } from "@/pages/Board/types";
 import { computeLastActivityDate } from "@/pages/Board/components/JobCard/lastActivityDate";
 import { fitScoreClasses } from "@/lib/fitScore";
@@ -183,26 +183,50 @@ function JobCardComponent({ job, dragging, onClick }: JobCardProps) {
         )}
         {displayed && (
           <div className="absolute bottom-2 right-3 flex items-center gap-1">
-            {isGhosting && (
+            {isGhosting ? (
+              <>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span
+                      tabIndex={0}
+                      aria-label={t("jobCard.ghostingTooltip")}
+                      className="inline-flex"
+                    >
+                      <TriangleAlert
+                        size={12}
+                        className="text-amber/60 cursor-default"
+                      />
+                    </span>
+                  </TooltipTrigger>
+                  <TooltipContent>{t("jobCard.ghostingTooltip")}</TooltipContent>
+                </Tooltip>
+                <time dateTime={displayed} className="text-[10px] text-muted">
+                  {format(new Date(displayed), "MMM d", {
+                    locale: getDateLocale(),
+                  })}
+                </time>
+              </>
+            ) : (
               <Tooltip>
                 <TooltipTrigger asChild>
                   <span
                     tabIndex={0}
-                    aria-label={t("jobCard.ghostingTooltip")}
-                    className="inline-flex"
+                    aria-label={t("jobCard.lastActivityTooltip")}
+                    className="inline-flex items-center gap-1"
                   >
-                    <TriangleAlert
-                      size={12}
-                      className="text-amber/60 cursor-default"
-                    />
+                    <Calendar size={12} className="text-muted" />
+                    <time dateTime={displayed} className="text-[10px] text-muted">
+                      {format(new Date(displayed), "MMM d", {
+                        locale: getDateLocale(),
+                      })}
+                    </time>
                   </span>
                 </TooltipTrigger>
-                <TooltipContent>{t("jobCard.ghostingTooltip")}</TooltipContent>
+                <TooltipContent>
+                  {t("jobCard.lastActivityTooltip")}
+                </TooltipContent>
               </Tooltip>
             )}
-            <time dateTime={displayed} className="text-[10px] text-muted">
-              {format(new Date(displayed), "MMM d", { locale: getDateLocale() })}
-            </time>
           </div>
         )}
       </div>

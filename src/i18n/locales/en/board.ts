@@ -47,6 +47,7 @@ export default {
     fitSuffix: "% fit",
     notAnalyzed: "Not analyzed",
     ghostingTooltip: "Hasn't moved in 7+ days — still on your radar?",
+    lastActivityTooltip: "Last activity on this job",
     roundOfTotal_one: "Round {{n}} of {{count}}",
     roundOfTotal_other: "Round {{n}} of {{count}}",
     noPipeline: "No pipeline defined",

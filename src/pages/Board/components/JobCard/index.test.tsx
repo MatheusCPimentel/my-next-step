@@ -255,6 +255,21 @@ describe("JobCard", () => {
       ).not.toBeInTheDocument();
     });
 
+    it("shows a tooltip explaining the date when the job is not ghosting", () => {
+      const today = new Date().toISOString();
+      renderCard(
+        makeJob({
+          status: "interviewing",
+          pipeline: [],
+          createdAt: today,
+          updatedAt: today,
+        }),
+      );
+
+      expect(screen.getByLabelText(/last activity/i)).toBeInTheDocument();
+      expect(screen.queryByLabelText(/hasn't moved/i)).not.toBeInTheDocument();
+    });
+
     it("does not show the ghosting alert on the drag overlay clone", () => {
       const thirtyDaysAgo = new Date(
         Date.now() - 30 * 86_400_000,
