@@ -240,8 +240,36 @@ describe("JobDialog", () => {
     });
   });
 
-  describe("create mode pipeline", () => {
-    it("includes the typed pipeline stage and sets currentStageId to it on the submitted Job", async () => {
+  describe("create mode form", () => {
+    it("renders only the Job form with no view toggle in create mode", () => {
+      render(<Harness mode="create" columnId="applied" />);
+
+      expect(screen.getByPlaceholderText("Company name")).toBeInTheDocument();
+      expect(screen.getByPlaceholderText("Job title")).toBeInTheDocument();
+      expect(
+        screen.getByPlaceholderText("What is the role about?"),
+      ).toBeInTheDocument();
+      expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("tab", { name: /^pipeline$/i }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("tab", { name: /^job$/i }),
+      ).not.toBeInTheDocument();
+    });
+
+    it("does not render the PipelineEditor in create mode", () => {
+      render(<Harness mode="create" columnId="applied" />);
+
+      expect(
+        screen.queryByRole("button", { name: /^add stage$/i }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByPlaceholderText("New stage name"),
+      ).not.toBeInTheDocument();
+    });
+
+    it("submits a Job with an empty pipeline and null currentStageId in create mode", async () => {
       const user = userEvent.setup();
       const onSubmit = vi.fn();
       render(<Harness mode="create" columnId="applied" onSubmit={onSubmit} />);
@@ -258,66 +286,12 @@ describe("JobDialog", () => {
       const skillInputs = screen.getAllByPlaceholderText("Add a skill");
       await user.type(skillInputs[0], "React{Enter}");
 
-      await user.click(screen.getByRole("tab", { name: /^pipeline$/i }));
-
-      const addStageButtons = screen.getAllByRole("button", {
-        name: /^add stage$/i,
-      });
-      await user.click(addStageButtons[0]);
-      const stageInputs = await screen.findAllByPlaceholderText(
-        "New stage name",
-      );
-      await user.type(stageInputs[0], "Phone screen{Enter}");
-
       await user.click(screen.getByRole("button", { name: /^save$/i }));
 
       expect(onSubmit).toHaveBeenCalledTimes(1);
       const submitted = onSubmit.mock.calls[0][0] as Job;
-      expect(submitted.pipeline).toHaveLength(1);
-      expect(submitted.pipeline[0].name).toBe("Phone screen");
-      expect(submitted.currentStageId).toBe(submitted.pipeline[0].id);
-    });
-
-    it("renders the Job/Pipeline toggle in create mode and switches the visible body when the Pipeline tab is clicked", async () => {
-      const user = userEvent.setup();
-      render(<Harness mode="create" columnId="applied" />);
-
-      const jobTab = screen.getByRole("tab", { name: /^job$/i });
-      const pipelineTab = screen.getByRole("tab", { name: /^pipeline$/i });
-      expect(jobTab).toBeInTheDocument();
-      expect(pipelineTab).toBeInTheDocument();
-      expect(jobTab).toHaveAttribute("aria-selected", "true");
-
-      const companyInput = screen.getByPlaceholderText("Company name");
-      const formPanel = companyInput.closest("div.block, div.hidden");
-      expect(formPanel).toHaveClass("block");
-
-      await user.click(pipelineTab);
-
-      expect(pipelineTab).toHaveAttribute("aria-selected", "true");
-      expect(formPanel).toHaveClass("hidden");
-      expect(
-        screen.getAllByRole("button", { name: /^add stage$/i }).length,
-      ).toBeGreaterThan(0);
-    });
-
-    it("preserves form values when switching from Job to Pipeline and back", async () => {
-      const user = userEvent.setup();
-      render(<Harness mode="create" columnId="applied" />);
-
-      const companyInput = screen.getByPlaceholderText(
-        "Company name",
-      ) as HTMLInputElement;
-      await user.type(companyInput, "Stripe");
-      expect(companyInput.value).toBe("Stripe");
-
-      await user.click(screen.getByRole("tab", { name: /^pipeline$/i }));
-      await user.click(screen.getByRole("tab", { name: /^job$/i }));
-
-      const reopened = screen.getByPlaceholderText(
-        "Company name",
-      ) as HTMLInputElement;
-      expect(reopened.value).toBe("Stripe");
+      expect(submitted.pipeline).toEqual([]);
+      expect(submitted.currentStageId).toBeNull();
     });
   });
 
