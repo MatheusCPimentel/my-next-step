@@ -1,6 +1,6 @@
 import { Plus, Workflow } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { InlineAddInput } from "../Stepper";
+import { InlineAddInput } from "./Stepper";
 
 interface EmptyStateProps {
   title: string;

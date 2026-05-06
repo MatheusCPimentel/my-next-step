@@ -28,7 +28,7 @@ import {
   NOTES_MAX,
   type StageState,
   type TFunction,
-} from "../helpers";
+} from "./helpers";
 
 interface DetailPanelProps {
   stage: PipelineStage;

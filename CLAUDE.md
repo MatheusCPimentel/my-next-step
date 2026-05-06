@@ -127,7 +127,7 @@ ConfirmationModal/{index.tsx, index.test.tsx}
 ExpandableValue/index.tsx
 FeatureSteps/{index.tsx, index.test.tsx}
 JobDialog/ (see "JobDialog architecture" below)
-PipelineEditor/ (orchestrator at index.tsx; sibling sub-components {Stepper,DetailPanel,ProcessInsights,EmptyState}/index.tsx; pure helpers/types/constants in helpers.ts; integration tests in index.test.tsx — consumed by JobDialog's Pipeline tab — see "PipelineEditor architecture" below)
+PipelineEditor/ (orchestrator at index.tsx; sibling sub-components {Stepper,DetailPanel,ProcessInsights,EmptyState}.tsx; pure helpers/types/constants in helpers.ts; integration tests in index.test.tsx — consumed by JobDialog's Pipeline tab — see "PipelineEditor architecture" below)
 ScoreRing/index.tsx (radial-progress ring; consumed by JobMatch ScoreCard and other score visuals — accepts `score`, `colorClass`, optional `subLabel`)
 SectionLabel/index.tsx (polymorphic `as`; tone="secondary" | "muted"; standardizes the `text-xs uppercase tracking-widest` label pattern)
 TagInput/{index.tsx, index.test.tsx}
@@ -197,7 +197,7 @@ Never use inline style for colors — always use Tailwind classes from the token
 ## Conventions
 
 - Named exports only — no default exports (except App.tsx which Vite requires)
-- Each page and component lives in its own folder with index.tsx
+- Each page and top-level component lives in its own folder with index.tsx. Sub-components inside that folder are flat .tsx files (e.g. `MyComponent/Stepper.tsx`) until they accumulate collocated files (test, helpers, styles), at which point they get promoted to their own folder with index.tsx. Don't create a folder + index.tsx for a single isolated file.
 - Server state → TanStack Query. Forms → React Hook Form + Zod. When real fetches land, route them through `src/services/` — components never call fetch directly. (No services folder exists yet because all data is mocked.)
 - All UI strings go through i18n. Use `useT(<namespace>)` or `useT([<ns>, <ns>])` from `@/i18n/hooks`. The English locale at `src/i18n/locales/en/` is the source of truth for the type shape — add a key there first; TypeScript will require it across pt and es. Plurals use the `_one` / `_other` suffix and pass `count` as a number (see `dashboard.pointsToReview_one`).
 - Namespaces (must match `src/i18n/config.ts` `NAMESPACES`): `common`, `board`, `jobMatch`, `resumeAnalyzer`, `levelUp`, `dashboard`. Spanish locale stubs are intentionally empty — i18next falls back to English.
