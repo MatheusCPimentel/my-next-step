@@ -1,6 +1,5 @@
 import type { ReactNode, RefObject } from "react";
-import { Check, Copy, Info, Loader2, RotateCcw, Sparkles } from "lucide-react";
-import { AnimatePresence, motion } from "framer-motion";
+import { Check, Info, Loader2, RotateCcw, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Tooltip,
@@ -12,6 +11,7 @@ import { SectionLabel } from "@/components/SectionLabel";
 import { AIVerdictCard } from "@/components/AIVerdictCard";
 import { ScoreCard } from "@/pages/JobMatch/components/ScoreCard";
 import { StaggerItem } from "@/pages/JobMatch/components/StaggerItem";
+import { PitchCard } from "@/pages/JobMatch/components/PitchCard";
 import { useT } from "@/i18n/hooks";
 import { MOCK_RESULT, PITCH_TEXT } from "@/pages/JobMatch/mockData";
 
@@ -115,42 +115,13 @@ export function JobMatchResult({
             />
           </StaggerItem>
 
-          <AnimatePresence>
-            {showPitch && (
-              <motion.div
-                key="pitch"
-                ref={pitchRef}
-                initial={{ opacity: 0, y: 24 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, ease: "easeOut" }}
-                className="relative bg-overlay rounded-lg p-4 border-l-2 border-purple/40"
-              >
-                <span className="absolute top-2 left-3 text-4xl text-purple/40 font-serif leading-none">
-                  “
-                </span>
-
-                <button
-                  type="button"
-                  onClick={onCopyPitch}
-                  aria-label={
-                    pitchCopied
-                      ? t("jobMatch:result.pitch.copiedAria")
-                      : t("jobMatch:result.pitch.copyAria")
-                  }
-                  className="absolute bottom-3 right-4 transition-colors"
-                >
-                  {pitchCopied ? (
-                    <Check size={16} className="text-teal" />
-                  ) : (
-                    <Copy size={16} className="text-muted hover:text-primary" />
-                  )}
-                </button>
-                <p className="px-5 font-serif italic text-base text-primary leading-relaxed">
-                  {PITCH_TEXT}
-                </p>
-              </motion.div>
-            )}
-          </AnimatePresence>
+          <PitchCard
+            show={showPitch}
+            pitchText={PITCH_TEXT}
+            copied={pitchCopied}
+            onCopy={onCopyPitch}
+            pitchRef={pitchRef}
+          />
 
           <StaggerItem delay={1 * 0.15}>
             <div className="bg-overlay rounded-lg p-4 flex flex-col gap-2">
