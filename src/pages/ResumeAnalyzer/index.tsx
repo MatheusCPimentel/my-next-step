@@ -1,16 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { CheckCircle, Loader2, RotateCcw } from "lucide-react";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { FeatureSteps } from "@/components/FeatureSteps";
 import { AlertModal } from "@/components/AlertModal";
 import { AIResumeVerdictCard } from "@/pages/ResumeAnalyzer/components/AIResumeVerdictCard";
@@ -21,6 +12,7 @@ import { ATSScoreCard } from "@/pages/ResumeAnalyzer/components/ATSScoreCard";
 import { TopSkillsCard } from "@/pages/ResumeAnalyzer/components/TopSkillsCard";
 import { SuggestionsCard } from "@/pages/ResumeAnalyzer/components/SuggestionsCard";
 import { UploadZone } from "@/pages/ResumeAnalyzer/components/UploadZone";
+import { ProfileSummaryModal } from "@/pages/ResumeAnalyzer/components/ProfileSummaryModal";
 import {
   ADJUSTED_SUMMARY,
   INITIAL_SUMMARY,
@@ -28,8 +20,6 @@ import {
   MOCK_SKILLS,
 } from "@/pages/ResumeAnalyzer/mockData";
 import { useT } from "@/i18n/hooks";
-
-const ADJUST_MAX = 500;
 
 type Phase = "upload" | "analysis";
 
@@ -44,9 +34,6 @@ export function ResumeAnalyzer() {
   const [savedProfile, setSavedProfile] = useState(false);
 
   const [modalOpen, setModalOpen] = useState(false);
-  const [adjustOpen, setAdjustOpen] = useState(false);
-  const [adjustText, setAdjustText] = useState("");
-  const [reEvaluating, setReEvaluating] = useState(false);
 
   const loadingMessages = useMemo(
     () => [
@@ -117,28 +104,6 @@ export function ResumeAnalyzer() {
   const handleSaveProfile = () => {
     setSavedProfile(true);
     setModalOpen(false);
-  };
-
-  useEffect(() => {
-    if (!reEvaluating) return;
-    const id = setTimeout(() => {
-      setProfileSummary(ADJUSTED_SUMMARY);
-      setReEvaluating(false);
-      setAdjustOpen(false);
-      setAdjustText("");
-      toast.success(t("toasts.profileUpdated"));
-      // TODO(backend): on re-evaluate failure call toast.error(t("toasts.couldNotReEvaluate"))
-    }, 1500);
-    return () => clearTimeout(id);
-  }, [reEvaluating, t]);
-
-  const handleModalOpenChange = (open: boolean) => {
-    setModalOpen(open);
-    if (!open) {
-      setAdjustOpen(false);
-      setAdjustText("");
-      setReEvaluating(false);
-    }
   };
 
   return (
@@ -264,72 +229,14 @@ export function ResumeAnalyzer() {
         </div>
       )}
 
-      <Dialog open={modalOpen} onOpenChange={handleModalOpenChange}>
-        <DialogContent className="max-w-2xl sm:max-w-2xl max-h-[90dvh] overflow-y-auto flex flex-col gap-4">
-          <DialogHeader>
-            <DialogTitle>{t("profileModal.title")}</DialogTitle>
-            <DialogDescription>
-              {t("profileModal.description")}
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="bg-overlay border border-border rounded-xl p-4">
-            <p className="text-sm text-secondary leading-relaxed">
-              {profileSummary}
-            </p>
-          </div>
-
-          {!adjustOpen && (
-            <div className="flex flex-wrap gap-3">
-              <Button variant="default" onClick={handleSaveProfile}>
-                {t("profileModal.save")}
-              </Button>
-              <Button variant="outline" onClick={() => setAdjustOpen(true)}>
-                {t("profileModal.adjust")}
-              </Button>
-            </div>
-          )}
-
-          {adjustOpen && (
-            <div className="flex flex-col gap-3">
-              <Textarea
-                value={adjustText}
-                onChange={(e) => setAdjustText(e.target.value)}
-                placeholder={t("profileModal.adjustPlaceholder")}
-                rows={4}
-                maxLength={ADJUST_MAX}
-                className="border border-border rounded-lg"
-              />
-              <div className="flex flex-wrap gap-3">
-                <Button
-                  variant="outline"
-                  disabled={reEvaluating}
-                  onClick={() => {
-                    setAdjustOpen(false);
-                    setAdjustText("");
-                  }}
-                >
-                  {t("common:buttons.cancel")}
-                </Button>
-                <Button
-                  variant="default"
-                  disabled={reEvaluating || adjustText.length > ADJUST_MAX}
-                  onClick={() => setReEvaluating(true)}
-                >
-                  {reEvaluating && (
-                    <Loader2 size={16} className="animate-spin mr-2" />
-                  )}
-                  <span>
-                    {reEvaluating
-                      ? t("profileModal.reEvaluating")
-                      : t("profileModal.reEvaluate")}
-                  </span>
-                </Button>
-              </div>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
+      <ProfileSummaryModal
+        open={modalOpen}
+        onOpenChange={setModalOpen}
+        summary={profileSummary}
+        adjustedSummary={ADJUSTED_SUMMARY}
+        onSave={handleSaveProfile}
+        onSummaryChange={setProfileSummary}
+      />
 
       {savedProfile && (
         <AlertModal
