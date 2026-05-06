@@ -22,6 +22,9 @@ beforeAll(async () => {
   if (!Element.prototype.releasePointerCapture) {
     Element.prototype.releasePointerCapture = vi.fn();
   }
+  if (!Element.prototype.scrollTo) {
+    Element.prototype.scrollTo = vi.fn();
+  }
 });
 
 beforeEach(async () => {
@@ -487,8 +490,8 @@ describe("DiscardDialog", () => {
     });
   });
 
-  describe("8-question limit", () => {
-    it("hides the Add question button at 8 pairs and restores it after removing one", async () => {
+  describe("10-question limit", () => {
+    it("hides the Add question button at 10 pairs and restores it after removing one", async () => {
       const user = userEvent.setup();
       render(<Harness />);
 
@@ -497,7 +500,7 @@ describe("DiscardDialog", () => {
       );
       await user.click(screen.getByRole("button", { name: /^continue$/i }));
 
-      for (let i = 0; i < 8; i++) {
+      for (let i = 0; i < 10; i++) {
         await user.click(screen.getByRole("button", { name: /add question/i }));
       }
 
@@ -506,7 +509,7 @@ describe("DiscardDialog", () => {
       ).not.toBeInTheDocument();
       expect(
         screen.getAllByRole("button", { name: /remove question/i }),
-      ).toHaveLength(8);
+      ).toHaveLength(10);
 
       const removeButtons = screen.getAllByRole("button", {
         name: /remove question/i,
