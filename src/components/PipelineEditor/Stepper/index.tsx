@@ -26,7 +26,7 @@ import {
   deriveState,
   isValidStageOrder,
   type StageState,
-} from "../../helpers";
+} from "../helpers";
 
 interface StepperProps {
   pipeline: PipelineStage[];

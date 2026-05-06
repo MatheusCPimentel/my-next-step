@@ -1,7 +1,7 @@
 import { differenceInDays } from "date-fns";
 import { cn } from "@/lib/utils";
 import { useT } from "@/i18n/hooks";
-import { LABEL_CLASS } from "../../helpers";
+import { LABEL_CLASS } from "../helpers";
 import type { PipelineStage } from "@/pages/Board/types";
 
 interface ProcessInsightsProps {

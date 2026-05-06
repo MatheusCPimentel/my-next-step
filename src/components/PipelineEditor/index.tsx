@@ -3,10 +3,10 @@ import { useT } from "@/i18n/hooks";
 import { genId } from "@/lib/utils";
 import type { PipelineStage } from "@/pages/Board/types";
 import { computeInitialSelection, deriveState } from "./helpers";
-import { Stepper } from "./components/Stepper";
-import { DetailPanel } from "./components/DetailPanel";
-import { ProcessInsights } from "./components/ProcessInsights";
-import { EmptyState } from "./components/EmptyState";
+import { Stepper } from "./Stepper";
+import { DetailPanel } from "./DetailPanel";
+import { ProcessInsights } from "./ProcessInsights";
+import { EmptyState } from "./EmptyState";
 
 export { isValidStageOrder } from "./helpers";
 
