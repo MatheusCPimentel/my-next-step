@@ -64,6 +64,11 @@ async function openModal(user: ReturnType<typeof userEvent.setup>) {
   await screen.findByRole("dialog");
 }
 
+async function openAdjustTextarea(user: ReturnType<typeof userEvent.setup>) {
+  await openModal(user);
+  await user.click(screen.getByRole("button", { name: /i want to adjust/i }));
+}
+
 describe("ResumeAnalyzer", () => {
   beforeEach(async () => {
     await i18n.changeLanguage("en");
@@ -477,6 +482,38 @@ describe("ResumeAnalyzer", () => {
       await user.type(textarea, "hello world");
 
       expect(screen.getByText("11 / 500")).toBeInTheDocument();
+    });
+
+    it("disables Re-evaluate when the adjust text exceeds 500 characters", async () => {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      renderResumeAnalyzer();
+
+      await openAdjustTextarea(user);
+
+      const textarea = screen.getByPlaceholderText(
+        /describe what you want to change or add/i,
+      );
+      fireEvent.change(textarea, { target: { value: "x".repeat(501) } });
+
+      expect(
+        screen.getByRole("button", { name: /^re-evaluate$/i }),
+      ).toBeDisabled();
+    });
+
+    it("keeps Re-evaluate enabled when the adjust text is exactly 500 characters", async () => {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      renderResumeAnalyzer();
+
+      await openAdjustTextarea(user);
+
+      const textarea = screen.getByPlaceholderText(
+        /describe what you want to change or add/i,
+      );
+      fireEvent.change(textarea, { target: { value: "x".repeat(500) } });
+
+      expect(
+        screen.getByRole("button", { name: /^re-evaluate$/i }),
+      ).toBeEnabled();
     });
   });
 
