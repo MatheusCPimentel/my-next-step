@@ -2,6 +2,12 @@ import { z } from "zod";
 import type { useT } from "@/i18n/hooks";
 import type { Job, SignalType, Skill } from "@/pages/Board/types";
 
+export type Mode = "create" | "view" | "edit";
+
+export type ViewState = "job" | "myFit" | "pipeline";
+
+export type JobDialogInitialView = ViewState;
+
 export const DESCRIPTION_MAX = 8000;
 export const NOTES_MAX = 2000;
 export const BENEFITS_MAX = 1000;

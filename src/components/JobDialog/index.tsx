@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { MoreVertical, X } from "lucide-react";
@@ -23,17 +23,16 @@ import {
   defaultsFromJob,
   makeJobSchema,
   type FormValues,
+  type Mode,
+  type ViewState,
 } from "./helpers";
+import { useJobDialogState } from "./useJobDialogState";
 import { ViewToggle, type ViewSegment } from "./ViewToggle";
 import { MyFitPanel } from "./MyFitPanel";
 import { JobDetailsPanel } from "./JobDetailsPanel";
 import { JobForm } from "./JobForm";
 
-type Mode = "create" | "view" | "edit";
-
-type ViewState = "job" | "myFit" | "pipeline";
-
-export type JobDialogInitialView = ViewState;
+export type { JobDialogInitialView } from "./helpers";
 
 interface JobDialogProps {
   mode: Mode;
@@ -59,11 +58,6 @@ export function JobDialog(props: JobDialogProps) {
   } = props;
   const { t } = useT(["common", "board"]);
 
-  const [internalMode, setInternalMode] = useState<Mode>(mode);
-  const [prevOpen, setPrevOpen] = useState(open);
-  const [prevInternalMode, setPrevInternalMode] = useState<Mode>(mode);
-  const [view, setView] = useState<ViewState>(initialView ?? "job");
-
   const schema = useMemo(() => makeJobSchema(t), [t]);
 
   const {
@@ -77,20 +71,13 @@ export function JobDialog(props: JobDialogProps) {
     defaultValues: defaultsFromJob(job),
   });
 
-  if (prevOpen !== open) {
-    setPrevOpen(open);
-    if (open) {
-      setInternalMode(mode);
-      setPrevInternalMode(mode);
-      reset(defaultsFromJob(job));
-      setView(initialView ?? "job");
-    }
-  }
-
-  if (prevInternalMode !== internalMode) {
-    setPrevInternalMode(internalMode);
-    reset(defaultsFromJob(job));
-  }
+  const { internalMode, setInternalMode, view, setView } = useJobDialogState({
+    mode,
+    open,
+    initialView,
+    job,
+    reset,
+  });
 
   const isEditable = internalMode !== "view";
 
