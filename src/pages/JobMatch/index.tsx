@@ -4,7 +4,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2, Lock, CheckCircle } from "lucide-react";
 import { toast } from "sonner";
-import { ConfirmationModal } from "@/components/ConfirmationModal";
+import { AlertModal } from "@/components/AlertModal";
 import { JobDialog } from "@/components/JobDialog";
 import { useT } from "@/i18n/hooks";
 import { MOCK_RESULT, PITCH_TEXT } from "@/pages/JobMatch/mockData";
@@ -245,7 +245,7 @@ export function JobMatch() {
               {t("jobMatch:gate.devBypass")}
             </button>
           )}
-          <ConfirmationModal
+          <AlertModal
             icon={<Lock size={32} className="text-muted" />}
             title={t("jobMatch:gate.title")}
             description={t("jobMatch:gate.description")}
@@ -259,7 +259,7 @@ export function JobMatch() {
       )}
 
       {addedToBoardOpen && (
-        <ConfirmationModal
+        <AlertModal
           icon={<CheckCircle size={32} className="text-teal" />}
           title={t("jobMatch:addedToBoard.title")}
           description={t("jobMatch:addedToBoard.description")}

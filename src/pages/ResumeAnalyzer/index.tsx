@@ -12,7 +12,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { FeatureSteps } from "@/components/FeatureSteps";
-import { ConfirmationModal } from "@/components/ConfirmationModal";
+import { AlertModal } from "@/components/AlertModal";
 import { AIResumeVerdictCard } from "@/pages/ResumeAnalyzer/components/AIResumeVerdictCard";
 import { StrengthsCard } from "@/pages/ResumeAnalyzer/components/StrengthsCard";
 import { WeaknessesCard } from "@/pages/ResumeAnalyzer/components/WeaknessesCard";
@@ -332,7 +332,7 @@ export function ResumeAnalyzer() {
       </Dialog>
 
       {savedProfile && (
-        <ConfirmationModal
+        <AlertModal
           icon={<CheckCircle size={32} className="text-teal" />}
           title={t("profileModal.savedTitle")}
           description={t("profileModal.savedDescription")}

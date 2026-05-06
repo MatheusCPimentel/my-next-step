@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { ConfirmationModal } from "@/components/ConfirmationModal";
+import { AlertModal } from "@/components/AlertModal";
 
 const defaultProps = {
   title: "Delete column?",
@@ -12,10 +12,10 @@ const defaultProps = {
   onCancel: () => {},
 };
 
-const renderModal = (overrides: Partial<React.ComponentProps<typeof ConfirmationModal>> = {}) =>
-  render(<ConfirmationModal {...defaultProps} {...overrides} />);
+const renderModal = (overrides: Partial<React.ComponentProps<typeof AlertModal>> = {}) =>
+  render(<AlertModal {...defaultProps} {...overrides} />);
 
-describe("ConfirmationModal", () => {
+describe("AlertModal", () => {
   it("renders the title and description", () => {
     renderModal();
 
@@ -34,7 +34,7 @@ describe("ConfirmationModal", () => {
 
     expect(screen.getByTestId("modal-icon")).toBeInTheDocument();
 
-    rerender(<ConfirmationModal {...defaultProps} />);
+    rerender(<AlertModal {...defaultProps} />);
 
     expect(screen.queryByTestId("modal-icon")).not.toBeInTheDocument();
   });
@@ -90,7 +90,7 @@ describe("ConfirmationModal", () => {
     };
 
     it("renders only the primary button when secondaryButtonText is undefined", () => {
-      render(<ConfirmationModal {...singleButtonProps} />);
+      render(<AlertModal {...singleButtonProps} />);
 
       expect(
         screen.getByRole("button", { name: "Go to Job Match" }),
@@ -103,7 +103,7 @@ describe("ConfirmationModal", () => {
       const user = userEvent.setup();
       const onConfirm = vi.fn();
       render(
-        <ConfirmationModal {...singleButtonProps} onConfirm={onConfirm} />,
+        <AlertModal {...singleButtonProps} onConfirm={onConfirm} />,
       );
 
       await user.click(screen.getByRole("button", { name: "Go to Job Match" }));
@@ -113,7 +113,7 @@ describe("ConfirmationModal", () => {
 
     it("applies the destructive variant when primaryButtonVariant is 'destructive'", () => {
       render(
-        <ConfirmationModal
+        <AlertModal
           title="Delete?"
           description="This is permanent."
           primaryButtonText="Delete"
@@ -128,7 +128,7 @@ describe("ConfirmationModal", () => {
 
     it("renders the icon and description when secondary is omitted", () => {
       render(
-        <ConfirmationModal
+        <AlertModal
           {...singleButtonProps}
           icon={<svg data-testid="modal-icon" aria-label="check-icon" />}
         />,
