@@ -21,7 +21,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { TagInput } from "@/components/TagInput";
 import { ExpandableValue } from "@/components/ExpandableValue";
-import { SectionLabel } from "@/components/SectionLabel";
 import { AIVerdictCard } from "@/components/AIVerdictCard";
 import { PipelineEditor } from "@/components/PipelineEditor";
 import { useT } from "@/i18n/hooks";
@@ -45,6 +44,7 @@ import {
   type FormValues,
 } from "./helpers";
 import { ViewToggle, type ViewSegment } from "./ViewToggle";
+import { ViewCard } from "./ViewCard";
 
 type Mode = "create" | "view" | "edit";
 
@@ -61,21 +61,6 @@ interface JobDialogProps {
   onSubmit: (job: Job) => void;
   onJobUpdate?: (job: Job) => void;
   initialView?: ViewState;
-}
-
-function ViewCard({
-  label,
-  children,
-}: {
-  label: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="bg-overlay rounded-lg p-4 flex flex-col gap-2">
-      <SectionLabel tone="muted">{label}</SectionLabel>
-      {children}
-    </div>
-  );
 }
 
 function SkillPills({ skills }: { skills: Skill[] }) {
