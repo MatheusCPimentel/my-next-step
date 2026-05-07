@@ -14,7 +14,7 @@ export function CompensationCard({
 }: CompensationCardProps) {
   const { t } = useT("jobMatch");
   return (
-    <div className="bg-overlay rounded-lg p-4 flex flex-col gap-4">
+    <div className="bg-overlay rounded-lg p-4 flex flex-col gap-4 h-full">
       <SectionLabel>{t("result.compensationFormat")}</SectionLabel>
       <div className="flex flex-col gap-1 pb-4 border-b border-border">
         <SectionLabel tone="muted">{t("result.salary")}</SectionLabel>

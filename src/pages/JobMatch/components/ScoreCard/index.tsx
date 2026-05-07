@@ -37,7 +37,7 @@ export function ScoreCard({
   const showEnvironment = typeof environmentScore === "number";
 
   return (
-    <div className="bg-overlay rounded-lg p-4 flex flex-col gap-4">
+    <div className="bg-overlay rounded-lg p-4 flex flex-col gap-4 h-full">
       <div className="flex items-center gap-4">
         <ScoreRing
           score={opportunityScore}

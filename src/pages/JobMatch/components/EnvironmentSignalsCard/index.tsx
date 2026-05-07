@@ -13,7 +13,7 @@ export function EnvironmentSignalsCard({
 }: EnvironmentSignalsCardProps) {
   const { t } = useT("jobMatch");
   return (
-    <div className="bg-overlay rounded-lg p-4 flex flex-col gap-3">
+    <div className="bg-overlay rounded-lg p-4 flex flex-col gap-3 h-full">
       <SectionLabel>{t("scoreCard.environmentAssessment")}</SectionLabel>
       <ul className="flex flex-col gap-2">
         {signals.map((s, i) => (

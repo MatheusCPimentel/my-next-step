@@ -14,7 +14,7 @@ export function SkillsBreakdownCard({
 }: SkillsBreakdownCardProps) {
   const { t } = useT("jobMatch");
   return (
-    <div className="bg-overlay rounded-lg p-4 flex flex-col gap-4">
+    <div className="bg-overlay rounded-lg p-4 flex flex-col gap-4 h-full">
       <SectionLabel>{t("result.skillsBreakdown")}</SectionLabel>
       <div className="flex flex-col gap-2">
         <SectionLabel tone="muted">

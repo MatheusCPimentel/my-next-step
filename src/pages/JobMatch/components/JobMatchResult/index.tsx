@@ -142,7 +142,7 @@ export function JobMatchResult({
         </StaggerItem>
 
         <div className="flex flex-col gap-4">
-          <StaggerItem delay={0.45}>
+          <StaggerItem delay={0.45} className="flex-1">
             <CompensationCard
               salary={MOCK_RESULT.salary}
               contractType={MOCK_RESULT.contractType}
@@ -150,7 +150,7 @@ export function JobMatchResult({
             />
           </StaggerItem>
 
-          <StaggerItem delay={0.45}>
+          <StaggerItem delay={0.45} className="flex-1">
             <BenefitsCard benefits={MOCK_RESULT.benefits} />
           </StaggerItem>
         </div>

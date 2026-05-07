@@ -13,7 +13,7 @@ export function BenefitsCard({ benefits }: BenefitsCardProps) {
     .filter(Boolean);
 
   return (
-    <div className="bg-overlay rounded-lg p-4 flex flex-col gap-2">
+    <div className="bg-overlay rounded-lg p-4 flex flex-col gap-2 h-full">
       <SectionLabel>{t("result.benefits")}</SectionLabel>
       <ul className="grid grid-cols-1 lg:grid-cols-2 gap-x-4 gap-y-2">
         {items.map((b) => (
