@@ -116,7 +116,7 @@ export function JobMatchResult({
         pitchRef={pitchRef}
       />
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <StaggerItem delay={0.15} className="md:col-span-2">
           <JobOverviewCard overview={MOCK_RESULT.jobOverview} />
         </StaggerItem>
@@ -130,11 +130,11 @@ export function JobMatchResult({
           />
         </StaggerItem>
 
-        <StaggerItem delay={0.45}>
+        <StaggerItem delay={0.3}>
           <EnvironmentSignalsCard signals={MOCK_RESULT.environmentSignals} />
         </StaggerItem>
 
-        <StaggerItem delay={0.6}>
+        <StaggerItem delay={0.45}>
           <SkillsBreakdownCard
             required={MOCK_RESULT.requiredSkills}
             niceToHave={MOCK_RESULT.niceToHaveSkills}
@@ -142,7 +142,7 @@ export function JobMatchResult({
         </StaggerItem>
 
         <div className="flex flex-col gap-4">
-          <StaggerItem delay={0.75}>
+          <StaggerItem delay={0.45}>
             <CompensationCard
               salary={MOCK_RESULT.salary}
               contractType={MOCK_RESULT.contractType}
@@ -150,7 +150,7 @@ export function JobMatchResult({
             />
           </StaggerItem>
 
-          <StaggerItem delay={0.9}>
+          <StaggerItem delay={0.45}>
             <BenefitsCard benefits={MOCK_RESULT.benefits} />
           </StaggerItem>
         </div>
