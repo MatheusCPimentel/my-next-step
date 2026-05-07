@@ -285,3 +285,96 @@ describe("TagInput", () => {
     });
   });
 });
+
+// Deliberate exception to the project's "don't test Tailwind classes" rule
+// (see .claude/rules/testing.md). The chip restyle (full-radius pill, 11px
+// font, dropped border, new variant palette) ships without a snapshot
+// strategy, so we lock the visual contract via class-fragment assertions
+// in lieu of pixel-level coverage. If chip styling moves to a CSS module
+// or design-token util, replace these with a single token-name assertion.
+describe("TagInput chip variants (visual restyle)", () => {
+  it("renders a success chip with the teal pill style and a teal dot", () => {
+    render(
+      <TagInput
+        value={[{ name: "React", variant: "success" }]}
+        onChange={() => {}}
+        isEditable={false}
+      />,
+    );
+
+    const chip = screen.getByText("React");
+    expect(chip).toHaveClass("bg-teal/15");
+    expect(chip).toHaveClass("text-teal-200");
+    expect(chip).toHaveClass("rounded-full");
+    expect(chip).toHaveClass("text-[11px]");
+    expect(chip.className).not.toContain(" border ");
+
+    const dot = chip.querySelector("span");
+    expect(dot).not.toBeNull();
+    expect(dot).toHaveClass("bg-teal");
+    expect(dot).toHaveClass("w-1");
+    expect(dot).toHaveClass("h-1");
+  });
+
+  it("renders a warning chip with the amber pill style and an amber dot", () => {
+    render(
+      <TagInput
+        value={[{ name: "Node.js", variant: "warning" }]}
+        onChange={() => {}}
+        isEditable={false}
+      />,
+    );
+
+    const chip = screen.getByText("Node.js");
+    expect(chip).toHaveClass("bg-amber/15");
+    expect(chip).toHaveClass("text-amber-200");
+    expect(chip).toHaveClass("rounded-full");
+    expect(chip).toHaveClass("text-[11px]");
+    expect(chip.className).not.toContain(" border ");
+
+    const dot = chip.querySelector("span");
+    expect(dot).not.toBeNull();
+    expect(dot).toHaveClass("bg-amber");
+    expect(dot).toHaveClass("w-1");
+    expect(dot).toHaveClass("h-1");
+  });
+
+  it("renders a danger chip with the red pill style and a red dot", () => {
+    render(
+      <TagInput
+        value={[{ name: "GraphQL", variant: "danger" }]}
+        onChange={() => {}}
+        isEditable={false}
+      />,
+    );
+
+    const chip = screen.getByText("GraphQL");
+    expect(chip).toHaveClass("bg-red-500/15");
+    expect(chip).toHaveClass("text-red-200");
+    expect(chip).toHaveClass("rounded-full");
+    expect(chip).toHaveClass("text-[11px]");
+    expect(chip.className).not.toContain(" border ");
+
+    const dot = chip.querySelector("span");
+    expect(dot).not.toBeNull();
+    expect(dot).toHaveClass("bg-red-500");
+    expect(dot).toHaveClass("w-1");
+    expect(dot).toHaveClass("h-1");
+  });
+
+  it("renders a neutral chip without a dot", () => {
+    render(
+      <TagInput
+        value={[{ name: "Tailwind", variant: "neutral" }]}
+        onChange={() => {}}
+        isEditable={false}
+      />,
+    );
+
+    const chip = screen.getByText("Tailwind");
+    expect(chip).toHaveClass("bg-overlay");
+    expect(chip).toHaveClass("text-secondary");
+    expect(chip).toHaveClass("rounded-full");
+    expect(chip.querySelector("span")).toBeNull();
+  });
+});

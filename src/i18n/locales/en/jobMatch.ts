@@ -67,6 +67,8 @@ export default {
       copiedAria: "Pitch copied",
     },
     jobOverview: "Job overview",
+    skillsBreakdown: "Skills breakdown",
+    compensationFormat: "Compensation & format",
     requiredSkills: "Required skills",
     niceToHaveSkills: "Nice to have skills",
     salary: "Salary",

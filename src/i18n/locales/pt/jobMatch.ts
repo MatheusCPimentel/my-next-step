@@ -67,6 +67,8 @@ export default {
       copiedAria: "Pitch copiado",
     },
     jobOverview: "Visão geral da vaga",
+    skillsBreakdown: "Habilidades técnicas",
+    compensationFormat: "Remuneração e modalidade",
     requiredSkills: "Habilidades obrigatórias",
     niceToHaveSkills: "Habilidades desejáveis",
     salary: "Salário",

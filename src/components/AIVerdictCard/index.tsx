@@ -1,20 +1,27 @@
 import type { ReactNode } from "react";
 import { Sparkles } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 type AIVerdictCardProps = {
   title: string;
   verdict: string;
   action?: ReactNode;
+  className?: string;
 };
 
-export function AIVerdictCard({ title, verdict, action }: AIVerdictCardProps) {
+export function AIVerdictCard({
+  title,
+  verdict,
+  action,
+  className,
+}: AIVerdictCardProps) {
   return (
     <section
-      className={
-        action
-          ? "border border-purple/20 rounded-xl p-5 flex flex-col lg:flex-row lg:items-center gap-4"
-          : "border border-purple/20 rounded-xl p-5"
-      }
+      className={cn(
+        "border border-purple/20 rounded-xl p-5",
+        action && "flex flex-col md:flex-row md:items-center gap-4",
+        className,
+      )}
       style={{
         background:
           "linear-gradient(180deg, rgba(83,74,183,0.15) 0%, transparent 100%)",

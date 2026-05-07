@@ -13,15 +13,15 @@ interface TagInputProps {
 }
 
 const VARIANT_CLASSES: Record<SkillVariant, string> = {
-  neutral: "bg-overlay text-secondary border-border",
-  success: "bg-teal/15 text-teal border-teal/20",
-  warning: "bg-yellow-400/15 text-yellow-400 border-yellow-400/20",
-  danger: "bg-red-500/15 text-red-500 border-red-500/20",
+  neutral: "bg-overlay text-secondary",
+  success: "bg-teal/15 text-teal-200",
+  warning: "bg-amber/15 text-amber-200",
+  danger: "bg-red-500/15 text-red-200",
 };
 
 const VARIANT_DOT_CLASSES: Record<Exclude<SkillVariant, "neutral">, string> = {
   success: "bg-teal",
-  warning: "bg-yellow-400",
+  warning: "bg-amber",
   danger: "bg-red-500",
 };
 
@@ -90,11 +90,11 @@ export function TagInput({
         {value.map((skill, index) => (
           <span
             key={`${skill.name}-${index}`}
-            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs border ${VARIANT_CLASSES[skill.variant]}`}
+            className={`inline-flex items-center gap-1 px-2 py-[3px] rounded-full text-[11px] ${VARIANT_CLASSES[skill.variant]}`}
           >
             {skill.variant !== "neutral" && (
               <span
-                className={`w-1.5 h-1.5 rounded-full flex-shrink-0 inline-block ${VARIANT_DOT_CLASSES[skill.variant]}`}
+                className={`w-1 h-1 rounded-full flex-shrink-0 inline-block ${VARIANT_DOT_CLASSES[skill.variant]}`}
               />
             )}
             {skill.name}
