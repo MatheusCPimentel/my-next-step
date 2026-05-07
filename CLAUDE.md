@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-When a feature ships, remove its entry from PRODUCT.md — git history is the record. PRODUCT.md only tracks what is still pending, technical debt, and V2 ideas.
+PRODUCT.md describes the current state of the product (pages, behaviors, AI output structure, the mocked-persistence boundary). Update it when product behavior changes; git history is the record of what was added or removed.
 Agents must update this file whenever project structure, stack, or conventions change.
 
 ## What this is
@@ -23,7 +23,7 @@ To add a shadcn component: pnpm dlx shadcn add <component> (uses radix-nova styl
 
 ## Tech stack
 
-React 19 + Vite + TypeScript · React Router v7 · Tailwind CSS v4 · Shadcn/ui (radix-nova preset) · React Hook Form + Zod · TanStack Query · Framer Motion · Lucide icons · dnd-kit · date-fns · react-day-picker · Sonner (toasts) · i18next + react-i18next · Vitest + React Testing Library
+React 19 + Vite + TypeScript · React Router v7 · Tailwind CSS v4 · Shadcn/ui (radix-nova preset) · React Hook Form + Zod · TanStack Query · Framer Motion · Lucide icons · dnd-kit · date-fns + date-fns-tz · react-day-picker · Sonner (toasts) · i18next + react-i18next · Vitest + React Testing Library
 
 ## Architecture
 
@@ -45,15 +45,22 @@ Sidebar/LanguageSwitcher/ is the footer dropdown that lets the user pick `en | p
 
 ### Page structure
 
-Pages live in src/pages/<PageName>/index.tsx. Sub-components used only by that page nest under src/pages/<PageName>/components/<ComponentName>/index.tsx, with a co-located index.test.tsx when it exists. Shared page data/types stay at the page root (e.g. types.ts, mockData.ts).
+Pages live in src/pages/<PageName>/index.tsx. Sub-components used only by that page nest under src/pages/<PageName>/components/. A sub-component starts as a flat .tsx file (e.g. `components/QuickActionCard.tsx`) and is promoted to its own folder with `index.tsx` once it accumulates collocated files (test, helpers, styles). Don't create a folder + index.tsx for a single isolated file. Shared page data/types stay at the page root (e.g. types.ts, mockData.ts).
 
 Helpers shared across multiple sub-components of a single page (but not generic enough to live in src/components/) go under src/pages/<PageName>/components/\_shared/<HelperName>/index.tsx (or a flat .ts file when there's no JSX). Don't promote these to src/components/ unless another page needs them.
 
 Current Dashboard layout:
 src/pages/Dashboard/
+components/
+ActivityRow/{index.tsx, index.test.tsx}
+LevelUpSummary.tsx
+QuickActionCard.tsx
+StatCard.tsx
 index.tsx
 index.test.tsx
-(stats and quick-actions cards are local to the page; LevelUp summary pulls from `LevelUp/_shared/colorMap.ts`)
+mockData.ts
+types.ts
+(LevelUpSummary pulls from `LevelUp/components/_shared/colorMap.ts`)
 
 Current Board layout:
 src/pages/Board/
@@ -61,7 +68,7 @@ components/
 BoardColumn/{index.tsx, index.test.tsx}
 DiscardDialog/ (orchestrator at index.tsx; sibling sub-components {PromptStep,StageStep,DebriefStep,QuestionItem}.tsx; pure helpers/types/constants in helpers.ts; integration tests in index.test.tsx — see "DiscardDialog architecture" below)
 DiscardZone/index.tsx
-JobCard/{index.tsx, index.test.tsx}
+JobCard/{index.tsx, index.test.tsx, lastActivityDate.ts, lastActivityDate.test.ts, PipelineProgress.tsx}
 index.tsx
 index.test.tsx
 mockData.ts
@@ -76,6 +83,7 @@ components/
 AIResumeVerdictCard/{index.tsx, index.test.tsx}
 ATSScoreCard/{index.tsx, index.test.tsx}
 AttentionPointsCard/{index.tsx, index.test.tsx}
+ProfileSummaryModal/index.tsx
 StrengthsCard/{index.tsx, index.test.tsx}
 SuggestionsCard/{index.tsx, index.test.tsx}
 TopSkillsCard/{index.tsx, index.test.tsx}
@@ -94,8 +102,9 @@ Current JobMatch layout:
 src/pages/JobMatch/
 components/
 Explainer/index.tsx
-JobMatchForm/index.tsx
+JobMatchForm/{index.tsx, index.test.tsx}
 JobMatchResult/index.tsx
+PitchCard/index.tsx
 ScoreBar/index.tsx
 ScoreCard/{index.tsx, index.test.tsx} (consumes the shared ScoreRing for the opportunity ring)
 StaggerItem/index.tsx (page-scoped motion helper for the result-view stagger; transition differs from ResumeAnalyzer's SectionCard)
@@ -104,36 +113,44 @@ index.tsx
 index.test.tsx
 mockData.ts
 types.ts (jobMatchSchema + FormValues — shared between page and JobMatchForm)
+useJobMatchAnalysis.ts + useJobMatchAnalysis.test.ts (page-scoped state machine for the analysis lifecycle: status, loading message rotation, submitted input)
 
 Current LevelUp layout:
 src/pages/LevelUp/
 components/
+AddCategoryRow/index.tsx
 AddQuestionForm/index.tsx
-CategoryCard/index.tsx
+CategoryEditCard/index.tsx
+CategoryViewCard/index.tsx
 ColorPicker/index.tsx
+SortableCategoryCard/index.tsx
 StatCard/index.tsx
-WeakPointItem/index.tsx
+WeakPointItem/{index.tsx, index.test.tsx}
 \_shared/
-colorMap.ts (COLOR_DOT map — consumed by CategoryCard and Dashboard's LevelUp summary)
+categoryName.ts
+colorMap.ts (COLOR_DOT map — consumed by CategoryCard variants and Dashboard's LevelUpSummary)
 index.tsx
 index.test.tsx
 mockData.ts
 types.ts
+useUndoableDelete.ts (page-scoped hook providing the undo-toast removal pattern for weak points)
 
 Shared components live in src/components/<ComponentName>/index.tsx:
 src/components/
 AIVerdictCard/{index.tsx, index.test.tsx} (used by Resume Analyzer + Job Match + JobDialog)
-ConfirmationModal/{index.tsx, index.test.tsx}
+AlertModal/{index.tsx, index.test.tsx} (reusable confirmation modal — icon, title, description, primary + optional secondary button, row or column layout)
+DatePicker/{index.tsx, index.test.tsx, shared.ts} (desktop popover + mobile native input, with shared time/timezone helpers in shared.ts)
 ExpandableValue/index.tsx
 FeatureSteps/{index.tsx, index.test.tsx}
 JobDialog/ (orchestrator at index.tsx; sibling sub-components {ViewToggle,ViewCard,MyFitPanel,JobDetailsPanel,JobForm}.tsx; open/mode state in useJobDialogState.ts; pure helpers/types/constants in helpers.ts; integration tests in index.test.tsx — see "JobDialog architecture" below)
+Layout/index.tsx
 PipelineEditor/ (orchestrator at index.tsx; sibling sub-components {Stepper,DetailPanel,ProcessInsights,EmptyState}.tsx; pure helpers/types/constants in helpers.ts; integration tests in index.test.tsx — consumed by JobDialog's Pipeline tab — see "PipelineEditor architecture" below)
 ScoreRing/index.tsx (radial-progress ring; consumed by JobMatch ScoreCard and other score visuals — accepts `score`, `colorClass`, optional `subLabel`)
 SectionLabel/index.tsx (polymorphic `as`; tone="secondary" | "muted"; standardizes the `text-xs uppercase tracking-widest` label pattern)
+Sidebar/ (CollapsibleLabel.tsx, SidebarItem.tsx, LanguageSwitcher/{index.tsx, index.test.tsx}, index.tsx, index.test.tsx — see "Layout + Sidebar" above)
 TagInput/{index.tsx, index.test.tsx}
-Layout/index.tsx
-Sidebar/ (see "Layout + Sidebar" above)
-ui/ (shadcn primitives — button, calendar, dialog, dropdown-menu, input, popover, select, sonner, textarea, tooltip)
+TimePicker/{index.tsx, index.test.tsx, DesktopPopoverContent.tsx} (desktop popover content extracted as a sibling)
+ui/ (shadcn primitives — button + button-variants.ts, calendar, dialog, dropdown-menu, input, popover, select, sonner, textarea + textarea.test.tsx, tooltip)
 
 ### JobDialog architecture
 
@@ -227,7 +244,7 @@ Never use inline style for colors — always use Tailwind classes from the token
 - Mobile-first responsive: default styles target mobile, layer `sm:` / `md:` / `lg:` for larger viewports. Dialogs that override shadcn defaults must constrain mobile width explicitly (e.g. `max-w-[calc(100vw-2rem)] sm:max-w-3xl`) and add `overflow-x-hidden` to prevent action clusters from forcing horizontal scroll.
 - Tests that render components which use shadcn Tooltip primitives must wrap the render in `<TooltipProvider>` (App.tsx provides it at runtime, but `render()` from RTL doesn't include it). The JobDialog test file does this via a local `render()` wrapper.
 - When changes affect project structure, stack, or conventions, update this file
-- Before building any feature, read PRODUCT.md to understand the full product context, feature rules, and what is already done
+- Before building any feature, read PRODUCT.md to understand the product context, page behaviors, and feature rules
 
 ## Pages
 
@@ -285,7 +302,7 @@ NestJS + TypeScript + PostgreSQL · JWT auth with refresh tokens · Anthropic AP
 ### Drag and Drop
 
 - Library: dnd-kit (@dnd-kit/core + @dnd-kit/sortable)
-- Used for: card movement between columns AND column reordering
+- Used for: card movement and reorder within columns; pipeline stage reorder inside JobDialog's Pipeline tab
 
 ### File Upload
 
@@ -293,22 +310,19 @@ NestJS + TypeScript + PostgreSQL · JWT auth with refresh tokens · Anthropic AP
 - Use native HTML input[type=file] with drag and drop events
 - PDF validation: check file.type === 'application/pdf' and file.size <= 10MB
 
-### Date editing
+### Date and time editing
 
-- Desktop: shadcn Popover + react-day-picker Calendar
-- Mobile: visually hidden `<input type="date">` triggered programmatically via `el.showPicker()` on a tap of the trigger button. The hidden input is `sr-only` (NOT `display: none`, otherwise `showPicker()` fails) and is always present in the DOM — there's no edit-mode state on mobile.
-- Date storage: ISO strings normalized to noon UTC (`YYYY-MM-DDT12:00:00.000Z`) so timezone shifts don't bump the displayed day.
+- Desktop: shadcn Popover + react-day-picker Calendar; time uses a small dedicated popover with HH:MM inputs (24h, "Your local time" helper) and explicit Save/Cancel.
+- Mobile: visually hidden `<input type="date">` and `<input type="time">` triggered programmatically via `el.showPicker()` on tap. The hidden inputs are sr-only (NOT display: none, otherwise showPicker() fails) and are always present in the DOM — there's no edit-mode state on mobile.
+- Storage: ISO 8601 UTC strings. When only a date is set, time portion is normalized to noon UTC (T12:00:00.000Z) as a convention meaning "no specific time". When time is set, the user's local time is converted to UTC via `date-fns-tz` and `getUserTimezone()` (from src/lib/timezone.ts).
+- The `hasExplicitTime(iso)` util in timezone.ts detects whether a stored ISO carries an actual time vs the noon-UTC convention.
+- Date display uses date-fns with locale-aware tokens ('PP' for medium dates) and the locale returned by `getDateLocale()` (src/lib/dateLocale.ts), which maps i18next.language to date-fns locales (en→enUS, pt→ptBR, es→es).
 
 ### AI Integration
 
 - All AI features use Anthropic API via the backend (NestJS)
 - Frontend never calls Anthropic directly
 - For now all AI responses are mocked on the frontend
-
-### Board Column Limits
-
-- Maximum columns: 20
-- Minimum columns: 2 (Applied + Offer, both fixed)
 
 ### Resume Upload Limits
 
