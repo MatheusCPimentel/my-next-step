@@ -75,6 +75,22 @@ export default {
     contractType: "Tipo de contrato",
     workType: "Modelo de trabalho",
     benefits: "Benefícios",
+    envSignalsFooter: {
+      positive_one: "{{count}} positivo",
+      positive_other: "{{count}} positivos",
+      warning_one: "{{count}} alerta",
+      warning_other: "{{count}} alertas",
+      negative_one: "{{count}} negativo",
+      negative_other: "{{count}} negativos",
+    },
+    skillsBreakdownFooter: {
+      fit_one: "{{count}} compatível",
+      fit_other: "{{count}} compatíveis",
+      partial_one: "{{count}} parcial",
+      partial_other: "{{count}} parciais",
+      missing_one: "{{count}} ausente",
+      missing_other: "{{count}} ausentes",
+    },
   },
   scoreCard: {
     opportunityScore: "Score de oportunidade",
