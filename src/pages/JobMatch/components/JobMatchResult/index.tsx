@@ -6,12 +6,15 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { TagInput } from "@/components/TagInput";
-import { SectionLabel } from "@/components/SectionLabel";
 import { AIVerdictCard } from "@/components/AIVerdictCard";
 import { ScoreCard } from "@/pages/JobMatch/components/ScoreCard";
 import { StaggerItem } from "@/pages/JobMatch/components/StaggerItem";
 import { PitchCard } from "@/pages/JobMatch/components/PitchCard";
+import { JobOverviewCard } from "@/pages/JobMatch/components/JobOverviewCard";
+import { EnvironmentSignalsCard } from "@/pages/JobMatch/components/EnvironmentSignalsCard";
+import { SkillsBreakdownCard } from "@/pages/JobMatch/components/SkillsBreakdownCard";
+import { CompensationCard } from "@/pages/JobMatch/components/CompensationCard";
+import { BenefitsCard } from "@/pages/JobMatch/components/BenefitsCard";
 import { useT } from "@/i18n/hooks";
 import { MOCK_RESULT, PITCH_TEXT } from "@/pages/JobMatch/mockData";
 
@@ -83,7 +86,7 @@ export function JobMatchResult({
   );
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
         {titleBlock}
         <div className="flex items-center gap-3 shrink-0">
@@ -97,117 +100,58 @@ export function JobMatchResult({
         </div>
       </div>
 
-      <AIVerdictCard
-        title={t("common:aiVerdict.finalTitle")}
-        verdict={MOCK_RESULT.finalVerdict}
-        action={MOCK_RESULT.fitScore >= 60 ? generateActions : undefined}
+      <StaggerItem delay={0}>
+        <AIVerdictCard
+          title={t("common:aiVerdict.finalTitle")}
+          verdict={MOCK_RESULT.finalVerdict}
+          action={MOCK_RESULT.fitScore >= 60 ? generateActions : undefined}
+        />
+      </StaggerItem>
+
+      <PitchCard
+        show={showPitch}
+        pitchText={PITCH_TEXT}
+        copied={pitchCopied}
+        onCopy={onCopyPitch}
+        pitchRef={pitchRef}
       />
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 items-start">
-        <div className="lg:col-span-2 flex flex-col gap-6">
-          <StaggerItem delay={0}>
-            <ScoreCard
-              opportunityScore={MOCK_RESULT.opportunityScore}
-              fitScore={MOCK_RESULT.fitScore}
-              environmentScore={MOCK_RESULT.environmentScore}
-              opportunityDescription={MOCK_RESULT.opportunityDescription}
-              environmentSignals={MOCK_RESULT.environmentSignals}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <StaggerItem delay={0.15} className="md:col-span-2">
+          <JobOverviewCard overview={MOCK_RESULT.jobOverview} />
+        </StaggerItem>
+
+        <StaggerItem delay={0.3}>
+          <ScoreCard
+            opportunityScore={MOCK_RESULT.opportunityScore}
+            fitScore={MOCK_RESULT.fitScore}
+            environmentScore={MOCK_RESULT.environmentScore}
+            opportunityDescription={MOCK_RESULT.opportunityDescription}
+          />
+        </StaggerItem>
+
+        <StaggerItem delay={0.3}>
+          <EnvironmentSignalsCard signals={MOCK_RESULT.environmentSignals} />
+        </StaggerItem>
+
+        <StaggerItem delay={0.45}>
+          <SkillsBreakdownCard
+            required={MOCK_RESULT.requiredSkills}
+            niceToHave={MOCK_RESULT.niceToHaveSkills}
+          />
+        </StaggerItem>
+
+        <div className="flex flex-col gap-4">
+          <StaggerItem delay={0.45} className="flex-1">
+            <CompensationCard
+              salary={MOCK_RESULT.salary}
+              contractType={MOCK_RESULT.contractType}
+              workType={MOCK_RESULT.workType}
             />
           </StaggerItem>
 
-          <PitchCard
-            show={showPitch}
-            pitchText={PITCH_TEXT}
-            copied={pitchCopied}
-            onCopy={onCopyPitch}
-            pitchRef={pitchRef}
-          />
-
-          <StaggerItem delay={1 * 0.15}>
-            <div className="bg-overlay rounded-lg p-4 flex flex-col gap-2">
-              <SectionLabel>{t("jobMatch:result.jobOverview")}</SectionLabel>
-              <p className="text-sm text-primary leading-relaxed">
-                {MOCK_RESULT.jobOverview}
-              </p>
-            </div>
-          </StaggerItem>
-        </div>
-
-        <div className="lg:col-span-1 flex flex-col gap-6">
-          <StaggerItem delay={3 * 0.15}>
-            <div className="flex flex-col gap-2">
-              <SectionLabel>{t("jobMatch:result.requiredSkills")}</SectionLabel>
-              <TagInput
-                value={MOCK_RESULT.requiredSkills}
-                onChange={() => {}}
-                isEditable={false}
-              />
-            </div>
-          </StaggerItem>
-
-          <StaggerItem delay={4 * 0.15}>
-            <div className="flex flex-col gap-2">
-              <SectionLabel>
-                {t("jobMatch:result.niceToHaveSkills")}
-              </SectionLabel>
-              <TagInput
-                value={MOCK_RESULT.niceToHaveSkills}
-                onChange={() => {}}
-                isEditable={false}
-              />
-            </div>
-          </StaggerItem>
-
-          <StaggerItem delay={5 * 0.15}>
-            <div className="bg-overlay rounded-lg p-4 flex flex-col gap-4">
-              <div className="flex flex-col gap-1 pb-4 border-b border-border">
-                <SectionLabel tone="muted">
-                  {t("jobMatch:result.salary")}
-                </SectionLabel>
-                <span className="text-lg font-medium text-primary">
-                  {MOCK_RESULT.salary}
-                </span>
-              </div>
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                <div className="flex flex-col gap-1">
-                  <SectionLabel tone="muted">
-                    {t("jobMatch:result.contractType")}
-                  </SectionLabel>
-                  <span className="text-sm font-medium text-primary">
-                    {MOCK_RESULT.contractType}
-                  </span>
-                </div>
-                <div className="flex flex-col gap-1">
-                  <SectionLabel tone="muted">
-                    {t("jobMatch:result.workType")}
-                  </SectionLabel>
-                  <span className="text-sm font-medium text-primary">
-                    {MOCK_RESULT.workType}
-                  </span>
-                </div>
-              </div>
-            </div>
-          </StaggerItem>
-
-          <StaggerItem delay={6 * 0.15}>
-            <div className="bg-overlay rounded-lg p-4 flex flex-col gap-2">
-              <SectionLabel>{t("jobMatch:result.benefits")}</SectionLabel>
-              <ul className="grid grid-cols-1 lg:grid-cols-2 gap-x-4 gap-y-2">
-                {MOCK_RESULT.benefits
-                  .split(",")
-                  .map((b) => b.trim())
-                  .filter(Boolean)
-                  .map((b) => (
-                    <li
-                      key={b}
-                      className="flex items-center text-sm text-primary"
-                    >
-                      <span className="w-1 h-1 rounded-full bg-muted inline-block mr-2 flex-shrink-0" />
-                      {b}
-                    </li>
-                  ))}
-              </ul>
-            </div>
+          <StaggerItem delay={0.45} className="flex-1">
+            <BenefitsCard benefits={MOCK_RESULT.benefits} />
           </StaggerItem>
         </div>
       </div>

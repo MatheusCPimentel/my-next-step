@@ -1,6 +1,5 @@
 import { fitScoreClasses } from "@/lib/fitScore";
 import { ScoreBar } from "@/pages/JobMatch/components/ScoreBar";
-import { signalDotClass } from "@/pages/JobMatch/helpers";
 import { SectionLabel } from "@/components/SectionLabel";
 import { ScoreRing } from "@/components/ScoreRing";
 import { useT } from "@/i18n/hooks";
@@ -10,10 +9,6 @@ interface ScoreCardProps {
   fitScore: number;
   environmentScore: number | null | undefined;
   opportunityDescription: string;
-  environmentSignals?: Array<{
-    type: "positive" | "warning" | "negative";
-    text: string;
-  }>;
 }
 
 type OpportunityLabelKey =
@@ -36,14 +31,13 @@ export function ScoreCard({
   fitScore,
   environmentScore,
   opportunityDescription,
-  environmentSignals,
 }: ScoreCardProps) {
   const { t } = useT("jobMatch");
   const opportunity = fitScoreClasses(opportunityScore);
   const showEnvironment = typeof environmentScore === "number";
 
   return (
-    <div className="bg-overlay rounded-lg p-4 flex flex-col gap-4">
+    <div className="bg-overlay rounded-lg p-4 flex flex-col gap-4 h-full">
       <div className="flex items-center gap-4">
         <ScoreRing
           score={opportunityScore}
@@ -83,20 +77,6 @@ export function ScoreCard({
           />
         )}
       </div>
-
-      {environmentSignals && environmentSignals.length > 0 && (
-        <div className="border-t border-border mt-4 pt-4 flex flex-col gap-3">
-          <SectionLabel>{t("scoreCard.environmentAssessment")}</SectionLabel>
-          <ul className="flex flex-col gap-2">
-            {environmentSignals.map((s, i) => (
-              <li key={i} className="flex items-start gap-2 text-sm text-primary">
-                <span className={`w-1.5 h-1.5 rounded-full mt-1.5 flex-shrink-0 ${signalDotClass(s.type)}`} />
-                <span className="leading-relaxed">{s.text}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
     </div>
   );
 }

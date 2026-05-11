@@ -24,10 +24,6 @@ interface ScoreCardProps {
   fitScore: number;
   environmentScore: number | null | undefined;
   opportunityDescription: string;
-  environmentSignals?: Array<{
-    type: "positive" | "warning" | "negative";
-    text: string;
-  }>;
 }
 
 const makeProps = (overrides: Partial<ScoreCardProps> = {}): ScoreCardProps => ({
@@ -68,32 +64,6 @@ describe("ScoreCard", () => {
     expect(screen.getByText("Fit score")).toBeInTheDocument();
   });
 
-  it("renders the environment signals block when provided", () => {
-    render(
-      <ScoreCard
-        {...makeProps({
-          environmentSignals: [{ type: "positive", text: "Remote-first" }],
-        })}
-      />,
-    );
-    expect(screen.getByText("Environment assessment")).toBeInTheDocument();
-    expect(screen.getByText("Remote-first")).toBeInTheDocument();
-  });
-
-  it("omits the environment block when environmentSignals is undefined", () => {
-    render(<ScoreCard {...makeProps()} />);
-    expect(
-      screen.queryByText("Environment assessment"),
-    ).not.toBeInTheDocument();
-  });
-
-  it("omits the environment block when environmentSignals is empty", () => {
-    render(<ScoreCard {...makeProps({ environmentSignals: [] })} />);
-    expect(
-      screen.queryByText("Environment assessment"),
-    ).not.toBeInTheDocument();
-  });
-
   it.each<[number, string]>([
     [0, "Not worth applying"],
     [49, "Not worth applying"],
@@ -113,37 +83,5 @@ describe("ScoreCard", () => {
     render(<ScoreCard {...makeProps({ opportunityScore: score })} />);
 
     expect(screen.getByText(label)).toBeInTheDocument();
-  });
-
-  describe("environment signals by type", () => {
-    it("renders warning signals", () => {
-      render(
-        <ScoreCard
-          {...makeProps({
-            environmentSignals: [
-              { type: "warning", text: "On-call rotation is heavy" },
-            ],
-          })}
-        />,
-      );
-
-      expect(screen.getByText("On-call rotation is heavy")).toBeInTheDocument();
-    });
-
-    it("renders negative signals", () => {
-      render(
-        <ScoreCard
-          {...makeProps({
-            environmentSignals: [
-              { type: "negative", text: "Reports of toxic culture" },
-            ],
-          })}
-        />,
-      );
-
-      expect(
-        screen.getByText("Reports of toxic culture"),
-      ).toBeInTheDocument();
-    });
   });
 });
