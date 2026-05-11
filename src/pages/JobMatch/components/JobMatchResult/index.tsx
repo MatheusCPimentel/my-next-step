@@ -1,4 +1,4 @@
-import type { ReactNode, RefObject } from "react";
+import { useMemo, type ReactNode, type RefObject } from "react";
 import { Check, Info, Loader2, RotateCcw, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -7,6 +7,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { AIVerdictCard } from "@/components/AIVerdictCard";
+import { MagicLoading } from "@/components/MagicLoading";
 import { ScoreCard } from "@/pages/JobMatch/components/ScoreCard";
 import { StaggerItem } from "@/pages/JobMatch/components/StaggerItem";
 import { PitchCard } from "@/pages/JobMatch/components/PitchCard";
@@ -42,6 +43,14 @@ export function JobMatchResult({
   onCopyPitch,
 }: JobMatchResultProps) {
   const { t } = useT(["jobMatch", "common"]);
+
+  const pitchLoadingMessages = useMemo(
+    () => [
+      t("jobMatch:pitchLoading.composing"),
+      t("jobMatch:pitchLoading.highlighting"),
+    ],
+    [t],
+  );
 
   const generateIcon = pitchLoading ? (
     <Loader2 size={16} className="animate-spin mr-2" />
@@ -108,13 +117,17 @@ export function JobMatchResult({
         />
       </StaggerItem>
 
-      <PitchCard
-        show={showPitch}
-        pitchText={PITCH_TEXT}
-        copied={pitchCopied}
-        onCopy={onCopyPitch}
-        pitchRef={pitchRef}
-      />
+      {pitchLoading ? (
+        <MagicLoading messages={pitchLoadingMessages} minHeight={200} />
+      ) : (
+        <PitchCard
+          show={showPitch}
+          pitchText={PITCH_TEXT}
+          copied={pitchCopied}
+          onCopy={onCopyPitch}
+          pitchRef={pitchRef}
+        />
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <StaggerItem delay={0.15} className="md:col-span-2">

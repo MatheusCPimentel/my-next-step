@@ -54,7 +54,7 @@ async function advanceToAnalysis(user: ReturnType<typeof userEvent.setup>) {
   selectFile(makePdf());
   await user.click(screen.getByRole("button", { name: /analyze resume/i }));
   await act(async () => {
-    await vi.advanceTimersByTimeAsync(2500);
+    await vi.advanceTimersByTimeAsync(6000);
   });
 }
 
@@ -175,8 +175,8 @@ describe("ResumeAnalyzer", () => {
     });
   });
 
-  describe("Analyzing overlay", () => {
-    it("shows the first loading message and cycles to the next after 600ms", async () => {
+  describe("Magic loading", () => {
+    it("shows the first loading message and cycles to the next after 1500ms", async () => {
       const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
       renderResumeAnalyzer();
 
@@ -186,13 +186,13 @@ describe("ResumeAnalyzer", () => {
       expect(screen.getByText(/reading your resume/i)).toBeInTheDocument();
 
       await act(async () => {
-        await vi.advanceTimersByTimeAsync(600);
+        await vi.advanceTimersByTimeAsync(1500);
       });
 
-      expect(screen.getByText(/analyzing experience/i)).toBeInTheDocument();
+      expect(screen.getByText(/looking at structure/i)).toBeInTheDocument();
     });
 
-    it("advances to the analysis screen after 2.5 seconds with the section cards and Confirm profile button", async () => {
+    it("advances to the analysis screen after 6 seconds with the section cards and Confirm profile button", async () => {
       const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
       renderResumeAnalyzer();
 
@@ -200,7 +200,7 @@ describe("ResumeAnalyzer", () => {
       await user.click(screen.getByRole("button", { name: /analyze resume/i }));
 
       await act(async () => {
-        await vi.advanceTimersByTimeAsync(2500);
+        await vi.advanceTimersByTimeAsync(6000);
       });
 
       expect(

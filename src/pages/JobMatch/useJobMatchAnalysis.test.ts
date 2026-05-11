@@ -11,7 +11,11 @@ import { act, renderHook } from "@testing-library/react";
 import i18n from "@/i18n";
 import { useJobMatchAnalysis } from "@/pages/JobMatch/useJobMatchAnalysis";
 
-const makeStartArgs = (overrides: Partial<Parameters<ReturnType<typeof useJobMatchAnalysis>["start"]>[0]> = {}) => ({
+const makeStartArgs = (
+  overrides: Partial<
+    Parameters<ReturnType<typeof useJobMatchAnalysis>["start"]>[0]
+  > = {},
+) => ({
   title: "Senior Frontend Engineer",
   description: "Build great products with React and TypeScript.",
   additionalContext: "Recruiter said budget is flexible",
@@ -31,6 +35,24 @@ beforeEach(async () => {
 });
 
 describe("useJobMatchAnalysis", () => {
+  it("starts in idle with no submittedInput", () => {
+    const { result } = renderHook(() => useJobMatchAnalysis());
+
+    expect(result.current.status).toBe("idle");
+    expect(result.current.submittedInput).toBeNull();
+  });
+
+  it("exposes a non-empty array of loading message strings", () => {
+    const { result } = renderHook(() => useJobMatchAnalysis());
+
+    expect(Array.isArray(result.current.loadingMessages)).toBe(true);
+    expect(result.current.loadingMessages.length).toBeGreaterThan(0);
+    for (const message of result.current.loadingMessages) {
+      expect(typeof message).toBe("string");
+      expect(message.length).toBeGreaterThan(0);
+    }
+  });
+
   describe("start", () => {
     it("captures the submitted input verbatim and transitions to loading", () => {
       const { result } = renderHook(() => useJobMatchAnalysis());
@@ -61,61 +83,6 @@ describe("useJobMatchAnalysis", () => {
     });
   });
 
-  describe("loading message rotation", () => {
-    beforeEach(() => {
-      vi.useFakeTimers();
-    });
-
-    afterEach(() => {
-      vi.useRealTimers();
-    });
-
-    it("starts at index 0 with the first message on idle", () => {
-      const { result } = renderHook(() => useJobMatchAnalysis());
-
-      expect(result.current.loadingMessageIndex).toBe(0);
-      expect(result.current.loadingMessage).toBe(
-        "Reading job description...",
-      );
-    });
-
-    it("advances the loading message index every 600ms while loading", () => {
-      const { result } = renderHook(() => useJobMatchAnalysis());
-
-      act(() => {
-        result.current.start(makeStartArgs());
-      });
-
-      act(() => {
-        vi.advanceTimersByTime(600);
-      });
-      expect(result.current.loadingMessageIndex).toBe(1);
-
-      act(() => {
-        vi.advanceTimersByTime(600);
-      });
-      expect(result.current.loadingMessageIndex).toBe(2);
-    });
-
-    it("wraps the index back to 0 after the last message", () => {
-      const { result } = renderHook(() => useJobMatchAnalysis());
-
-      act(() => {
-        result.current.start(makeStartArgs());
-      });
-
-      // 5 messages — advance 5 ticks of 600ms to wrap around back to 0.
-      act(() => {
-        vi.advanceTimersByTime(600 * 5);
-      });
-
-      expect(result.current.loadingMessageIndex).toBe(0);
-      expect(result.current.loadingMessage).toBe(
-        "Reading job description...",
-      );
-    });
-  });
-
   describe("loading -> done timer", () => {
     beforeEach(() => {
       vi.useFakeTimers();
@@ -125,7 +92,7 @@ describe("useJobMatchAnalysis", () => {
       vi.useRealTimers();
     });
 
-    it("transitions to done after exactly 1500ms", () => {
+    it("transitions to done after exactly 7500ms", () => {
       const { result } = renderHook(() => useJobMatchAnalysis());
 
       act(() => {
@@ -133,7 +100,7 @@ describe("useJobMatchAnalysis", () => {
       });
 
       act(() => {
-        vi.advanceTimersByTime(1499);
+        vi.advanceTimersByTime(7499);
       });
       expect(result.current.status).toBe("loading");
 
@@ -151,7 +118,7 @@ describe("useJobMatchAnalysis", () => {
         result.current.start(args);
       });
       act(() => {
-        vi.advanceTimersByTime(1500);
+        vi.advanceTimersByTime(7500);
       });
 
       expect(result.current.status).toBe("done");
@@ -175,7 +142,7 @@ describe("useJobMatchAnalysis", () => {
         result.current.start(makeStartArgs());
       });
       act(() => {
-        vi.advanceTimersByTime(1500);
+        vi.advanceTimersByTime(7500);
       });
       expect(result.current.status).toBe("done");
 
@@ -201,30 +168,12 @@ describe("useJobMatchAnalysis", () => {
         result.current.reset();
       });
 
-      // Past the original 1500ms deadline — status must stay idle, not flip to done.
+      // Past the original 7500ms deadline — status must stay idle, not flip to done.
       act(() => {
-        vi.advanceTimersByTime(2000);
+        vi.advanceTimersByTime(8000);
       });
 
       expect(result.current.status).toBe("idle");
-    });
-
-    it("resets loadingMessageIndex to 0 when leaving the loading state via reset", () => {
-      const { result } = renderHook(() => useJobMatchAnalysis());
-
-      act(() => {
-        result.current.start(makeStartArgs());
-      });
-      act(() => {
-        vi.advanceTimersByTime(600 * 2);
-      });
-      expect(result.current.loadingMessageIndex).toBe(2);
-
-      act(() => {
-        result.current.reset();
-      });
-
-      expect(result.current.loadingMessageIndex).toBe(0);
     });
 
     it("supports a second start->reset cycle with no leftover state", () => {
@@ -243,7 +192,6 @@ describe("useJobMatchAnalysis", () => {
 
       expect(result.current.status).toBe("loading");
       expect(result.current.submittedInput?.title).toBe("Second");
-      expect(result.current.loadingMessageIndex).toBe(0);
     });
   });
 
@@ -265,7 +213,7 @@ describe("useJobMatchAnalysis", () => {
 
       expect(() => {
         unmount();
-        vi.advanceTimersByTime(5000);
+        vi.advanceTimersByTime(10000);
       }).not.toThrow();
     });
   });

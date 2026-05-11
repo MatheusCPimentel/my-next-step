@@ -113,7 +113,7 @@ index.tsx
 index.test.tsx
 mockData.ts
 types.ts (jobMatchSchema + FormValues — shared between page and JobMatchForm)
-useJobMatchAnalysis.ts + useJobMatchAnalysis.test.ts (page-scoped state machine for the analysis lifecycle: status, loading message rotation, submitted input)
+useJobMatchAnalysis.ts + useJobMatchAnalysis.test.ts (page-scoped state machine for the analysis lifecycle: status, translated loadingMessages array, submitted input — rotation is owned by MagicLoading, not the hook)
 
 Current LevelUp layout:
 src/pages/LevelUp/
@@ -144,9 +144,11 @@ ExpandableValue/index.tsx
 FeatureSteps/{index.tsx, index.test.tsx}
 JobDialog/ (orchestrator at index.tsx; sibling sub-components {ViewToggle,ViewCard,MyFitPanel,JobDetailsPanel,JobForm}.tsx; open/mode state in useJobDialogState.ts; pure helpers/types/constants in helpers.ts; integration tests in index.test.tsx — see "JobDialog architecture" below)
 Layout/index.tsx
+MagicLoading/{index.tsx, index.test.tsx} (AI-thinking loader — blurred Shimmer skeleton + rotating message card; consumed by Resume Analyzer, Job Match analysis, and Job Match pitch generation)
 PipelineEditor/ (orchestrator at index.tsx; sibling sub-components {Stepper,DetailPanel,ProcessInsights,EmptyState}.tsx; pure helpers/types/constants in helpers.ts; integration tests in index.test.tsx — consumed by JobDialog's Pipeline tab — see "PipelineEditor architecture" below)
 ScoreRing/index.tsx (radial-progress ring; consumed by JobMatch ScoreCard and other score visuals — accepts `score`, `colorClass`, optional `subLabel`)
 SectionLabel/index.tsx (polymorphic `as`; tone="secondary" | "muted"; standardizes the `text-xs uppercase tracking-widest` label pattern)
+Shimmer/{index.tsx, index.test.tsx} (skeleton primitive with animated purple gradient sweep)
 Sidebar/ (CollapsibleLabel.tsx, SidebarItem.tsx, LanguageSwitcher/{index.tsx, index.test.tsx}, index.tsx, index.test.tsx — see "Layout + Sidebar" above)
 TagInput/{index.tsx, index.test.tsx}
 TimePicker/{index.tsx, index.test.tsx, DesktopPopoverContent.tsx} (desktop popover content extracted as a sibling)

@@ -19,10 +19,10 @@ export default {
     },
   },
   loading: {
-    reading: "Lendo seu currículo...",
-    analyzingExperience: "Analisando experiência...",
-    checkingAts: "Verificando compatibilidade com ATS...",
-    preparingFeedback: "Preparando seu feedback...",
+    reading: "Lendo seu currículo",
+    lookingAtStructure: "Analisando a estrutura",
+    identifyingImpact: "Identificando conquistas",
+    checkingAts: "Verificando compatibilidade com ATS",
   },
   features: {
     whatWeAnalyze: "O que analisamos",
