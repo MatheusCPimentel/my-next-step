@@ -1,6 +1,10 @@
 import { useState } from "react";
 import { Controller } from "react-hook-form";
-import type { Control, FieldErrors } from "react-hook-form";
+import type {
+  Control,
+  ControllerRenderProps,
+  FieldErrors,
+} from "react-hook-form";
 import { Check, ChevronsUpDown } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import {
@@ -32,6 +36,7 @@ import {
   getCurrencyName,
   getDefaultCurrency,
 } from "@/lib/salary";
+import { cn } from "@/lib/utils";
 import type { Salary, SalaryPeriod } from "@/pages/Board/types";
 import type { FormValues } from "./helpers";
 
@@ -53,9 +58,11 @@ function parseNumberInput(raw: string): number | null {
 function CurrencyCombobox({
   value,
   onChange,
+  disabled = false,
 }: {
   value: string;
   onChange: (next: string) => void;
+  disabled?: boolean;
 }) {
   const { t } = useT(["common"]);
   const [open, setOpen] = useState(false);
@@ -72,13 +79,23 @@ function CurrencyCombobox({
       : value;
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover
+      open={open}
+      onOpenChange={(next) => {
+        if (disabled) return;
+        setOpen(next);
+      }}
+    >
       <PopoverTrigger asChild>
         <button
           type="button"
           role="combobox"
           aria-expanded={open}
-          className="flex h-8 w-full items-center justify-between gap-1.5 border-b border-border bg-transparent px-2.5 py-1 text-sm text-primary transition-colors outline-none focus-visible:border-purple"
+          disabled={disabled}
+          className={cn(
+            "flex h-8 w-full items-center justify-between gap-1.5 border-b border-border bg-transparent px-2.5 py-1 text-sm text-primary transition-colors outline-none focus-visible:border-purple",
+            "disabled:opacity-50 disabled:cursor-not-allowed",
+          )}
         >
           <span className="truncate">{selectedLabel}</span>
           <ChevronsUpDown className="size-4 shrink-0 text-muted" />
@@ -152,6 +169,193 @@ function CurrencyCombobox({
   );
 }
 
+type SalaryFormField = ControllerRenderProps<FormValues, "salary">;
+type Translate = ReturnType<typeof useT>["t"];
+
+interface SalaryFieldInnerProps {
+  field: SalaryFormField;
+  errors: FieldErrors<FormValues>;
+  t: Translate;
+  defaultCurrency: string;
+}
+
+function SalaryFieldInner({
+  field,
+  errors,
+  t,
+  defaultCurrency,
+}: SalaryFieldInnerProps) {
+  const value = field.value as Salary | undefined;
+
+  const [isRange, setIsRange] = useState<boolean>(
+    value?.max !== null && value?.max !== undefined,
+  );
+  const [draftCurrency, setDraftCurrency] = useState<string>(
+    value?.currency ?? defaultCurrency,
+  );
+  const [draftPeriod, setDraftPeriod] = useState<SalaryPeriod>(
+    value?.period ?? "year",
+  );
+
+  const displayCurrency = value?.currency ?? draftCurrency;
+  const displayPeriod = value?.period ?? draftPeriod;
+
+  const minStr = value?.min !== undefined ? String(value.min) : "";
+  const maxStr =
+    value?.max !== undefined && value?.max !== null ? String(value.max) : "";
+
+  const disabled = value === undefined;
+
+  const handleMinChange = (raw: string) => {
+    const parsed = parseNumberInput(raw);
+    if (parsed === null || parsed <= 0) {
+      field.onChange(undefined);
+      return;
+    }
+    field.onChange({
+      min: parsed,
+      max: isRange ? (value?.max ?? null) : null,
+      currency: displayCurrency,
+      period: displayPeriod,
+    });
+  };
+
+  const handleMaxChange = (raw: string) => {
+    if (!value) return;
+    const parsed = parseNumberInput(raw);
+    field.onChange({ ...value, max: parsed });
+  };
+
+  const handleRangeToggle = (checked: boolean) => {
+    setIsRange(checked);
+    if (!value) return;
+    field.onChange({
+      ...value,
+      max: checked ? (value.max ?? value.min) : null,
+    });
+  };
+
+  const handleCurrencyChange = (next: string) => {
+    setDraftCurrency(next);
+    if (value) field.onChange({ ...value, currency: next });
+  };
+
+  const handlePeriodChange = (next: SalaryPeriod) => {
+    setDraftPeriod(next);
+    if (value) field.onChange({ ...value, period: next });
+  };
+
+  const minError = errors.salary?.min?.message;
+  const maxError = errors.salary?.max?.message;
+
+  return (
+    <div className="flex flex-col gap-3">
+      <label className={fieldLabel}>{t("jobDialog.fields.salary")}</label>
+
+      <div className="flex items-center gap-2">
+        <Switch
+          id="salary-range-toggle"
+          size="sm"
+          checked={isRange}
+          onCheckedChange={handleRangeToggle}
+        />
+        <label
+          htmlFor="salary-range-toggle"
+          className="text-xs text-secondary cursor-pointer select-none"
+        >
+          {t("jobDialog.salary.rangeToggle")}
+        </label>
+      </div>
+
+      {isRange ? (
+        <div className="grid grid-cols-2 gap-3">
+          <div className="flex flex-col gap-1">
+            <label className={fieldLabel}>
+              {t("jobDialog.salary.from")}
+            </label>
+            <Input
+              type="number"
+              inputMode="decimal"
+              min={0}
+              value={minStr}
+              placeholder={t("jobDialog.salary.amountPlaceholder")}
+              onChange={(e) => handleMinChange(e.target.value)}
+            />
+          </div>
+          <div className="flex flex-col gap-1">
+            <label className={fieldLabel}>
+              {t("jobDialog.salary.to")}
+            </label>
+            <Input
+              type="number"
+              inputMode="decimal"
+              min={0}
+              value={maxStr}
+              placeholder={t("jobDialog.salary.amountPlaceholder")}
+              onChange={(e) => handleMaxChange(e.target.value)}
+            />
+          </div>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-1">
+          <label className={fieldLabel}>
+            {t("jobDialog.salary.amount")}
+          </label>
+          <Input
+            type="number"
+            inputMode="decimal"
+            min={0}
+            value={minStr}
+            placeholder={t("jobDialog.salary.amountPlaceholder")}
+            onChange={(e) => handleMinChange(e.target.value)}
+          />
+        </div>
+      )}
+
+      {(minError || maxError) && (
+        <p className={errorText}>{maxError ?? minError}</p>
+      )}
+
+      <div className="flex flex-col gap-1">
+        <label className={fieldLabel}>
+          {t("jobDialog.salary.currency")}
+        </label>
+        <CurrencyCombobox
+          value={displayCurrency}
+          onChange={handleCurrencyChange}
+          disabled={disabled}
+        />
+      </div>
+
+      <div className="flex flex-col gap-1">
+        <label className={fieldLabel}>
+          {t("jobDialog.salary.period")}
+        </label>
+        <Select
+          value={displayPeriod}
+          onValueChange={(v) => handlePeriodChange(v as SalaryPeriod)}
+          disabled={disabled}
+        >
+          <SelectTrigger className="w-full h-8 border-b border-border bg-transparent px-2.5 py-1 text-primary">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="year">
+              {t("jobDialog.salary.periodOptions.year")}
+            </SelectItem>
+            <SelectItem value="month">
+              {t("jobDialog.salary.periodOptions.month")}
+            </SelectItem>
+            <SelectItem value="hour">
+              {t("jobDialog.salary.periodOptions.hour")}
+            </SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+    </div>
+  );
+}
+
 export function SalaryField({ control, errors }: SalaryFieldProps) {
   const { t } = useT(["common"]);
   const lang = i18n.language;
@@ -161,189 +365,14 @@ export function SalaryField({ control, errors }: SalaryFieldProps) {
     <Controller
       name="salary"
       control={control}
-      render={({ field }) => {
-        const value: Salary | undefined = field.value;
-        const isRange =
-          value?.max !== null && value?.max !== undefined;
-
-        const editValue: Salary = value ?? {
-          min: 0,
-          max: null,
-          currency: defaultCurrency,
-          period: "year",
-        };
-
-        const commit = (next: Salary | undefined) => {
-          field.onChange(next);
-        };
-
-        const handleMinChange = (raw: string) => {
-          const parsed = parseNumberInput(raw);
-          if (parsed === null || parsed === 0) {
-            if (value === undefined) return;
-            if (isRange) {
-              commit({ ...editValue, min: 0 });
-            } else {
-              commit(undefined);
-            }
-            return;
-          }
-          commit({ ...editValue, min: parsed });
-        };
-
-        const handleMaxChange = (raw: string) => {
-          const parsed = parseNumberInput(raw);
-          commit({
-            ...editValue,
-            max: parsed ?? 0,
-          });
-        };
-
-        const handleCurrencyChange = (next: string) => {
-          if (value === undefined) return;
-          commit({ ...editValue, currency: next });
-        };
-
-        const handlePeriodChange = (next: SalaryPeriod) => {
-          if (value === undefined) return;
-          commit({ ...editValue, period: next });
-        };
-
-        const handleRangeToggle = (checked: boolean) => {
-          if (checked) {
-            commit({
-              min: editValue.min,
-              max: editValue.min || 0,
-              currency: editValue.currency,
-              period: editValue.period,
-            });
-          } else {
-            if (value === undefined) return;
-            commit({
-              min: editValue.min,
-              max: null,
-              currency: editValue.currency,
-              period: editValue.period,
-            });
-          }
-        };
-
-        const minDisplay = value === undefined ? "" : String(editValue.min);
-        const maxDisplay =
-          value === undefined || editValue.max === null
-            ? ""
-            : String(editValue.max);
-
-        const minError = errors.salary?.min?.message;
-        const maxError = errors.salary?.max?.message;
-
-        return (
-          <div className="flex flex-col gap-3">
-            <label className={fieldLabel}>
-              {t("jobDialog.fields.salary")}
-            </label>
-
-            <div className="flex items-center gap-2">
-              <Switch
-                id="salary-range-toggle"
-                size="sm"
-                checked={isRange}
-                onCheckedChange={handleRangeToggle}
-              />
-              <label
-                htmlFor="salary-range-toggle"
-                className="text-xs text-secondary cursor-pointer select-none"
-              >
-                {t("jobDialog.salary.rangeToggle")}
-              </label>
-            </div>
-
-            {isRange ? (
-              <div className="grid grid-cols-2 gap-3">
-                <div className="flex flex-col gap-1">
-                  <label className={fieldLabel}>
-                    {t("jobDialog.salary.from")}
-                  </label>
-                  <Input
-                    type="number"
-                    inputMode="decimal"
-                    min={0}
-                    value={minDisplay}
-                    placeholder={t("jobDialog.salary.amountPlaceholder")}
-                    onChange={(e) => handleMinChange(e.target.value)}
-                  />
-                </div>
-                <div className="flex flex-col gap-1">
-                  <label className={fieldLabel}>
-                    {t("jobDialog.salary.to")}
-                  </label>
-                  <Input
-                    type="number"
-                    inputMode="decimal"
-                    min={0}
-                    value={maxDisplay}
-                    placeholder={t("jobDialog.salary.amountPlaceholder")}
-                    onChange={(e) => handleMaxChange(e.target.value)}
-                  />
-                </div>
-              </div>
-            ) : (
-              <div className="flex flex-col gap-1">
-                <label className={fieldLabel}>
-                  {t("jobDialog.salary.amount")}
-                </label>
-                <Input
-                  type="number"
-                  inputMode="decimal"
-                  min={0}
-                  value={minDisplay}
-                  placeholder={t("jobDialog.salary.amountPlaceholder")}
-                  onChange={(e) => handleMinChange(e.target.value)}
-                />
-              </div>
-            )}
-
-            {(minError || maxError) && (
-              <p className={errorText}>{maxError ?? minError}</p>
-            )}
-
-            <div className="flex flex-col gap-1">
-              <label className={fieldLabel}>
-                {t("jobDialog.salary.currency")}
-              </label>
-              <CurrencyCombobox
-                value={editValue.currency}
-                onChange={handleCurrencyChange}
-              />
-            </div>
-
-            <div className="flex flex-col gap-1">
-              <label className={fieldLabel}>
-                {t("jobDialog.salary.period")}
-              </label>
-              <Select
-                value={editValue.period}
-                onValueChange={(v) => handlePeriodChange(v as SalaryPeriod)}
-              >
-                <SelectTrigger className="w-full h-8 border-b border-border bg-transparent px-2.5 py-1 text-primary">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="year">
-                    {t("jobDialog.salary.periodOptions.year")}
-                  </SelectItem>
-                  <SelectItem value="month">
-                    {t("jobDialog.salary.periodOptions.month")}
-                  </SelectItem>
-                  <SelectItem value="hour">
-                    {t("jobDialog.salary.periodOptions.hour")}
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-        );
-      }}
+      render={({ field }) => (
+        <SalaryFieldInner
+          field={field}
+          errors={errors}
+          t={t}
+          defaultCurrency={defaultCurrency}
+        />
+      )}
     />
   );
 }

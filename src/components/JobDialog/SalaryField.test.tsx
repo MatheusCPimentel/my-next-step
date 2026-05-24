@@ -10,6 +10,7 @@ import {
 import { useEffect } from "react";
 import {
   act,
+  fireEvent,
   render as rtlRender,
   screen,
   type RenderResult,
@@ -274,6 +275,55 @@ describe("SalaryField", () => {
 
       const currencyTrigger = getCurrencyTrigger();
       expect(currencyTrigger.textContent ?? "").toContain("USD");
+    });
+  });
+
+  describe("disabled state when amount is empty", () => {
+    it("disables the currency combobox trigger when no amount is entered", () => {
+      render(<Harness />);
+
+      const currencyTrigger = getCurrencyTrigger();
+      expect(currencyTrigger).toBeDisabled();
+    });
+
+    it("disables the period select when no amount is entered", () => {
+      render(<Harness />);
+
+      const triggers = screen.getAllByRole("combobox");
+      const periodTrigger = triggers.find(
+        (el) => el.getAttribute("data-slot") === "select-trigger",
+      );
+      expect(periodTrigger).toBeDefined();
+      expect(periodTrigger).toBeDisabled();
+    });
+
+    it("preserves currency and period selections after clearing and re-entering the amount", async () => {
+      const onValueChange = vi.fn();
+      render(
+        <Harness
+          initialSalary={{
+            min: 5000,
+            max: null,
+            currency: "BRL",
+            period: "month",
+          }}
+          onValueChange={onValueChange}
+        />,
+      );
+
+      const input = screen.getByRole("spinbutton") as HTMLInputElement;
+      fireEvent.change(input, { target: { value: "" } });
+      expect(onValueChange.mock.calls.at(-1)?.[0]).toBeUndefined();
+
+      fireEvent.change(input, { target: { value: "8000" } });
+
+      const last = onValueChange.mock.calls.at(-1)?.[0];
+      expect(last).toEqual({
+        min: 8000,
+        max: null,
+        currency: "BRL",
+        period: "month",
+      });
     });
   });
 
