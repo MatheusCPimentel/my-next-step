@@ -1,4 +1,4 @@
-import type { Skill } from "@/pages/Board/types";
+import type { Salary, Skill } from "@/pages/Board/types";
 
 export const MOCK_RESULT = {
   fitScore: 78,
@@ -28,7 +28,12 @@ export const MOCK_RESULT = {
   ] satisfies Skill[],
   contractType: "Full-time",
   workType: "Remote",
-  salary: "USD 120k-150k / year",
+  salary: {
+    min: 120000,
+    max: 150000,
+    currency: "USD",
+    period: "year",
+  } satisfies Salary,
   benefits:
     "Health insurance, 401k matching, home office stipend, unlimited PTO",
   finalVerdict:

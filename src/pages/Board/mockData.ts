@@ -79,7 +79,8 @@ export const INITIAL_JOBS: Job[] = [
       { name: "WebSockets", variant: "neutral" },
     ],
     contractType: "Full-time",
-    salary: "$180k–$220k + equity",
+    salary: { min: 180000, max: 220000, currency: "USD", period: "year" },
+    benefits: "Equity grant.",
     jobUrl: "https://linear.app/careers/product-engineer",
     notes:
       "Recruiter (Sam) reached out via LinkedIn on Apr 22. Prefers async written interviews.",
@@ -109,7 +110,7 @@ export const INITIAL_JOBS: Job[] = [
       { name: "Terraform", variant: "neutral" },
     ],
     contractType: "Full-time",
-    salary: "$170k–$200k",
+    salary: { min: 170000, max: 200000, currency: "USD", period: "year" },
     jobUrl: "https://vercel.com/careers",
     fromJobMatch: false,
     status: "applied",
@@ -142,9 +143,9 @@ export const INITIAL_JOBS: Job[] = [
     matchVerdict:
       "Excellent frontend match and the Python ask is light. Team explicitly liked your past streaming UI work.",
     contractType: "Full-time",
-    salary: "$210k–$255k base + equity + signing bonus",
+    salary: { min: 210000, max: 255000, currency: "USD", period: "year" },
     benefits:
-      "Hybrid (SF, 3 days/week), full health/dental/vision, $2k wellness stipend, 4 weeks PTO.",
+      "Hybrid (SF, 3 days/week), full health/dental/vision, $2k wellness stipend, 4 weeks PTO. Equity grant, signing bonus.",
     jobUrl: "https://anthropic.com/careers/frontend-engineer",
     notes:
       "Coding round went well per recruiter. Next up: 90-min system design focused on streaming UI architecture.",
@@ -207,7 +208,7 @@ export const INITIAL_JOBS: Job[] = [
       { name: "WebAssembly", variant: "neutral" },
     ],
     contractType: "Full-time",
-    salary: "$190k–$230k",
+    salary: { min: 190000, max: 230000, currency: "USD", period: "year" },
     fromJobMatch: false,
     fitScore: 55,
     status: "interviewing",
@@ -233,9 +234,9 @@ export const INITIAL_JOBS: Job[] = [
       { name: "Stripe API", variant: "neutral" },
     ],
     contractType: "Full-time",
-    salary: "$200k–$240k + equity",
+    salary: { min: 200000, max: 240000, currency: "USD", period: "year" },
     benefits:
-      "Hybrid (SF/NYC), full health/dental/vision, generous parental leave, 401k match.",
+      "Hybrid (SF/NYC), full health/dental/vision, generous parental leave, 401k match. Equity grant.",
     jobUrl: "https://stripe.com/jobs",
     notes:
       "Verbal offer extended Apr 21 — written offer expected Monday. Decision deadline 10 business days.",
@@ -266,7 +267,7 @@ export const INITIAL_JOBS: Job[] = [
       { name: "Yjs", variant: "neutral" },
     ],
     contractType: "Full-time",
-    salary: "$165k–$195k",
+    salary: { min: 165000, max: 195000, currency: "USD", period: "year" },
     jobUrl: "https://notion.so/careers",
     notes:
       "System design round didn't land — interviewer pushed hard on CRDT internals and ProseMirror plugin model.",
