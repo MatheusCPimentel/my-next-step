@@ -18,6 +18,7 @@ void i18n
     resources: { en, pt, es },
     fallbackLng: FALLBACK_LANGUAGE,
     supportedLngs: SUPPORTED_LANGUAGES,
+    nonExplicitSupportedLngs: true,
     load: "languageOnly", // collapses pt-BR / pt-PT → pt
     ns: NAMESPACES,
     defaultNS: DEFAULT_NAMESPACE,
