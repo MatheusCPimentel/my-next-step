@@ -42,7 +42,7 @@ const makeJob = (overrides: Partial<Job> = {}): Job => ({
   niceToHaveSkills: [{ name: "GraphQL", variant: "neutral" }],
   matchVerdict: "Strong match",
   contractType: "Full-time",
-  salary: "$150k",
+  salary: { min: 150000, max: null, currency: "USD", period: "year" },
   benefits: "Health, PTO",
   jobUrl: "https://example.com/job",
   notes: "Recruiter is friendly",

@@ -25,6 +25,7 @@ import {
   NOTES_MAX,
   type FormValues,
 } from "./helpers";
+import { SalaryField } from "./SalaryField";
 
 interface JobFormProps {
   open: boolean;
@@ -191,15 +192,7 @@ export function JobForm(props: JobFormProps) {
               />
             </div>
 
-            <div className="flex flex-col gap-1">
-              <label className={fieldLabel}>
-                {t("jobDialog.fields.salary")}
-              </label>
-              <Input
-                {...register("salary")}
-                placeholder={t("jobDialog.placeholders.salary")}
-              />
-            </div>
+            <SalaryField control={control} errors={errors} />
 
             <div className="flex flex-col gap-1">
               <label className={fieldLabel}>
