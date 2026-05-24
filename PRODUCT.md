@@ -85,7 +85,7 @@ Two-phase flow: upload a PDF resume, then review an AI analysis and save a profi
 - Drag-and-drop zone or click to pick a file. Validates PDF only, 10MB max, with inline error messages for the wrong type or oversize files.
 - Side panel ("What we analyze") explains what the AI will look at: upload step, scan step, feedback step, save step, plus accent dots for Strengths / Weaknesses / Attention points / ATS score.
 
-**Analysis phase** (mocked ~2.5s loading screen with rotating status messages, then renders):
+**Analysis phase** (mocked ~6s loading screen with rotating status messages and blurred skeleton, then renders):
 
 - **AI verdict card** — short summary of the resume.
 - **ATS score card** — numeric score (0–100) with a badge label ("Good", "Needs work", etc.) and a 1–2 sentence explanation.
@@ -117,11 +117,11 @@ Score a specific job description against the saved profile. The page is gated be
 - Job description (required, max 8000 chars).
 - Additional context (optional, max 1000 chars) — for things like "this is a Brazilian fintech, in-office, 4 days/week".
 
-Submit triggers a mocked ~1.5s loading state with rotating status messages, then renders the result.
+Submit triggers a mocked ~7.5s loading state with rotating status messages and blurred skeleton, then renders the result.
 
 **Result layout (rendered from mock data — backend should return the same shape):**
 
-1. **AI final verdict card** — combines fit, environment, and any caveats. A "Why I'm a fit" button on the verdict (only shown when fit ≥ 60) generates a short pitch the user can copy to use in cover letters. Pitch generation is mocked (~1s); the copy button shows a checkmark for 5 seconds after copying.
+1. **AI final verdict card** — combines fit, environment, and any caveats. A "Why I'm a fit" button on the verdict (only shown when fit ≥ 60) generates a short pitch the user can copy to use in cover letters. Pitch generation is mocked (~3s) and shows a MagicLoading skeleton in place of the PitchCard while pending; the copy button shows a checkmark for 5 seconds after copying.
 2. **Score card** — three signals together:
    - **Opportunity score** (0–100) in a radial ring. A label categorizes it ("Not worth", "Borderline", "Partial", "Good fit", "Excellent fit").
    - **Fit score bar** — how well the candidate matches the role's required skills (teal bar).

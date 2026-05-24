@@ -2,10 +2,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2, Lock, CheckCircle } from "lucide-react";
+import { Lock, CheckCircle } from "lucide-react";
 import { toast } from "sonner";
 import { AlertModal } from "@/components/AlertModal";
 import { JobDialog } from "@/components/JobDialog";
+import { MagicLoading } from "@/components/MagicLoading";
 import { useT } from "@/i18n/hooks";
 import { MOCK_RESULT, PITCH_TEXT } from "@/pages/JobMatch/mockData";
 import { makeJobMatchSchema, type FormValues } from "@/pages/JobMatch/types";
@@ -27,7 +28,7 @@ export function JobMatch() {
 
   const {
     status,
-    loadingMessage,
+    loadingMessages,
     submittedInput,
     start,
     reset: resetAnalysis,
@@ -113,7 +114,7 @@ export function JobMatch() {
     const id = setTimeout(() => {
       setPitchLoading(false);
       setShowPitch(true);
-    }, 1000);
+    }, 3000);
     return () => clearTimeout(id);
   }, [pitchLoading]);
 
@@ -148,9 +149,8 @@ export function JobMatch() {
         {status === "loading" && (
           <>
             {titleBlock}
-            <div className="flex flex-col items-center justify-center min-h-[400px] gap-6">
-              <Loader2 size={32} className="animate-spin text-purple" />
-              <span className="text-secondary text-sm">{loadingMessage}</span>
+            <div className="flex flex-col min-h-[60vh]">
+              <MagicLoading messages={loadingMessages} />
             </div>
           </>
         )}

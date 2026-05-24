@@ -88,7 +88,7 @@ describe("JobMatch", () => {
     expect(await screen.findByText("Title is required")).toBeInTheDocument();
     expect(screen.getByText("Description is required")).toBeInTheDocument();
     expect(
-      screen.queryByText(/reading job description/i),
+      screen.queryByText(/analyzing this job/i),
     ).not.toBeInTheDocument();
     expect(screen.queryByText("/ 100")).not.toBeInTheDocument();
   });
@@ -146,15 +146,15 @@ describe("JobMatch", () => {
       await user.click(screen.getByRole("button", { name: /^analyze$/i }));
 
       expect(
-        screen.getByText(/reading job description/i),
+        screen.getByText(/analyzing this job/i),
       ).toBeInTheDocument();
 
       await act(async () => {
-        await vi.advanceTimersByTimeAsync(1500);
+        await vi.advanceTimersByTimeAsync(7500);
       });
 
       expect(
-        screen.queryByText(/reading job description/i),
+        screen.queryByText(/analyzing this job/i),
       ).not.toBeInTheDocument();
       expect(screen.getByText("78")).toBeInTheDocument();
       expect(screen.getByText(/Good fit overall/i)).toBeInTheDocument();
@@ -185,7 +185,7 @@ describe("JobMatch", () => {
       await user.click(screen.getByRole("button", { name: /^analyze$/i }));
 
       await act(async () => {
-        await vi.advanceTimersByTimeAsync(1500);
+        await vi.advanceTimersByTimeAsync(7500);
       });
 
       await user.click(
@@ -219,7 +219,7 @@ describe("JobMatch", () => {
       await user.click(screen.getByRole("button", { name: /^analyze$/i }));
 
       await act(async () => {
-        await vi.advanceTimersByTimeAsync(1500);
+        await vi.advanceTimersByTimeAsync(7500);
       });
 
       expect(
@@ -246,7 +246,7 @@ describe("JobMatch", () => {
       await user.click(screen.getByRole("button", { name: /^analyze$/i }));
 
       await act(async () => {
-        await vi.advanceTimersByTimeAsync(1500);
+        await vi.advanceTimersByTimeAsync(7500);
       });
 
       expect(
@@ -274,7 +274,7 @@ describe("JobMatch", () => {
       await user.click(screen.getByRole("button", { name: /^analyze$/i }));
 
       await act(async () => {
-        await vi.advanceTimersByTimeAsync(1500);
+        await vi.advanceTimersByTimeAsync(7500);
       });
 
       await user.click(screen.getByRole("button", { name: /add to board/i }));
@@ -302,7 +302,7 @@ describe("JobMatch", () => {
       await user.click(screen.getByRole("button", { name: /^analyze$/i }));
 
       await act(async () => {
-        await vi.advanceTimersByTimeAsync(1500);
+        await vi.advanceTimersByTimeAsync(7500);
       });
 
       await user.click(
@@ -310,7 +310,7 @@ describe("JobMatch", () => {
       );
 
       await act(async () => {
-        await vi.advanceTimersByTimeAsync(1000);
+        await vi.advanceTimersByTimeAsync(3000);
       });
 
       expect(screen.getByText(/strong fit for this role/i)).toBeInTheDocument();
@@ -338,7 +338,7 @@ describe("JobMatch", () => {
       await user.click(screen.getByRole("button", { name: /^analyze$/i }));
 
       await act(async () => {
-        await vi.advanceTimersByTimeAsync(1500);
+        await vi.advanceTimersByTimeAsync(7500);
       });
 
       await user.click(
@@ -393,13 +393,13 @@ describe("JobMatch", () => {
       await user.click(screen.getByRole("button", { name: /^analyze$/i }));
 
       await act(async () => {
-        await vi.advanceTimersByTimeAsync(1500);
+        await vi.advanceTimersByTimeAsync(7500);
       });
 
       await user.click(screen.getByRole("button", { name: /why am i a fit/i }));
 
       await act(async () => {
-        await vi.advanceTimersByTimeAsync(1000);
+        await vi.advanceTimersByTimeAsync(3000);
       });
     }
 
@@ -460,7 +460,7 @@ describe("JobMatch", () => {
       await user.click(screen.getByRole("button", { name: /^analyze$/i }));
 
       await act(async () => {
-        await vi.advanceTimersByTimeAsync(1500);
+        await vi.advanceTimersByTimeAsync(7500);
       });
     }
 

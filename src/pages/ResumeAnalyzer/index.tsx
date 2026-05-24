@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { CheckCircle, Loader2, RotateCcw } from "lucide-react";
+import { CheckCircle, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FeatureSteps } from "@/components/FeatureSteps";
 import { AlertModal } from "@/components/AlertModal";
+import { MagicLoading } from "@/components/MagicLoading";
 import { AIResumeVerdictCard } from "@/pages/ResumeAnalyzer/components/AIResumeVerdictCard";
 import { StrengthsCard } from "@/pages/ResumeAnalyzer/components/StrengthsCard";
 import { WeaknessesCard } from "@/pages/ResumeAnalyzer/components/WeaknessesCard";
@@ -29,7 +30,6 @@ export function ResumeAnalyzer() {
   const [phase, setPhase] = useState<Phase>("upload");
   const [file, setFile] = useState<File | null>(null);
   const [analyzing, setAnalyzing] = useState(false);
-  const [loadingMessageIndex, setLoadingMessageIndex] = useState(0);
   const [profileSummary, setProfileSummary] = useState(INITIAL_SUMMARY);
   const [savedProfile, setSavedProfile] = useState(false);
 
@@ -38,9 +38,9 @@ export function ResumeAnalyzer() {
   const loadingMessages = useMemo(
     () => [
       t("loading.reading"),
-      t("loading.analyzingExperience"),
+      t("loading.lookingAtStructure"),
+      t("loading.identifyingImpact"),
       t("loading.checkingAts"),
-      t("loading.preparingFeedback"),
     ],
     [t],
   );
@@ -81,21 +81,16 @@ export function ResumeAnalyzer() {
 
   useEffect(() => {
     if (!analyzing) return;
-    const intervalId = setInterval(() => {
-      setLoadingMessageIndex((i) => (i + 1) % loadingMessages.length);
-    }, 600);
     const timeoutId = setTimeout(() => {
       setAnalyzing(false);
       setPhase("analysis");
-    }, 2500);
+    }, 6000);
     return () => {
-      clearInterval(intervalId);
       clearTimeout(timeoutId);
     };
-  }, [analyzing, loadingMessages.length]);
+  }, [analyzing]);
 
   const startAnalysis = useCallback(() => {
-    setLoadingMessageIndex(0);
     setAnalyzing(true);
     // TODO(backend): wrap analyze in try/catch; on failure call toast.error(t("toasts.couldNotAnalyze"))
   }, []);
@@ -106,127 +101,131 @@ export function ResumeAnalyzer() {
     setModalOpen(false);
   };
 
+  const titleBlock = (
+    <div>
+      <h1 className="text-primary text-2xl md:text-3xl lg:text-4xl">
+        {t("page.title")}
+      </h1>
+      <p className="text-secondary mt-1">
+        {phase === "upload"
+          ? t("page.uploadSubtitle")
+          : t("page.analysisSubtitle")}
+      </p>
+    </div>
+  );
+
   return (
     <div className="flex flex-col gap-8">
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-        <div>
-          <h1 className="text-primary text-2xl md:text-3xl lg:text-4xl">
-            {t("page.title")}
-          </h1>
-          <p className="text-secondary mt-1">
-            {phase === "upload"
-              ? t("page.uploadSubtitle")
-              : t("page.analysisSubtitle")}
-          </p>
-        </div>
-        {phase === "analysis" && (
-          <div className="flex flex-col md:flex-row md:items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setPhase("upload");
-                setFile(null);
-              }}
-              className="w-full md:w-auto"
-            >
-              <RotateCcw size={14} className="mr-2" />
-              <span>{t("page.analyzeAnother")}</span>
-            </Button>
-            <Button
-              variant="default"
-              size="sm"
-              onClick={() => setModalOpen(true)}
-              className="w-full md:w-auto"
-            >
-              {t("page.confirmProfile")}
-            </Button>
-          </div>
-        )}
-      </div>
-
-      {phase === "upload" && (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-stretch">
-          <div className="md:col-span-2 flex flex-col gap-4">
-            <div className="flex-1">
-              <UploadZone
-                file={file}
-                onFileSelected={setFile}
-                onClearFile={() => setFile(null)}
-              />
-            </div>
-            <Button
-              variant="default"
-              disabled={!file}
-              onClick={startAnalysis}
-              className="w-full h-11 text-base"
-            >
-              {t("page.analyzeResume")}
-            </Button>
-          </div>
-          <div className="md:col-span-1">
-            <FeatureSteps
-              title={t("features.whatWeAnalyze")}
-              items={whatWeAnalyzeItems}
-              extras={whatWeAnalyzeExtras}
-            />
-          </div>
-        </div>
-      )}
-
-      {phase === "analysis" && (
+      {analyzing ? (
         <>
-          <div className="flex md:hidden flex-col gap-4">
-            <AIResumeVerdictCard verdict={MOCK_ANALYSIS.summary} delay={0} />
-            <ATSScoreCard
-              score={MOCK_ANALYSIS.atsScore}
-              label={MOCK_ANALYSIS.atsBadge}
-              description={MOCK_ANALYSIS.atsExplanation}
-              delay={0.15}
-            />
-            <TopSkillsCard skills={MOCK_SKILLS} delay={0.3} />
-            <StrengthsCard items={MOCK_ANALYSIS.strengths} delay={0.45} />
-            <WeaknessesCard items={MOCK_ANALYSIS.weaknesses} delay={0.6} />
-            <AttentionPointsCard
-              items={MOCK_ANALYSIS.attentionPoints}
-              delay={0.75}
-            />
-            <SuggestionsCard items={MOCK_ANALYSIS.suggestions} delay={0.9} />
-          </div>
-
-          <div className="hidden md:grid grid-cols-2 gap-4">
-            <AIResumeVerdictCard
-              verdict={MOCK_ANALYSIS.summary}
-              delay={0}
-              className="md:col-span-2"
-            />
-            <StrengthsCard items={MOCK_ANALYSIS.strengths} delay={0.15} />
-            <ATSScoreCard
-              score={MOCK_ANALYSIS.atsScore}
-              label={MOCK_ANALYSIS.atsBadge}
-              description={MOCK_ANALYSIS.atsExplanation}
-              delay={0.15}
-            />
-            <WeaknessesCard items={MOCK_ANALYSIS.weaknesses} delay={0.3} />
-            <TopSkillsCard skills={MOCK_SKILLS} delay={0.3} />
-            <AttentionPointsCard
-              items={MOCK_ANALYSIS.attentionPoints}
-              delay={0.45}
-            />
-            <SuggestionsCard items={MOCK_ANALYSIS.suggestions} delay={0.45} />
+          {titleBlock}
+          <div className="flex flex-col min-h-[60vh]">
+            <MagicLoading messages={loadingMessages} />
           </div>
         </>
-      )}
-
-      {analyzing && (
-        <div className="fixed inset-0 z-50 bg-background/80 backdrop-blur-md flex items-center justify-center">
-          <div className="bg-surface border border-border rounded-xl p-8 flex flex-col items-center max-w-sm text-center">
-            <Loader2 size={32} className="animate-spin text-purple" />
-            <p className="text-sm text-secondary mt-4 min-h-[20px]">
-              {loadingMessages[loadingMessageIndex]}
-            </p>
+      ) : (
+        <>
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            {titleBlock}
+            {phase === "analysis" && (
+              <div className="flex flex-col md:flex-row md:items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setPhase("upload");
+                    setFile(null);
+                  }}
+                  className="w-full md:w-auto"
+                >
+                  <RotateCcw size={14} className="mr-2" />
+                  <span>{t("page.analyzeAnother")}</span>
+                </Button>
+                <Button
+                  variant="default"
+                  size="sm"
+                  onClick={() => setModalOpen(true)}
+                  className="w-full md:w-auto"
+                >
+                  {t("page.confirmProfile")}
+                </Button>
+              </div>
+            )}
           </div>
-        </div>
+
+          {phase === "upload" && (
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-stretch">
+              <div className="md:col-span-2 flex flex-col gap-4">
+                <div className="flex-1">
+                  <UploadZone
+                    file={file}
+                    onFileSelected={setFile}
+                    onClearFile={() => setFile(null)}
+                  />
+                </div>
+                <Button
+                  variant="default"
+                  disabled={!file}
+                  onClick={startAnalysis}
+                  className="w-full h-11 text-base"
+                >
+                  {t("page.analyzeResume")}
+                </Button>
+              </div>
+              <div className="md:col-span-1">
+                <FeatureSteps
+                  title={t("features.whatWeAnalyze")}
+                  items={whatWeAnalyzeItems}
+                  extras={whatWeAnalyzeExtras}
+                />
+              </div>
+            </div>
+          )}
+
+          {phase === "analysis" && (
+            <>
+              <div className="flex md:hidden flex-col gap-4">
+                <AIResumeVerdictCard verdict={MOCK_ANALYSIS.summary} delay={0} />
+                <ATSScoreCard
+                  score={MOCK_ANALYSIS.atsScore}
+                  label={MOCK_ANALYSIS.atsBadge}
+                  description={MOCK_ANALYSIS.atsExplanation}
+                  delay={0.15}
+                />
+                <TopSkillsCard skills={MOCK_SKILLS} delay={0.3} />
+                <StrengthsCard items={MOCK_ANALYSIS.strengths} delay={0.45} />
+                <WeaknessesCard items={MOCK_ANALYSIS.weaknesses} delay={0.6} />
+                <AttentionPointsCard
+                  items={MOCK_ANALYSIS.attentionPoints}
+                  delay={0.75}
+                />
+                <SuggestionsCard items={MOCK_ANALYSIS.suggestions} delay={0.9} />
+              </div>
+
+              <div className="hidden md:grid grid-cols-2 gap-4">
+                <AIResumeVerdictCard
+                  verdict={MOCK_ANALYSIS.summary}
+                  delay={0}
+                  className="md:col-span-2"
+                />
+                <StrengthsCard items={MOCK_ANALYSIS.strengths} delay={0.15} />
+                <ATSScoreCard
+                  score={MOCK_ANALYSIS.atsScore}
+                  label={MOCK_ANALYSIS.atsBadge}
+                  description={MOCK_ANALYSIS.atsExplanation}
+                  delay={0.15}
+                />
+                <WeaknessesCard items={MOCK_ANALYSIS.weaknesses} delay={0.3} />
+                <TopSkillsCard skills={MOCK_SKILLS} delay={0.3} />
+                <AttentionPointsCard
+                  items={MOCK_ANALYSIS.attentionPoints}
+                  delay={0.45}
+                />
+                <SuggestionsCard items={MOCK_ANALYSIS.suggestions} delay={0.45} />
+              </div>
+            </>
+          )}
+        </>
       )}
 
       <ProfileSummaryModal

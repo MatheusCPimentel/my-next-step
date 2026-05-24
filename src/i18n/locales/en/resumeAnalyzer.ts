@@ -18,10 +18,10 @@ export default {
     },
   },
   loading: {
-    reading: "Reading your resume...",
-    analyzingExperience: "Analyzing experience...",
-    checkingAts: "Checking ATS compatibility...",
-    preparingFeedback: "Preparing your feedback...",
+    reading: "Reading your resume",
+    lookingAtStructure: "Looking at structure",
+    identifyingImpact: "Identifying impact statements",
+    checkingAts: "Checking ATS compatibility",
   },
   features: {
     whatWeAnalyze: "What we analyze",

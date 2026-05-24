@@ -17,8 +17,7 @@ interface StartArgs {
 
 interface UseJobMatchAnalysisResult {
   status: Status;
-  loadingMessageIndex: number;
-  loadingMessage: string;
+  loadingMessages: string[];
   submittedInput: SubmittedInput | null;
   start: (values: StartArgs) => void;
   reset: () => void;
@@ -28,38 +27,26 @@ export function useJobMatchAnalysis(): UseJobMatchAnalysisResult {
   const { t } = useT(["jobMatch"]);
 
   const [status, setStatus] = useState<Status>("idle");
-  const [loadingMessageIndex, setLoadingMessageIndex] = useState(0);
   const [submittedInput, setSubmittedInput] = useState<SubmittedInput | null>(
     null,
   );
 
   const loadingMessages = useMemo(
     () => [
-      t("jobMatch:loading.readingJob"),
+      t("jobMatch:loading.analyzingJob"),
       t("jobMatch:loading.identifyingSkills"),
-      t("jobMatch:loading.calculatingFit"),
-      t("jobMatch:loading.assessingEnvironment"),
-      t("jobMatch:loading.preparingResults"),
+      t("jobMatch:loading.comparingProfile"),
+      t("jobMatch:loading.scoringEnvironment"),
+      t("jobMatch:loading.generatingVerdict"),
     ],
     [t],
   );
 
   useEffect(() => {
     if (status !== "loading") return;
-    const id = setTimeout(() => setStatus("done"), 1500);
+    const id = setTimeout(() => setStatus("done"), 7500);
     return () => clearTimeout(id);
   }, [status]);
-
-  useEffect(() => {
-    if (status !== "loading") {
-      setLoadingMessageIndex(0);
-      return;
-    }
-    const id = setInterval(() => {
-      setLoadingMessageIndex((i) => (i + 1) % loadingMessages.length);
-    }, 600);
-    return () => clearInterval(id);
-  }, [status, loadingMessages.length]);
 
   const start = (values: StartArgs) => {
     setSubmittedInput({
@@ -77,8 +64,7 @@ export function useJobMatchAnalysis(): UseJobMatchAnalysisResult {
 
   return {
     status,
-    loadingMessageIndex,
-    loadingMessage: loadingMessages[loadingMessageIndex],
+    loadingMessages,
     submittedInput,
     start,
     reset,

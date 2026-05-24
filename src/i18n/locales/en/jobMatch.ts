@@ -21,11 +21,15 @@ export default {
     additionalContextMax: "Additional context must be under 1000 characters",
   },
   loading: {
-    readingJob: "Reading job description...",
-    identifyingSkills: "Identifying required skills...",
-    calculatingFit: "Calculating fit score...",
-    assessingEnvironment: "Assessing environment...",
-    preparingResults: "Preparing your results...",
+    analyzingJob: "Analyzing this job",
+    identifyingSkills: "Identifying required skills",
+    comparingProfile: "Comparing with your profile",
+    scoringEnvironment: "Scoring environment signals",
+    generatingVerdict: "Generating verdict",
+  },
+  pitchLoading: {
+    composing: "Composing your pitch",
+    highlighting: "Highlighting your strengths",
   },
   explainer: {
     howItWorksTitle: "How it works",
