@@ -9,12 +9,13 @@ import {
 import type { Salary } from "@/pages/Board/types";
 
 const fakeT = ((key: string, vars?: Record<string, unknown>) => {
-  if (key === "salary.formatSingle") return `${vars?.amount} ${vars?.period}`;
-  if (key === "salary.formatRange")
+  if (key === "common:salary.formatSingle")
+    return `${vars?.amount} ${vars?.period}`;
+  if (key === "common:salary.formatRange")
     return `${vars?.min} to ${vars?.max} ${vars?.period}`;
-  if (key === "salary.periodSuffix.year") return "per year";
-  if (key === "salary.periodSuffix.month") return "per month";
-  if (key === "salary.periodSuffix.hour") return "per hour";
+  if (key === "common:salary.periodSuffix.year") return "per year";
+  if (key === "common:salary.periodSuffix.month") return "per month";
+  if (key === "common:salary.periodSuffix.hour") return "per hour";
   return key;
 }) as unknown as Parameters<typeof formatSalary>[2];
 

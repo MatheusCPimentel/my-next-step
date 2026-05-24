@@ -68,13 +68,13 @@ export function formatSalary(
   lang: string,
   t: Translate,
 ): string {
-  const period = t(`salary.periodSuffix.${salary.period}`, { lng: lang });
+  const period = t(`common:salary.periodSuffix.${salary.period}`, { lng: lang });
   const min = formatAmount(salary.min, salary.currency, lang);
 
   if (salary.max === null || salary.max === salary.min) {
-    return t("salary.formatSingle", { amount: min, period, lng: lang });
+    return t("common:salary.formatSingle", { amount: min, period, lng: lang });
   }
 
   const max = formatAmount(salary.max, salary.currency, lang);
-  return t("salary.formatRange", { min, max, period, lng: lang });
+  return t("common:salary.formatRange", { min, max, period, lng: lang });
 }

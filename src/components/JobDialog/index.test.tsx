@@ -332,6 +332,16 @@ describe("JobDialog", () => {
       ).not.toBeInTheDocument();
     });
 
+    it("renders the formatted salary in view mode when the job has structured salary", () => {
+      const job = makeJob({
+        salary: { min: 150000, max: null, currency: "USD", period: "year" },
+      });
+      render(<Harness mode="view" job={job} />);
+
+      expect(screen.getByText(/\$150,000/)).toBeInTheDocument();
+      expect(screen.getByText(/per year/i)).toBeInTheDocument();
+    });
+
     it("renders missing optional fields with a 'No information provided' placeholder in view mode", () => {
       const job = makeJob({
         matchVerdict: undefined,
