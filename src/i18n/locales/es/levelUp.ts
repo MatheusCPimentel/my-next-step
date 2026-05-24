@@ -1,1 +1,65 @@
-export default {} as const;
+export default {
+  page: {
+    title: "LevelUp",
+    subtitle: "Siga sus puntos débiles y conviértalos en puntos fuertes.",
+  },
+  stats: {
+    openPoints: "Puntos abiertos",
+    mastered: "Dominados",
+    fromRejections: "De rechazos",
+    addedManually: "Agregados manualmente",
+  },
+  toReview: "Para revisar",
+  categories: {
+    algorithms: "Algoritmos",
+    "system-design": "System Design",
+    behavioral: "Comportamental",
+  },
+  weakPoint: {
+    questionLabel: "Pregunta",
+    answerLabel: "Respuesta",
+    fromPrefix: "de: {{source}}",
+    fromStage: "De {{stage}}",
+    addedManually: "Agregado manualmente",
+    masterAria: 'Marcar "{{question}}" como dominada',
+    unmasterAria: 'Marcar "{{question}}" como no dominada',
+    editAria: 'Editar "{{question}}"',
+    removeAria: 'Quitar "{{question}}"',
+    removedToast: "Pregunta eliminada",
+    undo: "Deshacer",
+  },
+  addQuestion: {
+    button: "Agregar pregunta",
+    questionPlaceholder: "Pregunta",
+    answerPlaceholder: "Respuesta",
+    save: "Guardar",
+    cancel: "Cancelar",
+  },
+  editCategories: {
+    enter: "Editar categorías",
+    exit: "Guardar y salir",
+    enterShort: "Editar",
+    exitShort: "Guardar",
+  },
+  editCategory: {
+    nameAria: "Nombre de la categoría",
+    colorAria: "Cambiar color de la categoría",
+    dragHandleAria: "Reordenar categoría",
+    deleteAria: "Eliminar categoría",
+  },
+  addCategory: {
+    button: "Agregar nueva categoría",
+    buttonShort: "Agregar categoría",
+    placeholder: "Nombre de la nueva categoría",
+    submitAria: "Guardar categoría",
+    created: "Categoría creada",
+  },
+  deleteCategory: {
+    title: '¿Eliminar "{{name}}"?',
+    description:
+      "Esta acción es permanente. La categoría desaparece, cada pregunta y respuesta dentro de ella se pierde para siempre, sin manera de recuperarla.",
+    confirm: "Eliminar categoría",
+    cancel: "Mantenerla",
+    deleted: "Categoría eliminada",
+  },
+} as const;
