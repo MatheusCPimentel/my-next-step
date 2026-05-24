@@ -63,9 +63,38 @@ describe("MagicLoading", () => {
 
   it("hides the decorative skeleton container from the accessibility tree", () => {
     const { container } = render(<MagicLoading messages={["Analyzing"]} />);
-    const skeleton = container.querySelector('[aria-hidden="true"]');
+    const skeleton = container.querySelector(
+      '[aria-hidden="true"]:not(svg)',
+    );
 
     expect(skeleton).not.toBeNull();
+  });
+
+  it("renders the skeleton background by default (full variant)", () => {
+    const { container } = render(<MagicLoading messages={["Analyzing"]} />);
+    const skeleton = container.querySelector(
+      '[aria-hidden="true"]:not(svg)',
+    );
+
+    expect(skeleton).not.toBeNull();
+  });
+
+  it("does not render the skeleton background in compact variant", () => {
+    const { container } = render(
+      <MagicLoading messages={["Analyzing"]} variant="compact" />,
+    );
+    const skeleton = container.querySelector(
+      '[aria-hidden="true"]:not(svg)',
+    );
+
+    expect(skeleton).toBeNull();
+  });
+
+  it("still renders the floating message card in compact variant", () => {
+    render(<MagicLoading messages={["Analyzing"]} variant="compact" />);
+
+    expect(screen.getByRole("status")).toBeInTheDocument();
+    expect(screen.getByText("Analyzing")).toBeInTheDocument();
   });
 
   it("marks the Sparkles icon as aria-hidden", () => {

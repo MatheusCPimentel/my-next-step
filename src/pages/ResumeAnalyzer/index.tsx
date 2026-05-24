@@ -119,7 +119,9 @@ export function ResumeAnalyzer() {
       {analyzing ? (
         <>
           {titleBlock}
-          <MagicLoading messages={loadingMessages} />
+          <div className="flex flex-col min-h-[60vh]">
+            <MagicLoading messages={loadingMessages} />
+          </div>
         </>
       ) : (
         <>

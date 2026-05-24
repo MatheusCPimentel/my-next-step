@@ -6,6 +6,7 @@ interface MagicLoadingProps {
   messages: string[];
   subtitle?: string;
   minHeight?: number | string;
+  variant?: "full" | "compact";
 }
 
 const toSize = (value: number | string) =>
@@ -15,6 +16,7 @@ export function MagicLoading({
   messages,
   subtitle,
   minHeight = 480,
+  variant = "full",
 }: MagicLoadingProps) {
   const messageCount = messages.length;
   const [index, setIndex] = useState(0);
@@ -33,21 +35,38 @@ export function MagicLoading({
     return () => clearInterval(id);
   }, [messageCount]);
 
+  const isFull = variant === "full";
+
   return (
-    <div className="relative w-full" style={{ minHeight: toSize(minHeight) }}>
-      <div
-        aria-hidden="true"
-        className="absolute inset-0 flex flex-col gap-4 pointer-events-none"
-        style={{ filter: "blur(9px)", opacity: 0.6 }}
-      >
-        <Shimmer height={120} />
-        <div className="grid grid-cols-2 gap-4">
-          <Shimmer height={140} />
-          <Shimmer height={140} />
+    <div
+      className={isFull ? "relative w-full flex-1" : "relative w-full"}
+      style={{ minHeight: toSize(minHeight) }}
+    >
+      {isFull ? (
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 flex flex-col gap-4 pointer-events-none"
+          style={{ filter: "blur(9px)", opacity: 0.6 }}
+        >
+          <div className="shrink-0">
+            <Shimmer height={120} />
+          </div>
+          <div className="grid grid-cols-2 gap-4 shrink-0">
+            <Shimmer height={160} />
+            <Shimmer height={160} />
+          </div>
+          <div className="shrink-0">
+            <Shimmer height={100} />
+          </div>
+          <div className="grid grid-cols-2 gap-4 shrink-0">
+            <Shimmer height={200} />
+            <Shimmer height={200} />
+          </div>
+          <div className="flex-1 min-h-[80px] flex">
+            <Shimmer height="100%" />
+          </div>
         </div>
-        <Shimmer height={96} />
-        <Shimmer height={64} />
-      </div>
+      ) : null}
       <div
         role="status"
         aria-live="polite"

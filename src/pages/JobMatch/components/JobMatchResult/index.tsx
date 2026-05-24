@@ -118,7 +118,11 @@ export function JobMatchResult({
       </StaggerItem>
 
       {pitchLoading ? (
-        <MagicLoading messages={pitchLoadingMessages} minHeight={200} />
+        <MagicLoading
+          messages={pitchLoadingMessages}
+          minHeight={200}
+          variant="compact"
+        />
       ) : (
         <PitchCard
           show={showPitch}
