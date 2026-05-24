@@ -6,7 +6,12 @@ interface MagicLoadingProps {
   messages: string[];
   subtitle?: string;
   minHeight?: number | string;
-  variant?: "full" | "compact";
+  /**
+   * When true, renders a minimal single-block blurred backdrop behind the
+   * card instead of the full multi-row skeleton. Use for small inline slots
+   * (e.g. the Job Match pitch area). Defaults to the full skeleton.
+   */
+  compact?: boolean;
 }
 
 const toSize = (value: number | string) =>
@@ -16,7 +21,7 @@ export function MagicLoading({
   messages,
   subtitle,
   minHeight = 480,
-  variant = "full",
+  compact = false,
 }: MagicLoadingProps) {
   const messageCount = messages.length;
   const [index, setIndex] = useState(0);
@@ -35,14 +40,22 @@ export function MagicLoading({
     return () => clearInterval(id);
   }, [messageCount]);
 
-  const isFull = variant === "full";
-
   return (
     <div
-      className={isFull ? "relative w-full flex-1" : "relative w-full"}
+      className={compact ? "relative w-full" : "relative w-full flex-1"}
       style={{ minHeight: toSize(minHeight) }}
     >
-      {isFull ? (
+      {compact ? (
+        // Minimal single-block blurred backdrop behind the card — keeps the
+        // inline slot visually anchored without competing with the card.
+        <div
+          aria-hidden="true"
+          className="flex flex-col gap-4 pointer-events-none"
+          style={{ filter: "blur(9px)", opacity: 0.6 }}
+        >
+          <Shimmer height={minHeight} />
+        </div>
+      ) : (
         <div
           aria-hidden="true"
           className="absolute inset-0 flex flex-col gap-4 pointer-events-none"
@@ -66,7 +79,7 @@ export function MagicLoading({
             <Shimmer height="100%" />
           </div>
         </div>
-      ) : null}
+      )}
       <div
         role="status"
         aria-live="polite"

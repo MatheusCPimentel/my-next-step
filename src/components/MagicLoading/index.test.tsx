@@ -70,28 +70,30 @@ describe("MagicLoading", () => {
     expect(skeleton).not.toBeNull();
   });
 
-  it("renders the skeleton background by default (full variant)", () => {
+  it("renders a multi-row skeleton by default", () => {
     const { container } = render(<MagicLoading messages={["Analyzing"]} />);
     const skeleton = container.querySelector(
       '[aria-hidden="true"]:not(svg)',
     );
 
     expect(skeleton).not.toBeNull();
+    expect(skeleton!.children.length).toBeGreaterThan(1);
   });
 
-  it("does not render the skeleton background in compact variant", () => {
+  it("renders a single-block skeleton when compact is true", () => {
     const { container } = render(
-      <MagicLoading messages={["Analyzing"]} variant="compact" />,
+      <MagicLoading messages={["Analyzing"]} compact />,
     );
     const skeleton = container.querySelector(
       '[aria-hidden="true"]:not(svg)',
     );
 
-    expect(skeleton).toBeNull();
+    expect(skeleton).not.toBeNull();
+    expect(skeleton!.children.length).toBe(1);
   });
 
-  it("still renders the floating message card in compact variant", () => {
-    render(<MagicLoading messages={["Analyzing"]} variant="compact" />);
+  it("still renders the floating message card when compact is true", () => {
+    render(<MagicLoading messages={["Analyzing"]} compact />);
 
     expect(screen.getByRole("status")).toBeInTheDocument();
     expect(screen.getByText("Analyzing")).toBeInTheDocument();

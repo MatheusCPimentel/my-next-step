@@ -121,7 +121,7 @@ export function JobMatchResult({
         <MagicLoading
           messages={pitchLoadingMessages}
           minHeight={200}
-          variant="compact"
+          compact
         />
       ) : (
         <PitchCard
