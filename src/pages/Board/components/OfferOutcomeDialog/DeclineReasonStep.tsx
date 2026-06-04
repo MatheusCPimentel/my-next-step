@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/lib/utils";
 import { useT } from "@/i18n/hooks";
 import { DECLINE_REASON_MAX } from "./helpers";
 
@@ -21,12 +22,14 @@ export function DeclineReasonStep({
   const [showError, setShowError] = useState(false);
 
   const isEmpty = reason.trim() === "";
+  const isOverLimit = reason.length > DECLINE_REASON_MAX;
 
   const handleConfirm = () => {
     if (isEmpty) {
       setShowError(true);
       return;
     }
+    if (isOverLimit) return;
     onConfirm();
   };
 
@@ -36,7 +39,14 @@ export function DeclineReasonStep({
         <label className="text-xs text-secondary">
           {t("board:offerDialog.reasonLabel")}
         </label>
-        <div className="bg-background border border-border focus-within:border-border-hover rounded-md min-h-[140px] flex flex-col overflow-hidden">
+        <div
+          className={cn(
+            "bg-background border rounded-md min-h-[140px] flex flex-col overflow-hidden",
+            isOverLimit
+              ? "border-red-500"
+              : "border-border focus-within:border-border-hover",
+          )}
+        >
           <Textarea
             value={reason}
             onChange={(e) => onReasonChange(e.target.value)}
@@ -55,7 +65,11 @@ export function DeclineReasonStep({
         <Button variant="ghost" onClick={onBack}>
           {t("board:offerDialog.back")}
         </Button>
-        <Button onClick={handleConfirm} disabled={isEmpty}>
+        <Button
+          onClick={handleConfirm}
+          disabled={isEmpty || isOverLimit}
+          className="disabled:pointer-events-auto! disabled:cursor-not-allowed"
+        >
           {t("common:buttons.confirm")}
         </Button>
       </div>

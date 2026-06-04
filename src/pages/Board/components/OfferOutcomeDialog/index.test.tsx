@@ -1,9 +1,10 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { useState } from "react";
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import i18n from "@/i18n";
 import { OfferOutcomeDialog } from "@/pages/Board/components/OfferOutcomeDialog";
+import { DECLINE_REASON_MAX } from "@/pages/Board/components/OfferOutcomeDialog/helpers";
 import type { Job, JobOutcome, JobStatus } from "@/pages/Board/types";
 
 beforeAll(async () => {
@@ -139,6 +140,25 @@ describe("OfferOutcomeDialog", () => {
       await user.type(declineTextarea(), "   ");
 
       expect(screen.getByRole("button", { name: /^confirm$/i })).toBeDisabled();
+    });
+
+    it("keeps Confirm disabled when the reason exceeds the character limit", async () => {
+      const user = userEvent.setup();
+      const onConfirm = vi.fn();
+      render(<Harness onConfirm={onConfirm} />);
+
+      await user.click(
+        screen.getByRole("button", { name: /declined the offer/i }),
+      );
+      fireEvent.change(declineTextarea(), {
+        target: { value: "a".repeat(DECLINE_REASON_MAX + 1) },
+      });
+
+      const confirmButton = screen.getByRole("button", { name: /^confirm$/i });
+      expect(confirmButton).toBeDisabled();
+
+      await user.click(confirmButton);
+      expect(onConfirm).not.toHaveBeenCalled();
     });
 
     it("emits a declined outcome with the trimmed reason on Confirm", async () => {
