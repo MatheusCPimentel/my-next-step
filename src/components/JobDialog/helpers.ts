@@ -2,6 +2,8 @@ import { z } from "zod";
 import type { useT } from "@/i18n/hooks";
 import type { Job, SignalType, Skill } from "@/pages/Board/types";
 
+const SALARY_PERIOD_VALUES = ["hour", "month", "year"] as const;
+
 export type Mode = "create" | "view" | "edit";
 
 export type ViewState = "job" | "myFit" | "pipeline";
@@ -26,6 +28,25 @@ export const pipelineStageSchema = z.object({
 
 export type Translate = ReturnType<typeof useT>["t"];
 
+export function makeSalarySchema(t: Translate) {
+  return z
+    .object({
+      min: z.number().positive(t("jobDialog.errors.salaryMinPositive")),
+      max: z.number().nullable(),
+      currency: z.string().min(1),
+      period: z.enum(SALARY_PERIOD_VALUES),
+    })
+    .superRefine((data, ctx) => {
+      if (data.max !== null && data.max < data.min) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["max"],
+          message: t("jobDialog.errors.salaryMaxGreaterThanMin"),
+        });
+      }
+    });
+}
+
 export function makeJobSchema(t: Translate) {
   return z.object({
     company: z.string().min(1, t("jobDialog.errors.companyRequired")),
@@ -43,7 +64,7 @@ export function makeJobSchema(t: Translate) {
     niceToHaveSkills: z.array(skillSchema),
     matchVerdict: z.string().optional(),
     contractType: z.string().optional(),
-    salary: z.string().optional(),
+    salary: makeSalarySchema(t).optional(),
     benefits: z
       .string()
       .max(
@@ -76,7 +97,7 @@ export function defaultsFromJob(job?: Job): FormValues {
     niceToHaveSkills: toNeutralSkills(job?.niceToHaveSkills),
     matchVerdict: job?.matchVerdict ?? "",
     contractType: job?.contractType ?? "",
-    salary: job?.salary ?? "",
+    salary: job?.salary,
     benefits: job?.benefits ?? "",
     jobUrl: job?.jobUrl ?? "",
     notes: job?.notes ?? "",

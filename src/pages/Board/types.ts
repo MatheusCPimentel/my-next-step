@@ -49,6 +49,15 @@ export interface JobMatch {
   skillBreakdown: SkillBreakdown[];
 }
 
+export type SalaryPeriod = "hour" | "month" | "year";
+
+export interface Salary {
+  min: number;
+  max: number | null;
+  currency: string;
+  period: SalaryPeriod;
+}
+
 export interface Job {
   id: string;
   company: string;
@@ -62,7 +71,7 @@ export interface Job {
   rejection?: Rejection;
   matchVerdict?: string;
   contractType?: string;
-  salary?: string;
+  salary?: Salary;
   benefits?: string;
   jobUrl?: string;
   notes?: string;

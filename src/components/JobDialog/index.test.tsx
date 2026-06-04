@@ -42,7 +42,7 @@ const makeJob = (overrides: Partial<Job> = {}): Job => ({
   niceToHaveSkills: [{ name: "GraphQL", variant: "neutral" }],
   matchVerdict: "Strong match",
   contractType: "Full-time",
-  salary: "$150k",
+  salary: { min: 150000, max: null, currency: "USD", period: "year" },
   benefits: "Health, PTO",
   jobUrl: "https://example.com/job",
   notes: "Recruiter is friendly",
@@ -330,6 +330,16 @@ describe("JobDialog", () => {
       expect(
         screen.queryByRole("button", { name: /^cancel$/i }),
       ).not.toBeInTheDocument();
+    });
+
+    it("renders the formatted salary in view mode when the job has structured salary", () => {
+      const job = makeJob({
+        salary: { min: 150000, max: null, currency: "USD", period: "year" },
+      });
+      render(<Harness mode="view" job={job} />);
+
+      expect(screen.getByText(/\$150,000/)).toBeInTheDocument();
+      expect(screen.getByText(/per year/i)).toBeInTheDocument();
     });
 
     it("renders missing optional fields with a 'No information provided' placeholder in view mode", () => {

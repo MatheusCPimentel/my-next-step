@@ -1,7 +1,9 @@
 import { ExternalLink } from "lucide-react";
 import { AIVerdictCard } from "@/components/AIVerdictCard";
 import { ExpandableValue } from "@/components/ExpandableValue";
+import i18n from "@/i18n";
 import { useT } from "@/i18n/hooks";
+import { formatSalary } from "@/lib/salary";
 import type { Job, Skill } from "@/pages/Board/types";
 import { ViewCard } from "./ViewCard";
 
@@ -32,7 +34,7 @@ interface JobDetailsPanelProps {
 }
 
 export function JobDetailsPanel({ job }: JobDetailsPanelProps) {
-  const { t } = useT(["board"]);
+  const { t } = useT(["board", "common"]);
   const verdictTitle = t("board:jobView.aiVerdict");
   const noInfo = t("board:jobView.noInformation");
   const hasJobVerdict = !!job.matchVerdict?.trim();
@@ -72,8 +74,10 @@ export function JobDetailsPanel({ job }: JobDetailsPanelProps) {
           )}
         </ViewCard>
         <ViewCard label={t("board:jobView.salary")}>
-          {job.salary?.trim() ? (
-            <p className="text-sm text-primary">{job.salary}</p>
+          {job.salary ? (
+            <p className="text-sm text-primary">
+              {formatSalary(job.salary, i18n.language, t)}
+            </p>
           ) : (
             <EmptyValue label={noInfo} />
           )}
