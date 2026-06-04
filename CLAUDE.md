@@ -68,14 +68,17 @@ components/
 BoardColumn/{index.tsx, index.test.tsx}
 DiscardDialog/ (orchestrator at index.tsx; sibling sub-components {PromptStep,StageStep,DebriefStep,QuestionItem}.tsx; pure helpers/types/constants in helpers.ts; integration tests in index.test.tsx — see "DiscardDialog architecture" below)
 DiscardZone/index.tsx
+OfferOutcomeDialog/ (orchestrator at index.tsx; sibling sub-components {DecisionStep,DeclineReasonStep}.tsx; pure helpers/constants in helpers.ts; integration tests in index.test.tsx — see "OfferOutcomeDialog architecture" below)
 JobCard/{index.tsx, index.test.tsx, lastActivityDate.ts, lastActivityDate.test.ts, PipelineProgress.tsx}
 index.tsx
 index.test.tsx
 mockData.ts
-types.ts (Job carries `pipeline: PipelineStage[]` + `currentStageId: string | null`; PipelineStage has `id`, `name`, optional `completedAt`, `startedAt`, `notes`)
+types.ts (Job carries `pipeline: PipelineStage[]` + `currentStageId: string | null` + optional `outcome?: JobOutcome`; PipelineStage has `id`, `name`, optional `completedAt`, `startedAt`, `notes`. `JobOutcome` is the unified terminal-state discriminated union — `{ kind: "discarded"; stageId; at }` | `{ kind: "rejected"; stageId; at; sentToLevelUp; questions[] }` | `{ kind: "offer"; at; decision: {type:"accepted"} | {type:"declined"; reason} }`. `at` is an ISO-8601 UTC string. There is no separate `Rejection` type — every terminal outcome lives in `outcome`.)
 useBoardDnd.ts + useBoardDnd.test.ts (page-scoped hook owning all dnd-kit state, sensors, and drag handlers; the page wires `onDiscard` to its discard dialog)
 
 Columns are fixed: `applied`, `interviewing`, `offer`. Add/rename/delete-column features were removed — per-company process fidelity now lives in each job's pipeline. Dragging from Applied → Interviewing optimistically moves the card and opens JobDialog on the Pipeline tab so the user can immediately add stages.
+
+A job's terminal state is stored on `Job.outcome` (never deleted from the jobs array) and the board hides any job with an outcome via a single `!j.outcome` filter (Dashboard's active-job counts use the same filter). Dragging a card to the DiscardZone routes by source column: **Applied** → simple AlertModal (emits a `discarded` outcome, `stageId: null`); **Interviewing** → DiscardDialog; **Offer** → OfferOutcomeDialog. All three dialogs emit a `JobOutcome` directly (they stamp `at` themselves) through one shared `handleConfirmDiscard` handler.
 
 Current ResumeAnalyzer layout:
 src/pages/ResumeAnalyzer/
@@ -192,17 +195,28 @@ Shared label constants: `LABEL_CLASS` for badges/headings, `STEPPER_LABEL_CLASS`
 ### DiscardDialog architecture
 
 src/pages/Board/components/DiscardDialog/
-index.tsx (orchestrator; owns `step` / `stageId` / `debriefVisited`; renders the active step sibling and emits the final `DiscardOutcome` to `onConfirm`)
+index.tsx (orchestrator; owns `step` / `stageId` / `debriefVisited`; renders the active step sibling and emits the final `JobOutcome` to `onConfirm`)
 index.test.tsx (integration tests through the orchestrator)
-helpers.ts (pure logic: `NO_CATEGORY`, `MAX_QUESTIONS`, types `Step` / `InterviewQuestion` / `DiscardOutcome`, `initialStageId`)
+helpers.ts (pure logic: `NO_CATEGORY`, `MAX_QUESTIONS`, types `Step` / `InterviewQuestion`, `initialStageId`)
 PromptStep.tsx (the two-button picker — Discard / Mark as rejected; stateless)
 StageStep.tsx (stage selector + empty-pipeline path; stateless; the parent decides the back target)
 DebriefStep.tsx (Q&A list + add button + footer; owns `questions`, `expandedIndices`, `lastCategoryId`, `showErrors`, and the scrollable list ref; validates locally and emits the rejected outcome on confirm)
 QuestionItem.tsx (single Q&A card with collapse/expand, inputs, and the category SelectTrigger via private `CategoryTriggerLabel`)
 
-Three-step wizard: **prompt** (Discard or Mark as rejected) → **stage** (which pipeline stage the user was rejected at; an empty-pipeline path lets the user "continue without stage") → **debrief** (optional Q&A pairs that get forwarded to LevelUp). On confirm the orchestrator emits a `DiscardOutcome` discriminated union — either `{ kind: "removed" }` or `{ kind: "rejected", stageId, sentToLevelUp, questions }`.
+Three-step wizard: **prompt** (Discard or Mark as rejected) → **stage** (which pipeline stage the user was rejected at; an empty-pipeline path lets the user "continue without stage") → **debrief** (optional Q&A pairs that get forwarded to LevelUp). On confirm the orchestrator emits a `JobOutcome` (from Board `types.ts`) directly — the **Discard** path emits `{ kind: "discarded", stageId, at }` with the stage captured automatically from `initialStageId(job)` (no UI step asks for it), and the **Mark as rejected** path emits `{ kind: "rejected", stageId, at, sentToLevelUp, questions }`.
 
 Once the user enters the debrief step the orchestrator keeps `<DebriefStep />` mounted via the `hidden` HTML attribute when navigating back to the stage step, so drafted Q&A survives Back→Continue cycles. `debriefVisited` resets on `job.id` change so reopening with a different job starts fresh.
+
+### OfferOutcomeDialog architecture
+
+src/pages/Board/components/OfferOutcomeDialog/
+index.tsx (orchestrator; owns `step` / `reason` / `reasonVisited`; renders the active step sibling and emits the final `JobOutcome` `offer` variant to `onConfirm`)
+index.test.tsx (integration tests through the orchestrator)
+helpers.ts (pure constants/types: `Step` = `"decision" | "reason"`, `DECLINE_REASON_MAX = 1000`)
+DecisionStep.tsx (the two-button picker — Accepted / Declined; stateless; mirrors DiscardDialog's PromptStep styling in the success/neutral tone)
+DeclineReasonStep.tsx (required-reason textarea + footer; reason state is lifted to the orchestrator; soft 1000-char limit — over-limit turns the wrapper border red and disables Confirm, mirroring JobMatch; empty shows an inline `reasonRequired` error)
+
+Opens (instead of DiscardDialog) when an **Offer**-column card is dragged to the DiscardZone. Two-step flow: **decision** (Accepted / Declined) → Accepted emits `{ kind: "offer", at, decision: { type: "accepted" } }` immediately; Declined → **reason** step, which emits `{ kind: "offer", at, decision: { type: "declined", reason } }` (reason required, non-empty, ≤ `DECLINE_REASON_MAX`). The reason step stays mounted via the `hidden` attribute (gated on `reasonVisited`) so the typed reason survives Back→return; `step`/`reason`/`reasonVisited` reset on `job.id` change. Closing the dialog (X / Esc / overlay) emits no outcome — the card stays in Offer. Archiving just stores the outcome on the job (board removal via `!j.outcome`); there is no further persistence yet.
 
 ### CSS / Design tokens
 

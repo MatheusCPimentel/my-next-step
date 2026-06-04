@@ -17,9 +17,10 @@ A typical job moves through several pages:
 3. **Board** is where the job lives once added. It starts in **Applied**. The user drags it to **Interviewing** when a recruiter responds; this optimistically moves the card and opens the JobDialog directly on the Pipeline tab so the user can add stages.
 4. The **Pipeline tab** lets the user track each interview stage (Recruiter call, Coding round, etc.), mark stages complete, schedule next steps, and add notes per stage.
 5. From Interviewing the job either advances to **Offer**, or the user discards it onto the **discard zone** that appears while dragging.
-6. **Discarding** opens a 3-step dialog: Discard outright, or **Mark as rejected** (with which stage the rejection happened at, plus an optional debrief of questions that tripped them up).
-7. Debrief Q&A is tagged with category and stage and is intended to flow into **LevelUp** as weak points to study. Once rejected, the job is removed from the Board's columns.
-8. **LevelUp** groups weak points by category (Algorithms, System Design, Behavioral, Data Structures, …). Users mark questions as mastered as they study them. The page also surfaces a summary on the Dashboard.
+6. **Discarding** an Interviewing card opens a 3-step dialog: Discard outright (the stage is captured automatically), or **Mark as rejected** (with which stage the rejection happened at, plus an optional debrief of questions that tripped them up).
+7. Debrief Q&A is tagged with category and stage and is intended to flow into **LevelUp** as weak points to study. Once archived, the job is removed from the Board's columns.
+8. At **Offer**, the user records the final decision — **accepted** or **declined** (with a required reason) — which archives the job. Every terminal state (discarded, rejected, offer decision) is stored in one unified `outcome` object on the job.
+9. **LevelUp** groups weak points by category (Algorithms, System Design, Behavioral, Data Structures, …). Users mark questions as mastered as they study them. The page also surfaces a summary on the Dashboard.
 
 ---
 
@@ -31,7 +32,7 @@ The landing page. Greets the user by name with a time-of-day greeting (morning /
 
 **Displays:**
 
-- Pipeline stats grid (4 cards): Applied count, Interviewing count, Offers count, Weak points total. Counts are derived from the Board's active jobs (rejected jobs are excluded).
+- Pipeline stats grid (4 cards): Applied count, Interviewing count, Offers count, Weak points total. Counts are derived from the Board's active jobs (any job with a recorded outcome — discarded, rejected, or an offer decision — is excluded).
 - Quick actions grid: 4 large cards linking to Board, Resume Analyzer, Job Match, and LevelUp.
 - Recent activity feed: the 3 most recent activities (job moved, job added, job discarded) with company, target column, and a relative timestamp.
 - LevelUp summary: top 4 categories with their weak-point counts and color dot. Tapping a row navigates to LevelUp.
@@ -65,14 +66,23 @@ The kanban for tracking jobs across three fixed columns: **Applied**, **Intervie
 - Dragging a card from Interviewing into the column already updates `currentStageId` to the first non-completed stage in its pipeline (if any).
 - A dashed **Discard Zone** fades in below the columns while dragging. Dropping a card there opens the discard flow.
 
-**Discarding:**
+**Outcomes (archiving a job):** every terminal action stores a single `outcome` object on the job and removes it from the active board. The board hides any job that has an outcome via one filter (the Dashboard counts use the same filter). The dialog that opens when a card is dropped on Discard depends on the **source column**:
 
-- Dropping an Applied card on Discard shows a simple AlertModal — Applied is for jobs the user just applied to, not interviewed at, so there's nothing to debrief.
-- Dropping an Interviewing or Offer card opens the 3-step DiscardDialog:
-  1. **Prompt:** "Discard" (just remove) or "Mark as rejected" (capture details).
+- **Applied** → a simple AlertModal — Applied is for jobs the user just applied to, not interviewed at, so there's nothing to debrief. Confirming records a `discarded` outcome (no stage).
+- **Interviewing** → the 3-step DiscardDialog:
+  1. **Prompt:** "Discard" (just archive) or "Mark as rejected" (capture details).
   2. **Stage:** which pipeline stage was the rejection at? If the pipeline is empty, a "continue without stage" button skips the stage selection.
-  3. **Debrief:** optional Q&A pairs (up to 10). Each pair has question text, answer text (max 5000 chars), and an optional category. Adding at least one valid pair flags the rejection as `sentToLevelUp`, intended to feed LevelUp.
-- Confirming discard removes the job from the Board entirely. Rejected jobs are filtered out of all three columns (they don't move to a "rejected" column — they disappear from the Board view).
+  3. **Debrief:** optional Q&A pairs (up to 10). Each pair has question text, answer text, and an optional category. Adding at least one valid pair flags the rejection as `sentToLevelUp`, intended to feed LevelUp.
+     The plain **Discard** path records a `discarded` outcome and now captures the stage the user was at automatically (from the job's current stage — no extra UI step). The **Mark as rejected** path records a `rejected` outcome with the stage and debrief.
+- **Offer** → the OfferOutcomeDialog (see below).
+
+Rejected and discarded jobs don't move to a separate column — they disappear from the Board view. The outcome stays on the job so a future backend can persist it.
+
+**Offer outcome:** dragging a card from the **Offer** column onto Discard opens the OfferOutcomeDialog to record the final decision:
+
+- **Accepted the offer** → archives immediately (records an `accepted` offer outcome), no second step.
+- **Declined the offer** → a second step asks **why** — a required free-text reason (max 1000 chars; the field turns red and Confirm is blocked if empty or over the limit). Going Back and returning preserves the typed reason. Confirming records a `declined` offer outcome with the reason.
+- Closing the dialog (X / Esc / overlay) records nothing — the card stays in Offer.
 
 ---
 
