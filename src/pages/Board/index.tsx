@@ -11,6 +11,7 @@ import { BoardColumn } from "@/pages/Board/components/BoardColumn";
 import { JobCard } from "@/pages/Board/components/JobCard";
 import { DiscardZone } from "@/pages/Board/components/DiscardZone";
 import { DiscardDialog } from "@/pages/Board/components/DiscardDialog";
+import { OfferOutcomeDialog } from "@/pages/Board/components/OfferOutcomeDialog";
 import { JobDialog } from "@/components/JobDialog";
 import { AlertModal } from "@/components/AlertModal";
 import { INITIAL_JOBS } from "@/pages/Board/mockData";
@@ -238,15 +239,28 @@ export function Board() {
       </DndContext>
       <DiscardDialog
         open={
-          pendingDiscardJob !== null && pendingDiscardJob.status !== "applied"
+          pendingDiscardJob !== null &&
+          pendingDiscardJob.status === "interviewing"
         }
         onOpenChange={(open) => {
           if (!open) setPendingDiscardJob(null);
         }}
         job={
-          pendingDiscardJob && pendingDiscardJob.status !== "applied"
+          pendingDiscardJob?.status === "interviewing"
             ? pendingDiscardJob
             : null
+        }
+        onConfirm={handleConfirmDiscard}
+      />
+      <OfferOutcomeDialog
+        open={
+          pendingDiscardJob !== null && pendingDiscardJob.status === "offer"
+        }
+        onOpenChange={(open) => {
+          if (!open) setPendingDiscardJob(null);
+        }}
+        job={
+          pendingDiscardJob?.status === "offer" ? pendingDiscardJob : null
         }
         onConfirm={handleConfirmDiscard}
       />
