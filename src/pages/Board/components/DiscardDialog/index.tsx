@@ -7,23 +7,19 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useT } from "@/i18n/hooks";
-import type { Job } from "@/pages/Board/types";
-import {
-  initialStageId,
-  type DiscardOutcome,
-  type Step,
-} from "./helpers";
+import type { Job, JobOutcome } from "@/pages/Board/types";
+import { initialStageId, type Step } from "./helpers";
 import { PromptStep } from "./PromptStep";
 import { StageStep } from "./StageStep";
 import { DebriefStep } from "./DebriefStep";
 
-export type { DiscardOutcome, InterviewQuestion } from "./helpers";
+export type { InterviewQuestion } from "./helpers";
 
 interface DiscardDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   job: Job | null;
-  onConfirm: (outcome: DiscardOutcome) => void;
+  onConfirm: (outcome: JobOutcome) => void;
 }
 
 export function DiscardDialog({
@@ -56,7 +52,11 @@ export function DiscardDialog({
       : null;
 
   const handlePromptDiscard = () => {
-    onConfirm({ kind: "removed" });
+    onConfirm({
+      kind: "discarded",
+      stageId: initialStageId(job),
+      at: new Date().toISOString(),
+    });
   };
 
   const handlePromptMarkAsRejected = () => {

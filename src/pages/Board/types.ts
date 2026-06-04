@@ -8,11 +8,28 @@ export type PipelineStage = {
   notes?: string;
 };
 
-export type Rejection = {
-  stageId: string | null;
-  rejectedAt: string;
-  sentToLevelUp: boolean;
-};
+export type JobOutcome =
+  | { kind: "discarded"; stageId: string | null; at: string }
+  | {
+      kind: "rejected";
+      stageId: string | null;
+      at: string;
+      sentToLevelUp: boolean;
+      questions: {
+        categoryId: string | null;
+        stageId: string | null;
+        stageName: string | null;
+        question: string;
+        answer: string;
+      }[];
+    }
+  | {
+      kind: "offer";
+      at: string;
+      decision:
+        | { type: "accepted" }
+        | { type: "declined"; reason: string };
+    };
 
 export const BOARD_COLUMNS: { status: JobStatus; labelKey: string }[] = [
   { status: "applied", labelKey: "board:status.applied" },
@@ -68,7 +85,7 @@ export interface Job {
   status: JobStatus;
   pipeline: PipelineStage[];
   currentStageId: string | null;
-  rejection?: Rejection;
+  outcome?: JobOutcome;
   matchVerdict?: string;
   contractType?: string;
   salary?: Salary;

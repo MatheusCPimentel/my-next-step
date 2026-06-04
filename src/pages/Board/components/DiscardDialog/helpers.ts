@@ -9,21 +9,6 @@ export type InterviewQuestion = {
   categoryId?: string;
 };
 
-export type DiscardOutcome =
-  | { kind: "removed" }
-  | {
-      kind: "rejected";
-      stageId: string | null;
-      sentToLevelUp: boolean;
-      questions: {
-        categoryId: string | null;
-        stageId: string | null;
-        stageName: string | null;
-        question: string;
-        answer: string;
-      }[];
-    };
-
 export type Step = "prompt" | "stage" | "debrief";
 
 export const initialStageId = (job: Job | null): string | null => {

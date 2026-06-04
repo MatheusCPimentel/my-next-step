@@ -4,8 +4,12 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import i18n from "@/i18n";
 import { DiscardDialog } from "@/pages/Board/components/DiscardDialog";
-import type { DiscardOutcome } from "@/pages/Board/components/DiscardDialog";
-import type { Job, JobStatus, PipelineStage } from "@/pages/Board/types";
+import type {
+  Job,
+  JobOutcome,
+  JobStatus,
+  PipelineStage,
+} from "@/pages/Board/types";
 
 beforeAll(async () => {
   if (!i18n.isInitialized) {
@@ -64,13 +68,13 @@ const makeJob = (opts: MakeJobOpts = {}): Job => ({
 
 interface HarnessProps {
   initialOpen?: boolean;
-  onConfirm?: (outcome: DiscardOutcome) => void;
+  onConfirm?: (outcome: JobOutcome) => void;
   job?: Job | null;
 }
 
 function Harness({
   initialOpen = true,
-  onConfirm = vi.fn() as (outcome: DiscardOutcome) => void,
+  onConfirm = vi.fn() as (outcome: JobOutcome) => void,
   job = makeJob(),
 }: HarnessProps) {
   const [open, setOpen] = useState(initialOpen);
@@ -106,7 +110,7 @@ describe("DiscardDialog", () => {
       ).toBeInTheDocument();
     });
 
-    it("clicking Discard calls onConfirm with kind removed", async () => {
+    it("clicking Discard calls onConfirm with a discarded outcome", async () => {
       const user = userEvent.setup();
       const onConfirm = vi.fn();
       render(<Harness onConfirm={onConfirm} />);
@@ -114,7 +118,71 @@ describe("DiscardDialog", () => {
       await user.click(screen.getByRole("button", { name: /^discardremove without follow-up/i }));
 
       expect(onConfirm).toHaveBeenCalledTimes(1);
-      expect(onConfirm).toHaveBeenCalledWith({ kind: "removed" });
+      expect(onConfirm).toHaveBeenCalledWith(
+        expect.objectContaining({ kind: "discarded", stageId: "stg-phone" }),
+      );
+    });
+
+    it("clicking Discard on an interviewing job captures the current stage as the outcome stageId", async () => {
+      const user = userEvent.setup();
+      const onConfirm = vi.fn();
+      render(
+        <Harness
+          job={makeJob({
+            status: "interviewing",
+            pipeline: makePipeline(),
+            currentStageId: "stg-tech",
+          })}
+          onConfirm={onConfirm}
+        />,
+      );
+
+      await user.click(
+        screen.getByRole("button", { name: /^discardremove without follow-up/i }),
+      );
+
+      expect(onConfirm).toHaveBeenCalledTimes(1);
+      expect(onConfirm).toHaveBeenCalledWith(
+        expect.objectContaining({ kind: "discarded", stageId: "stg-tech" }),
+      );
+    });
+
+    it("clicking Discard includes a string timestamp on the discarded outcome", async () => {
+      const user = userEvent.setup();
+      const onConfirm = vi.fn();
+      render(<Harness onConfirm={onConfirm} />);
+
+      await user.click(
+        screen.getByRole("button", { name: /^discardremove without follow-up/i }),
+      );
+
+      expect(onConfirm).toHaveBeenCalledWith(
+        expect.objectContaining({ kind: "discarded", at: expect.any(String) }),
+      );
+    });
+
+    it("clicking Discard on an applied job emits a discarded outcome with no stage", async () => {
+      const user = userEvent.setup();
+      const onConfirm = vi.fn();
+      render(
+        <Harness
+          job={makeJob({
+            status: "applied",
+            pipeline: [],
+            currentStageId: null,
+          })}
+          onConfirm={onConfirm}
+        />,
+      );
+
+      await user.click(
+        screen.getByRole("button", { name: /^discardremove without follow-up/i }),
+      );
+
+      expect(onConfirm).toHaveBeenCalledTimes(1);
+      expect(onConfirm).toHaveBeenCalledWith(
+        expect.objectContaining({ kind: "discarded", stageId: null }),
+      );
     });
 
     it("clicking Mark as rejected on a job with pipeline advances to the stage step", async () => {
@@ -185,12 +253,14 @@ describe("DiscardDialog", () => {
       await user.click(screen.getByRole("button", { name: /^continue$/i }));
       await user.click(screen.getByRole("button", { name: /^confirm$/i }));
 
-      expect(onConfirm).toHaveBeenCalledWith({
-        kind: "rejected",
-        stageId: "stg-tech",
-        sentToLevelUp: false,
-        questions: [],
-      });
+      expect(onConfirm).toHaveBeenCalledWith(
+        expect.objectContaining({
+          kind: "rejected",
+          stageId: "stg-tech",
+          sentToLevelUp: false,
+          questions: [],
+        }),
+      );
     });
 
     it("clicking another stage row updates the selection so Continue stays enabled", async () => {
@@ -222,12 +292,14 @@ describe("DiscardDialog", () => {
       await user.click(continueButton);
       await user.click(screen.getByRole("button", { name: /^confirm$/i }));
 
-      expect(onConfirm).toHaveBeenCalledWith({
-        kind: "rejected",
-        stageId: "stg-tech",
-        sentToLevelUp: false,
-        questions: [],
-      });
+      expect(onConfirm).toHaveBeenCalledWith(
+        expect.objectContaining({
+          kind: "rejected",
+          stageId: "stg-tech",
+          sentToLevelUp: false,
+          questions: [],
+        }),
+      );
     });
 
     it("debrief confirm with no questions emits a rejected outcome with stageId set and sentToLevelUp false", async () => {
@@ -252,12 +324,40 @@ describe("DiscardDialog", () => {
       await user.click(screen.getByRole("button", { name: /^confirm$/i }));
 
       expect(onConfirm).toHaveBeenCalledTimes(1);
-      expect(onConfirm).toHaveBeenCalledWith({
-        kind: "rejected",
-        stageId: "stg-tech",
-        sentToLevelUp: false,
-        questions: [],
-      });
+      expect(onConfirm).toHaveBeenCalledWith(
+        expect.objectContaining({
+          kind: "rejected",
+          stageId: "stg-tech",
+          sentToLevelUp: false,
+          questions: [],
+        }),
+      );
+    });
+
+    it("rejected outcome carries a string timestamp on confirm", async () => {
+      const user = userEvent.setup();
+      const onConfirm = vi.fn();
+      render(
+        <Harness
+          job={makeJob({
+            status: "interviewing",
+            pipeline: makePipeline(),
+            currentStageId: "stg-phone",
+          })}
+          onConfirm={onConfirm}
+        />,
+      );
+
+      await user.click(
+        screen.getByRole("button", { name: /^mark as rejectedsave questions to levelup/i }),
+      );
+      await user.click(screen.getByRole("button", { name: /^continue$/i }));
+      await user.click(screen.getByRole("button", { name: /^confirm$/i }));
+
+      expect(onConfirm).toHaveBeenCalledTimes(1);
+      expect(onConfirm).toHaveBeenCalledWith(
+        expect.objectContaining({ kind: "rejected", at: expect.any(String) }),
+      );
     });
 
     it("debrief confirm with one Q&A carries stageId and stageName on the outcome and sentToLevelUp true", async () => {
@@ -293,20 +393,22 @@ describe("DiscardDialog", () => {
       await user.click(screen.getByRole("button", { name: /^confirm$/i }));
 
       expect(onConfirm).toHaveBeenCalledTimes(1);
-      expect(onConfirm).toHaveBeenCalledWith({
-        kind: "rejected",
-        stageId: "stg-tech",
-        sentToLevelUp: true,
-        questions: [
-          {
-            categoryId: null,
-            stageId: "stg-tech",
-            stageName: "Tech Interview",
-            question: "Reverse a tree?",
-            answer: "Recursion swap children.",
-          },
-        ],
-      });
+      expect(onConfirm).toHaveBeenCalledWith(
+        expect.objectContaining({
+          kind: "rejected",
+          stageId: "stg-tech",
+          sentToLevelUp: true,
+          questions: [
+            {
+              categoryId: null,
+              stageId: "stg-tech",
+              stageName: "Tech Interview",
+              question: "Reverse a tree?",
+              answer: "Recursion swap children.",
+            },
+          ],
+        }),
+      );
     });
   });
 
@@ -339,12 +441,14 @@ describe("DiscardDialog", () => {
 
       await user.click(screen.getByRole("button", { name: /^confirm$/i }));
 
-      expect(onConfirm).toHaveBeenCalledWith({
-        kind: "rejected",
-        stageId: null,
-        sentToLevelUp: false,
-        questions: [],
-      });
+      expect(onConfirm).toHaveBeenCalledWith(
+        expect.objectContaining({
+          kind: "rejected",
+          stageId: null,
+          sentToLevelUp: false,
+          questions: [],
+        }),
+      );
     });
   });
 
@@ -396,20 +500,22 @@ describe("DiscardDialog", () => {
 
       await user.click(screen.getByRole("button", { name: /^confirm$/i }));
 
-      expect(onConfirm).toHaveBeenCalledWith({
-        kind: "rejected",
-        stageId: "stg-tech",
-        sentToLevelUp: true,
-        questions: [
-          {
-            categoryId: null,
-            stageId: "stg-tech",
-            stageName: "Tech Interview",
-            question: "Drafted question",
-            answer: "Drafted answer",
-          },
-        ],
-      });
+      expect(onConfirm).toHaveBeenCalledWith(
+        expect.objectContaining({
+          kind: "rejected",
+          stageId: "stg-tech",
+          sentToLevelUp: true,
+          questions: [
+            {
+              categoryId: null,
+              stageId: "stg-tech",
+              stageName: "Tech Interview",
+              question: "Drafted question",
+              answer: "Drafted answer",
+            },
+          ],
+        }),
+      );
     });
 
     it("Back from debrief returns directly to the prompt when the pipeline has no stages", async () => {
@@ -622,20 +728,22 @@ describe("DiscardDialog", () => {
       await user.click(screen.getByRole("button", { name: /^confirm$/i }));
 
       expect(onConfirm).toHaveBeenCalledTimes(1);
-      expect(onConfirm).toHaveBeenCalledWith({
-        kind: "rejected",
-        stageId: "stg-phone",
-        sentToLevelUp: true,
-        questions: [
-          {
-            categoryId: "algorithms",
-            stageId: "stg-phone",
-            stageName: "Phone Screen",
-            question: "Reverse a linked list?",
-            answer: "Iterate with prev/next pointers.",
-          },
-        ],
-      });
+      expect(onConfirm).toHaveBeenCalledWith(
+        expect.objectContaining({
+          kind: "rejected",
+          stageId: "stg-phone",
+          sentToLevelUp: true,
+          questions: [
+            {
+              categoryId: "algorithms",
+              stageId: "stg-phone",
+              stageName: "Phone Screen",
+              question: "Reverse a linked list?",
+              answer: "Iterate with prev/next pointers.",
+            },
+          ],
+        }),
+      );
     });
   });
 });

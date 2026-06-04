@@ -3,18 +3,15 @@ import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/i18n/hooks";
 import { QA_MAX_LENGTH } from "@/lib/utils";
-import {
-  MAX_QUESTIONS,
-  type DiscardOutcome,
-  type InterviewQuestion,
-} from "./helpers";
+import type { JobOutcome } from "@/pages/Board/types";
+import { MAX_QUESTIONS, type InterviewQuestion } from "./helpers";
 import { QuestionItem } from "./QuestionItem";
 
 type DebriefStepProps = {
   stageId: string | null;
   resolvedStageName: string | null;
   onBack: () => void;
-  onConfirm: (outcome: DiscardOutcome) => void;
+  onConfirm: (outcome: JobOutcome) => void;
 };
 
 export function DebriefStep({
@@ -103,6 +100,7 @@ export function DebriefStep({
     onConfirm({
       kind: "rejected",
       stageId,
+      at: new Date().toISOString(),
       sentToLevelUp: questions.length > 0,
       questions: questions.map((q) => ({
         categoryId: q.categoryId ?? null,

@@ -63,7 +63,7 @@ describe("Board (page)", () => {
     const recentApplied = INITIAL_JOBS.filter(
       (j) =>
         j.status === "applied" &&
-        !j.rejection &&
+        !j.outcome &&
         Date.now() - new Date(j.createdAt).getTime() < 14 * 86_400_000,
     );
     expect(recentApplied.length).toBeGreaterThan(0);
@@ -78,7 +78,7 @@ describe("Board (page)", () => {
     const olderApplied = INITIAL_JOBS.filter(
       (j) =>
         j.status === "applied" &&
-        !j.rejection &&
+        !j.outcome &&
         j.pipeline.length === 0 &&
         Date.now() - new Date(j.createdAt).getTime() > 14 * 86_400_000,
     );
@@ -94,7 +94,7 @@ describe("Board (page)", () => {
     const olderCount = INITIAL_JOBS.filter(
       (j) =>
         j.status === "applied" &&
-        !j.rejection &&
+        !j.outcome &&
         j.pipeline.length === 0 &&
         Date.now() - new Date(j.createdAt).getTime() > 14 * 86_400_000,
     ).length;
@@ -164,10 +164,10 @@ describe("Board (page)", () => {
     await user.type(input, "zzznomatch");
 
     const interviewingJobs = INITIAL_JOBS.filter(
-      (j) => j.status === "interviewing" && !j.rejection,
+      (j) => j.status === "interviewing" && !j.outcome,
     );
     const offerJobs = INITIAL_JOBS.filter(
-      (j) => j.status === "offer" && !j.rejection,
+      (j) => j.status === "offer" && !j.outcome,
     );
     for (const job of [...interviewingJobs, ...offerJobs]) {
       expect(screen.getByText(job.company)).toBeInTheDocument();
@@ -178,10 +178,10 @@ describe("Board (page)", () => {
     renderBoard();
 
     const interviewingJobs = INITIAL_JOBS.filter(
-      (j) => j.status === "interviewing" && !j.rejection,
+      (j) => j.status === "interviewing" && !j.outcome,
     );
     const offerJobs = INITIAL_JOBS.filter(
-      (j) => j.status === "offer" && !j.rejection,
+      (j) => j.status === "offer" && !j.outcome,
     );
 
     for (const job of [...interviewingJobs, ...offerJobs]) {
@@ -189,10 +189,10 @@ describe("Board (page)", () => {
     }
   });
 
-  it("hides jobs that have a rejection populated", () => {
+  it("hides jobs that have an outcome populated", () => {
     renderBoard();
 
-    const rejected = INITIAL_JOBS.filter((j) => j.rejection);
+    const rejected = INITIAL_JOBS.filter((j) => j.outcome);
     expect(rejected.length).toBeGreaterThan(0);
     for (const job of rejected) {
       expect(screen.queryByText(job.company)).not.toBeInTheDocument();

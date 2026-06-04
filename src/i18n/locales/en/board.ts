@@ -90,6 +90,25 @@ export default {
     categoryAriaLabel: "Category",
     noCategory: "No category",
   },
+  offerDialog: {
+    chooseTitle: "How did {{company}} turn out?",
+    chooseDescription: "Record the final decision on this offer.",
+    acceptedOption: {
+      title: "Accepted the offer",
+      description: "The role you're moving forward with",
+    },
+    declinedOption: {
+      title: "Declined the offer",
+      description: "You're turning this one down",
+    },
+    reasonTitle: "Why did you decline?",
+    reasonDescription:
+      "A note to your future self about why this wasn't the one.",
+    reasonLabel: "Reason for declining",
+    reasonPlaceholder: "Compensation, location, team fit, a better offer...",
+    reasonRequired: "Please add a reason before confirming",
+    back: "Back",
+  },
   pipelineSetup: {
     title: "Set up the interview pipeline for {{company}}",
     description:

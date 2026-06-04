@@ -90,6 +90,26 @@ export default {
     categoryAriaLabel: "Categoria",
     noCategory: "Sem categoria",
   },
+  offerDialog: {
+    chooseTitle: "Como ficou a {{company}}?",
+    chooseDescription: "Registre a decisão final sobre esta oferta.",
+    acceptedOption: {
+      title: "Aceitei a oferta",
+      description: "A vaga com a qual você vai seguir em frente",
+    },
+    declinedOption: {
+      title: "Recusei a oferta",
+      description: "Você está dispensando esta vaga",
+    },
+    reasonTitle: "Por que você recusou?",
+    reasonDescription:
+      "Uma anotação para o seu eu do futuro sobre por que esta não era a escolha certa.",
+    reasonLabel: "Motivo da recusa",
+    reasonPlaceholder:
+      "Remuneração, localização, fit com o time, uma oferta melhor...",
+    reasonRequired: "Adicione um motivo antes de confirmar",
+    back: "Voltar",
+  },
   pipelineSetup: {
     title: "Configure o pipeline para {{company}}",
     description:

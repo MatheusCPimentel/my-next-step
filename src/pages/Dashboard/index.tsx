@@ -13,7 +13,7 @@ import {
   RECENT_ACTIVITY_LIMIT,
 } from "./mockData";
 
-const ACTIVE_JOBS = INITIAL_JOBS.filter((job) => !job.rejection);
+const ACTIVE_JOBS = INITIAL_JOBS.filter((job) => !job.outcome);
 const APPLIED_COUNT = ACTIVE_JOBS.filter(
   (job) => job.status === "applied",
 ).length;
