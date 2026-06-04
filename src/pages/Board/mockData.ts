@@ -276,10 +276,12 @@ export const INITIAL_JOBS: Job[] = [
     status: "interviewing",
     pipeline: notionPipeline,
     currentStageId: notionPipeline[2].id,
-    rejection: {
+    outcome: {
+      kind: "rejected",
       stageId: notionPipeline[2].id,
-      rejectedAt: "2026-04-05T19:00:00.000Z",
+      at: "2026-04-05T19:00:00.000Z",
       sentToLevelUp: true,
+      questions: [],
     },
     createdAt: "2026-03-01T08:30:00.000Z",
     updatedAt: "2026-04-05T19:00:00.000Z",

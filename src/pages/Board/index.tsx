@@ -10,14 +10,16 @@ import { DndContext, DragOverlay } from "@dnd-kit/core";
 import { BoardColumn } from "@/pages/Board/components/BoardColumn";
 import { JobCard } from "@/pages/Board/components/JobCard";
 import { DiscardZone } from "@/pages/Board/components/DiscardZone";
-import {
-  DiscardDialog,
-  type DiscardOutcome,
-} from "@/pages/Board/components/DiscardDialog";
+import { DiscardDialog } from "@/pages/Board/components/DiscardDialog";
 import { JobDialog } from "@/components/JobDialog";
 import { AlertModal } from "@/components/AlertModal";
 import { INITIAL_JOBS } from "@/pages/Board/mockData";
-import { BOARD_COLUMNS, type Job, type JobStatus } from "@/pages/Board/types";
+import {
+  BOARD_COLUMNS,
+  type Job,
+  type JobOutcome,
+  type JobStatus,
+} from "@/pages/Board/types";
 import { useBoardDnd } from "@/pages/Board/useBoardDnd";
 import { useT } from "@/i18n/hooks";
 import type { ParseKeys } from "i18next";
@@ -82,35 +84,26 @@ export function Board() {
   });
 
   const handleConfirmDiscard = useCallback(
-    (outcome: DiscardOutcome) => {
+    (outcome: JobOutcome) => {
       if (!pendingDiscardJob) return;
-      if (outcome.kind === "removed") {
-        setJobs((prev) => prev.filter((j) => j.id !== pendingDiscardJob.id));
-      } else {
-        const now = new Date().toISOString();
-        setJobs((prev) =>
-          prev.map((j) =>
-            j.id === pendingDiscardJob.id
-              ? {
-                  ...j,
-                  rejection: {
-                    stageId: outcome.stageId,
-                    rejectedAt: now,
-                    sentToLevelUp: outcome.sentToLevelUp,
-                  },
-                  updatedAt: now,
-                }
-              : j,
-          ),
+      setJobs((prev) =>
+        prev.map((j) =>
+          j.id === pendingDiscardJob.id
+            ? { ...j, outcome, updatedAt: outcome.at }
+            : j,
+        ),
+      );
+      if (
+        outcome.kind === "rejected" &&
+        outcome.sentToLevelUp &&
+        outcome.questions.length > 0
+      ) {
+        // Real cross-page persistence requires backend / shared store. For V1 (mocked),
+        // log the intended LevelUp entries so the wiring is visible in dev tools.
+        console.info(
+          "[LevelUp] would create entries from rejection:",
+          outcome.questions,
         );
-        if (outcome.sentToLevelUp && outcome.questions.length > 0) {
-          // Real cross-page persistence requires backend / shared store. For V1 (mocked),
-          // log the intended LevelUp entries so the wiring is visible in dev tools.
-          console.info(
-            "[LevelUp] would create entries from rejection:",
-            outcome.questions,
-          );
-        }
       }
       setPendingDiscardJob(null);
     },
@@ -178,7 +171,7 @@ export function Board() {
           <div className="flex items-stretch gap-3 min-w-full w-fit h-full">
             {BOARD_COLUMNS.map(({ status, labelKey }) => {
               const baseJobs = jobs.filter(
-                (j) => j.status === status && !j.rejection,
+                (j) => j.status === status && !j.outcome,
               );
               const columnJobs =
                 status === "applied"
@@ -266,7 +259,13 @@ export function Board() {
           primaryButtonText={t("common:buttons.discard")}
           primaryButtonVariant="destructive"
           secondaryButtonText={t("common:buttons.cancel")}
-          onConfirm={() => handleConfirmDiscard({ kind: "removed" })}
+          onConfirm={() =>
+            handleConfirmDiscard({
+              kind: "discarded",
+              stageId: null,
+              at: new Date().toISOString(),
+            })
+          }
           onCancel={() => setPendingDiscardJob(null)}
         />
       )}
